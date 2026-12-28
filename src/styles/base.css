@@ -1,0 +1,19 @@
+/* The page itself: colours, type, focus, motion. */
+@layer base {
+  html {
+    background: var(--bg);
+    color: var(--text-primary);
+    font-family: var(--font-text);
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+    --safe-t: max(env(safe-area-inset-top, 0px), 12px);
+    --safe-b: env(safe-area-inset-bottom, 0px);
+    --tab-bar: 52px;
+  }
+  body { font-size: 1.0625rem; line-height: 1.375rem; -webkit-font-smoothing: antialiased; touch-action: manipulation; }
+  :focus-visible { outline: 2px solid var(--lilac-mark); outline-offset: 2px; }
+  ::selection { background: var(--accent-tint); }
+  @media (prefers-reduced-motion: reduce) {
+    *, ::before, ::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
+  }
+}

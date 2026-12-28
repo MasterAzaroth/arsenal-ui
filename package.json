@@ -33,8 +33,10 @@
     "lint": "eslint . --max-warnings 0",
     "test": "vitest run",
     "contrast": "node tools/contrast.mjs",
-    "build": "vite build && tsc -p tsconfig.build.json && node tools/copy-css.mjs",
-    "check": "npm run typecheck && npm run lint && npm test && npm run contrast"
+    "build": "npm run theme && vite build && tsc -p tsconfig.build.json && node tools/copy-css.mjs",
+    "check": "npm run typecheck && npm run lint && npm test && npm run contrast",
+    "theme": "node tools/build-theme.mjs",
+    "specimen": "vite build --config specimen/vite.config.ts"
   },
   "peerDependencies": {
     "motion": ">=12",

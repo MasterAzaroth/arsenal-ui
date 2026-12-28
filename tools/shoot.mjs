@@ -3,7 +3,7 @@
  *   node tools/shoot.mjs --out review/before --dirs "weekly=…,skilltree=…,ledger=…" [--app weekly] [--only today,plan] [--variant full] [--sizes pro,se] [--themes dark,light] [--full]
  * SF Pro exists only on Apple devices, so here Inter stands in for it. The apps themselves load no fonts.
  */
-import { mkdir, readFile } from 'node:fs/promises';
+import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { webkit } from 'playwright';
@@ -11,16 +11,13 @@ import { NOW, TIMEZONE } from './demo/clock.mjs';
 import { ledgerScreens, seedLedger } from './demo/ledger.mjs';
 import { seedSkilltree, skilltreeScreens } from './demo/skilltree.mjs';
 import { seedWeekly, weeklyScreens } from './demo/weekly.mjs';
+import { fontCss } from './font.mjs';
 import { serve } from './serve.mjs';
 
 const { values: a } = parseArgs({ options: { out: { type: 'string' }, dirs: { type: 'string' }, app: { type: 'string' }, only: { type: 'string' }, variant: { type: 'string', default: 'full' }, sizes: { type: 'string', default: 'pro,se' }, themes: { type: 'string', default: 'dark,light' }, full: { type: 'boolean', default: false }, scroll: { type: 'string' }, suffix: { type: 'string', default: '' } } });
 const SIZES = { pro: { viewport: { width: 393, height: 852 }, deviceScaleFactor: 3 }, se: { viewport: { width: 375, height: 667 }, deviceScaleFactor: 2 } };
 const APPS = { weekly: { port: 4301, seed: seedWeekly, screens: weeklyScreens }, skilltree: { port: 4302, seed: seedSkilltree, screens: skilltreeScreens }, ledger: { port: 4303, seed: seedLedger, screens: ledgerScreens } };
-const font = async name => `url(data:font/woff2;base64,${(await readFile(new URL(`../node_modules/@fontsource-variable/${name}`, import.meta.url))).toString('base64')})`;
-export const FONT_CSS = `@font-face{font-family:Standin;src:${await font('inter/files/inter-latin-opsz-normal.woff2')};font-weight:100 900}
-@font-face{font-family:StandinRound;src:${await font('nunito/files/nunito-latin-wght-normal.woff2')};font-weight:200 1000}
-:root{--font-sans:Standin!important;--default-font-family:Standin!important}html,body,button,input,textarea,select{font-family:Standin,sans-serif!important}
-:root{--font-display:Standin!important}:root[data-numbers=rounded]{--font-display:StandinRound!important}`;
+const FONT_CSS = await fontCss();
 
 const browser = await webkit.launch();
 const dirs = Object.fromEntries((a.dirs ?? '').split(',').filter(Boolean).map(d => d.split('=')));
