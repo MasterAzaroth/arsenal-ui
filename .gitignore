@@ -1,0 +1,5 @@
+node_modules/
+specimen/dist/
+*.log
+.tmp/
+test-results/
