@@ -4,13 +4,25 @@
  */
 export async function seedWeekly(page, base, variant) {
   await page.addInitScript(() => {
-    localStorage.setItem('weekly-onboarded', 'true');
-    localStorage.setItem('weekly-last-backup', JSON.stringify('2026-12-27'));
+    localStorage.setItem('weekly-onboarded', '1');
+    localStorage.setItem('weekly-last-backup', JSON.stringify('2026-12-27T18:00:00.000Z'));
   });
   await page.goto(base);
   await page.getByRole('button', { name: 'Load sample data' }).click();
   await page.getByRole('button', { name: 'Add task' }).waitFor();
-  await page.waitForTimeout(1200);
+  // The sample week is written in several steps; the template items come last.
+  await page.evaluate(async () => {
+    const wait = r => new Promise((ok, fail) => { r.onsuccess = () => ok(r.result); r.onerror = () => fail(r.error); });
+    for (let i = 0; i < 100; i++) {
+      const db = await wait(indexedDB.open('weekly'));
+      const count = await wait(db.transaction('templateItems').objectStore('templateItems').count());
+      db.close();
+      if (count) return;
+      await new Promise(ok => setTimeout(ok, 200));
+    }
+    throw new Error('The sample week never finished');
+  });
+  await page.waitForTimeout(500);
   await page.evaluate(async variant => {
     const wait = r => new Promise((ok, fail) => { r.onsuccess = () => ok(r.result); r.onerror = () => fail(r.error); });
     const db = await wait(indexedDB.open('weekly'));
@@ -42,6 +54,7 @@ export async function seedWeekly(page, base, variant) {
 }
 export const weeklyScreens = [
   ['today', '/'], ['plan', '/plan'], ['library', '/library?tab=backlog'], ['routines', '/library?tab=routines'], ['stats', '/stats'], ['goals', '/goals'],
-  ['ritual', '/ritual'], ['shutdown', '/shutdown'], ['search', '/search'], ['settings', '/settings'],
+  ['search', '/search'], ['settings', '/settings'],
   ['task-sheet', '/', async page => { await page.getByRole('button', { name: 'Add task' }).click(); }],
+  ['shutdown', '/shutdown'], ['ritual', '/ritual'], // last: opening the ritual changes what Today offers
 ];

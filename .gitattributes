@@ -1,0 +1,9 @@
+* text=auto eol=lf
+*.png binary
+# Not part of what the apps download
+review/ export-ignore
+specimen/ export-ignore
+tools/ export-ignore
+src/ export-ignore
+*.md export-ignore
+LICENSES.md -export-ignore

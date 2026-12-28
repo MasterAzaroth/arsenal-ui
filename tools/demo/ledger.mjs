@@ -1,4 +1,4 @@
-/** Demo data for Ledger: six weeks of workouts, practice, weigh-ins and food. Variant edge: eight exercises, long names, big numbers. */
+/** Demo data for Ledger: four weeks of workouts, practice, weigh-ins and food. Variant edge: eight exercises, long names, big numbers. */
 export async function seedLedger(page, base, variant) {
   await page.goto(base);
   await page.getByRole('heading', { name: 'Today' }).waitFor();
@@ -51,22 +51,22 @@ export async function seedLedger(page, base, variant) {
     };
     const names = ['Push day', 'Leg day', 'Pull day'];
     let n = 0;
-    for (let ago = 43; ago > 0; ago--) if (ago % 7 !== 2 && ago % 2 === 1) { addWorkout(names[n % 3], ago, 17, Math.floor(n / 3), false); n++; }
+    for (let ago = 27; ago > 0; ago--) if (ago % 7 !== 2 && ago % 2 === 1) { addWorkout(names[n % 3], ago, 17, Math.floor(n / 3), false); n++; }
     if (variant === 'workout' || edge) addWorkout(edge ? 'Full body with every single exercise I like' : 'Push day', 0, 15, 7, true);
     else addWorkout('Leg day', 0, 11, 7, false);
 
     const activity = (name, icon, areaIndex, amountUnit, order) => { const a = { ...base(start), name, areaId: areas[areaIndex].id, amountUnit, defaultDurationMin: 30, icon, order, archived: false, externalRef: null }; rows.activities.push(a); return a; };
     const guitar = activity('Guitar', '🎸', 2, null, 0), reading = activity(edge ? 'Reading Japanese novels with a dictionary next to me' : 'Reading', '📖', 1, 'pages', 1), japanese = activity('Japanese', '🇯🇵', 1, 'cards', 2);
     const session = (a, ago, h, min, amount, rating) => rows.sessions.push({ ...base(at(ago, h)), activityId: a.id, activityName: a.name, unit: a.amountUnit, date: day(ago), startedAt: at(ago, h), durationSec: min * 60, amount, rating, note: '', photoId: null });
-    for (let ago = 42; ago >= 0; ago--) {
+    for (let ago = 27; ago >= 0; ago--) {
       if (ago % 2 === 0) session(guitar, ago, 9, 25 + Math.round(noise(ago) * 20 + 10), null, 3 + (ago % 3));
       if (ago % 3 !== 0) session(reading, ago, 21, 20 + (ago % 4) * 5, edge ? 1234 : 12 + (ago % 9), null);
       if (ago % 2 === 1) session(japanese, ago, 8, 20, 60 + (ago % 5) * 10, null);
     }
     const metric = key => metrics.find(m => m.key === key);
     const entry = (key, ago, value) => rows.bodyEntries.push({ ...base(at(ago, 7)), metricId: metric(key).id, date: day(ago), value });
-    for (let ago = 42; ago > 0; ago--) if (ago % 7 !== 3) entry('weight', ago, Math.round((74.2 - (42 - ago) * 0.04 + noise(ago) * 0.8) * 10) / 10);
-    for (const ago of [36, 22, 8]) { entry('waist', ago, 82 - (36 - ago) * 0.05); entry('chest', ago, 98 + (36 - ago) * 0.03); }
+    for (let ago = 27; ago > 0; ago--) if (ago % 7 !== 3) entry('weight', ago, Math.round((74.2 - (27 - ago) * 0.06 + noise(ago) * 0.8) * 10) / 10);
+    for (const ago of [24, 15, 6]) { entry('waist', ago, 82 - (24 - ago) * 0.05); entry('chest', ago, 98 + (24 - ago) * 0.03); }
 
     const food = (name, kcal, protein, carbs, fat) => { const f = { ...base(start), name, brand: '', barcode: null, per100: { kcal, protein, carbs, fat }, unitBase: 'g', servings: [], source: 'own', offCode: null, incomplete: false, favourite: false }; rows.foods.push(f); return f; };
     const oats = food('Oats', 370, 13, 59, 7), skyr = food('Skyr', 63, 11, 4, 0.2), berries = food('Blueberries', 57, 0.7, 12, 0.3), rice = food('Basmati rice', 130, 2.7, 28, 0.3), chicken = food('Chicken breast', 165, 31, 0, 3.6), oil = food('Olive oil', 884, 0, 0, 100), bread = food(edge ? 'Wholegrain sourdough bread with sunflower and pumpkin seeds' : 'Rye bread', 210, 6, 40, 1.5), salmon = food('Salmon', 208, 20, 0, 13);
@@ -74,7 +74,7 @@ export async function seedLedger(page, base, variant) {
     rows.meals.push(porridge);
     let tick = 0;
     const log = (f, grams, ago, slot, h, savedMealId = null) => { const part = k => Math.round(f.per100[k] * grams) / 100; rows.foodLogs.push({ ...base(at(ago, h, tick++ % 60)), date: day(ago), slot, foodId: f.id, savedMealId, nameSnapshot: f.name, unitBase: 'g', grams, nutrientSnapshot: { kcal: part('kcal'), protein: part('protein'), carbs: part('carbs'), fat: part('fat') }, per100Snapshot: f.per100 }); };
-    for (let ago = 42; ago >= 0; ago--) {
+    for (let ago = 13; ago >= 0; ago--) {
       for (const i of porridge.items) log(rows.foods.find(f => f.id === i.foodId), i.grams, ago, 'breakfast', 7, porridge.id);
       log(rice, 220 + (ago % 4) * 20, ago, 'lunch', 12); log(chicken, 180, ago, 'lunch', 12); log(oil, 12, ago, 'lunch', 12);
       if (ago === 0) continue;
@@ -89,7 +89,7 @@ export async function seedLedger(page, base, variant) {
 }
 export const ledgerScreens = [
   ['today', '/'], ['workout', '/workout', null, 'workout'], ['workouts', '/workouts'], ['workout-detail', '/workouts', async p => { await p.locator('a[href^="/workouts/"]').first().click(); }],
-  ['exercise', '/insights/records', async p => { await p.locator('a[href^="/exercises/"]').first().click(); }],
+  ['exercise', '/exercises', async p => { await p.getByText('Bench press', { exact: true }).first().click(); }],
   ['practice', '/practice'], ['food', '/food'], ['more', '/more'], ['body', '/body'], ['insights', '/insights'], ['settings', '/settings'],
   ['food-sheet', '/food', async p => { await p.getByRole('button', { name: /^Add to / }).first().click(); }],
 ];

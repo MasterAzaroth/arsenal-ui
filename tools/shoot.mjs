@@ -24,13 +24,33 @@ export const FONT_CSS = `@font-face{font-family:Standin;src:${await font('inter/
 
 const browser = await webkit.launch();
 const dirs = Object.fromEntries((a.dirs ?? '').split(',').filter(Boolean).map(d => d.split('=')));
-const context = (size, theme, state) => browser.newContext({ ...SIZES[size], colorScheme: theme, isMobile: true, hasTouch: true, timezoneId: TIMEZONE, locale: 'en-GB', bypassCSP: true, serviceWorkers: 'block', storageState: state });
+const context = size => browser.newContext({ ...SIZES[size], isMobile: true, hasTouch: true, timezoneId: TIMEZONE, locale: 'en-GB', bypassCSP: true, serviceWorkers: 'block' });
+function shiftDate(now) {
+  const Real = Date, offset = now - Real.now();
+  window.Date = class extends Real {
+    constructor(...args) { if (args.length) super(...args); else super(Real.now() + offset); }
+    static now() { return Real.now() + offset; }
+  };
+}
 async function prepare(ctx) {
-  await ctx.clock.setFixedTime(NOW);
+  ctx.setDefaultTimeout(10_000);
+  // Only the calendar moves. Playwright's own clock also replaces animation frames, which leaves sheets stuck off-screen.
+  await ctx.addInitScript(shiftDate, NOW.getTime());
   await ctx.addInitScript(css => {
     const add = () => { const s = document.createElement('style'); s.textContent = css; document.documentElement.append(s); };
     if (document.documentElement) add(); else document.addEventListener('readystatechange', add, { once: true });
   }, FONT_CSS);
+}
+/** Waits until the text on the page stays the same, so nothing is still loading. */
+async function settled(page, atLeast = 2200) {
+  await page.waitForTimeout(atLeast); // a phone's database engine on Windows is slow to answer
+  let last = '', same = 0;
+  for (let i = 0; i < 80 && same < 8; i++) {
+    const now = await page.evaluate(() => document.body.innerText + document.querySelectorAll('svg *').length);
+    same = now === last && now.length > 60 ? same + 1 : 0;
+    last = now;
+    await page.waitForTimeout(150);
+  }
 }
 let count = 0;
 async function shootApp(name) {
@@ -39,33 +59,31 @@ async function shootApp(name) {
   const screens = app.screens.filter(s => !a.only || a.only.split(',').includes(s[0]));
   const variants = new Map();
   for (const s of screens) { const v = a.variant === 'full' ? s[3] ?? 'full' : a.variant; variants.set(v, [...(variants.get(v) ?? []), s]); }
-  await Promise.all([...variants].map(async ([variant, list]) => {
-    const first = await context('pro', 'dark');
-    await prepare(first);
-    const page = await first.newPage();
-    await app.seed(page, base, variant);
-    const state = await first.storageState({ indexedDB: true });
-    await first.close();
-    const out = join(a.out, name);
-    await mkdir(out, { recursive: true });
-    await Promise.all(a.sizes.split(',').flatMap(size => a.themes.split(',').map(async theme => {
-      const ctx = await context(size, theme, state);
-      await prepare(ctx);
-      const p = await ctx.newPage();
-      p.on('pageerror', e => console.log(name, 'ERROR', e.message));
-      for (const [screen, path, act] of list) {
-        try {
-          await p.goto(base + path);
-          await p.waitForTimeout(500);
-          if (act) { await act(p); await p.waitForTimeout(600); }
-          if (a.scroll) { await p.mouse.wheel(0, Number(a.scroll)); await p.waitForTimeout(400); }
+  const out = join(a.out, name);
+  await mkdir(out, { recursive: true });
+  // One page per device size: the data is written once, then the theme switches on the same page.
+  await Promise.all([...variants].flatMap(([variant, list]) => a.sizes.split(',').map(async size => {
+    const ctx = await context(size);
+    await prepare(ctx);
+    const p = await ctx.newPage();
+    p.on('pageerror', e => console.log(name, 'ERROR', e.message));
+    await app.seed(p, base, variant);
+    for (const [screen, path, act] of list) {
+      try {
+        await p.goto(base + path);
+        await settled(p);
+        if (act) { await act(p); await settled(p, 300); }
+        if (a.scroll) { await p.evaluate(y => window.scrollTo(0, y), Number(a.scroll)); await p.waitForTimeout(400); }
+        for (const theme of a.themes.split(',')) {
+          await p.emulateMedia({ colorScheme: theme });
+          await p.waitForTimeout(250);
           await p.screenshot({ path: join(out, `${screen}${a.suffix}-${size}-${theme}.png`), fullPage: a.full });
           count++;
-        } catch (e) { console.log(name, screen, size, theme, 'FAILED', e.message.split('\n')[0]); }
-      }
-      await ctx.close();
-    })));
-  }));
+        }
+      } catch (e) { console.log(name, screen, size, 'FAILED', e.message.split('\n')[0]); }
+    }
+    await ctx.close();
+  })));
   server.close();
 }
 const t = Date.now();
