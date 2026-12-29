@@ -13,6 +13,7 @@ declare const ICONS: {
     book: LucideIcon;
     calendar: LucideIcon;
     camera: LucideIcon;
+    cards: LucideIcon;
     chart: LucideIcon;
     check: LucideIcon;
     chevronLeft: LucideIcon;
@@ -33,6 +34,7 @@ declare const ICONS: {
     forward: LucideIcon;
     gear: LucideIcon;
     grip: LucideIcon;
+    guitar: LucideIcon;
     here: LucideIcon;
     inbox: LucideIcon;
     indent: LucideIcon;

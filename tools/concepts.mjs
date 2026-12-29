@@ -60,6 +60,29 @@ export const SHOTS = {
     'boss-not-yet': ['', async p => { await tap(p, /Try a boss/); await wait(p); await tap(p, 'I tried it'); await wait(p, 400); await tap(p, 'Not yet'); await wait(p, 400); await p.getByLabel('Note').fill('Set the table before the guests come.'); await tap(p, 'C', 'radio'); await tap(p, 'Save'); await wait(p); }],
     'tab-me': ['/flow', async p => { await tap(p, 'Me'); await wait(p, 300); }],
   },
+  ledger: {
+    gallery: ['', async () => undefined],
+    flow: ['/flow', async () => undefined],
+    'flow-running': ['/flow', async p => { await tap(p, 'Start'); await wait(p); await tap(p, /Leave/); await wait(p); }],
+    panel: ['/panel', async () => undefined],
+    'panel-running': ['/panel', async p => { await tap(p, /Start Push day/); await wait(p); await tap(p, /Leave/); await wait(p); }],
+    'panel-timer': ['/panel', async p => { await tap(p, /Practise Reading/); await wait(p); await tap(p, /Close|Leave|Back/); await wait(p); }],
+    pages: ['/pages', async () => undefined],
+    'pages-workout': ['/pages', async p => { await tap(p, /Workout$/); await wait(p, 800); }],
+    'pages-practice': ['/pages', async p => { await tap(p, /Practice$/); await wait(p, 800); }],
+    'pages-body': ['/pages', async p => { await tap(p, /Weight$/); await wait(p, 800); }],
+    'pages-running': ['/pages', async p => { await tap(p, /Workout$/); await wait(p, 800); await tap(p, 'Start'); await wait(p); await tap(p, /Leave/); await wait(p); }],
+    workout: ['', async p => { await tap(p, /^Workout/); await wait(p); }],
+    rest: ['', async p => { await tap(p, /^Workout/); await wait(p); await tap(p, 'Log set 3'); await wait(p, 900); }],
+    overview: ['', async p => { await tap(p, /^Workout/); await wait(p); await tap(p, 'The whole workout'); await wait(p); }],
+    unticked: ['', async p => { await tap(p, /^Workout/); await wait(p); await tap(p, 'The whole workout'); await wait(p); await tap(p, 'Finish the workout'); await wait(p); }],
+    'workout-end': ['', async p => { await tap(p, /^Workout/); await wait(p); await tap(p, 'The whole workout'); await wait(p); await tap(p, 'Finish the workout'); await wait(p); await tap(p, /I did them/); await wait(p); }],
+    timer: ['', async p => { await tap(p, /^Practice timer/); await wait(p); }],
+    'timer-end': ['', async p => { await tap(p, /^Practice timer/); await wait(p); await tap(p, 'Finish'); await wait(p); }],
+    'log-food': ['/flow', async p => { await tap(p, 'Log food'); await wait(p); }],
+    weigh: ['/flow', async p => { await tap(p, /^Weight/); await wait(p); }],
+    'tab-train': ['/flow', async p => { await tap(p, 'Train'); await wait(p, 300); }],
+  },
 };
 
 if (process.argv[1]?.endsWith('concepts.mjs')) {
@@ -68,14 +91,17 @@ if (process.argv[1]?.endsWith('concepts.mjs')) {
   await mkdir(out, { recursive: true });
   await serve(dist, Number(a.port));
   const browser = await webkit.launch();
-  const jobs = a.sizes.split(',').flatMap(size => a.themes.split(',').map(theme => ({ size, theme })));
-  await Promise.all(jobs.map(async ({ size, theme }) => {
-    const page = await phone(browser, size, theme);
-    for (const [name, [path, act]] of Object.entries(SHOTS[app])) {
-      if (only && !only.includes(name)) continue;
-      try { await page.goto(`${base}/concepts${path}`); await wait(page, 500); await act(page); await page.screenshot({ path: `${out}/${app}-${name}-${size}-${theme}.png` }); }
-      catch (e) { console.log(`  ${name} ${size} ${theme}: ${String(e).split('\n')[0].slice(0, 200)}`); await page.screenshot({ path: `${out}/${app}-${name}-${size}-${theme}.png` }); }
+  const shots = Object.entries(SHOTS[app]).filter(([name]) => !only || only.includes(name));
+  const jobs = a.sizes.split(',').flatMap(size => a.themes.split(',').flatMap(theme => shots.map(([name, [path, act]]) => ({ size, theme, name, path, act }))));
+  // Six at once: enough to be quick, few enough that nothing waits for the processor and animations end in time.
+  await Promise.all(Array.from({ length: 6 }, async () => {
+    for (let job = jobs.shift(); job; job = jobs.shift()) {
+      const { size, theme, name, path, act } = job, page = await phone(browser, size, theme);
+      try { await page.goto(`${base}/concepts${path}`); await page.locator('main').first().waitFor(); await wait(page, 400); await act(page); }
+      catch (e) { console.log(`  ${name} ${size} ${theme}: ${String(e).split('\n')[0].slice(0, 200)}`); process.exitCode = 1; }
+      await page.screenshot({ path: `${out}/${app}-${name}-${size}-${theme}.png` });
+      await page.context().close();
     }
   }));
-  await browser.close(); process.exit(0);
+  await browser.close(); process.exit();
 }
