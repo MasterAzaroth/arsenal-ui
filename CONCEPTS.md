@@ -51,7 +51,7 @@ The preview has its own address, so it starts empty and can't see your real data
 | | Good at | Weak at |
 |---|---|---|
 | **1 Flow** | Clear and simple. Shows what a step opens, down to the boss | Closest to a list again |
-| **2 My tree** | Everything you're learning in one picture. Glowing buds can be done now, the card below has the step. No scrolling | Needs a layout that works for 1 to 10 skills. Buds get close on a small phone |
+| **2 My tree** | Everything you're learning in one picture. Glowing buds can be done now, the card below has the step. No scrolling | Drawn for three active skills, which is the normal limit. Up to 10 can be set, and that needs a layout first. Buds get close on a small phone |
 | **3 One skill at a time** | The phase as a path of light, every step readable | You have to swipe to compare skills |
 
 **My pick: 2 My tree.** The app is about a tree, and this is the first screen that shows it as yours, across all skills. If the layout doesn't hold up with many skills, 3 is the fallback: it has the same card, and its path is easy to draw for any number of steps.
@@ -175,9 +175,10 @@ flowchart LR
   N[Next up] --> P([Practice]) --> U[What just opened]
   S[Skills] --> K[One skill: Tree, List, Info] --> P
   S --> I[Import]
-  Y[Me] --> G[Goals] & A[Level, achievements, chronicle] & SG[Settings]
+  Y[Me] --> G[Goals] & A[Level, achievements, chronicle]
+  N -.-> SG[Settings]
 ```
-Goals and Status both answer "how far am I?" and are visited rarely, so they become one tab, **Me**. **No + in the middle:** adding a skill is rare, and practising always belongs to a step.
+Goals and Status both answer "how far am I?" and are visited rarely, so they become one tab, **Me**. Settings has the same place in all three apps: the gear on the first tab. **No + in the middle:** adding a skill is rare, and practising always belongs to a step.
 
 ### Ledger
 
