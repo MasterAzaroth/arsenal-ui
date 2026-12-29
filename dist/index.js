@@ -1,0 +1,2985 @@
+import { ACCENT_HUES, APPS, AREA_COLOURS, ICON_STROKE, accent, colours, fonts, iconSizes, motion, radius, space, type } from "./tokens.js";
+import { createContext, createElement, forwardRef, useCallback, useContext, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { Fragment, jsx, jsxs } from "react/jsx-runtime";
+import { AnimatePresence, animate, motion as motion$1, useDragControls, useMotionValue, useTransform } from "motion/react";
+import { createPortal } from "react-dom";
+// src/numbers.ts
+/** "72,5" and "72.5" both mean 72.5. `null`: empty. `undefined`: not a number (yet). */
+function parseNumber(text) {
+	const clean = text.replace(/[\s\u00a0\u202f']/g, "").replace("−", "-");
+	if (!clean) return null;
+	if (!/^-?(\d+([.,]\d*)?|[.,]\d+)$/.test(clean)) return void 0;
+	const value = Number(clean.replace(",", "."));
+	return Number.isFinite(value) ? value : void 0;
+}
+var grouped = new Intl.NumberFormat("en-US", { maximumFractionDigits: 3 });
+var plain = new Intl.NumberFormat("en-US", {
+	maximumFractionDigits: 3,
+	useGrouping: false
+});
+/** 1234.5 → "1,234.5", or "1234.5" while editing. */
+var formatNumber = (value, group = true) => (group ? grouped : plain).format(value).replace("-", "−");
+// node_modules/lucide-react/dist/esm/shared/src/utils/toKebabCase.mjs
+var toKebabCase = (value) => {
+	if (/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value)) return value;
+	return (value.match(/\d+[xX]\d+|[A-Z]?[a-z]+|[A-Z]|\d+/g) ?? []).join("-").toLowerCase();
+};
+// node_modules/lucide-react/dist/esm/shared/src/utils/toLucideIconData.mjs
+function toLucideIconData(iconName, iconNode, aliases = []) {
+	if (iconNode == null) throw new Error("[lucide]: iconNode is required when icon name is used");
+	return {
+		name: toKebabCase(iconName),
+		size: 24,
+		node: iconNode,
+		...aliases.length > 0 ? { aliases } : {}
+	};
+}
+// node_modules/lucide-react/dist/esm/shared/src/utils/toCamelCase.mjs
+var toCamelCase = (string) => {
+	let out = "";
+	let upperNext = false;
+	for (const ch of string) {
+		if (ch === "-" || ch === "_" || ch <= " ") {
+			upperNext = out.length > 0;
+			continue;
+		}
+		if (out.length === 0) out += ch.toLowerCase();
+		else out += upperNext ? ch.toUpperCase() : ch;
+		upperNext = false;
+	}
+	return out;
+};
+// node_modules/lucide-react/dist/esm/shared/src/utils/toPascalCase.mjs
+var toPascalCase = (string) => {
+	const camelCase = toCamelCase(string);
+	return camelCase.charAt(0).toUpperCase() + camelCase.slice(1);
+};
+// node_modules/lucide-react/dist/esm/shared/src/utils/mergeClasses.mjs
+var mergeClasses = (...classes) => {
+	const tokens = /* @__PURE__ */ new Set();
+	for (const cls of classes) {
+		if (typeof cls !== "string") continue;
+		for (const token of cls.split(/\s+/)) if (token) tokens.add(token);
+	}
+	return [...tokens].join(" ");
+};
+// node_modules/lucide-react/dist/esm/shared/src/build/defaultAttributes.mjs
+var defaultAttributes = {
+	xmlns: "http://www.w3.org/2000/svg",
+	width: 24,
+	height: 24,
+	viewBox: "0 0 24 24",
+	fill: "none",
+	stroke: "currentColor",
+	"stroke-width": 2,
+	"stroke-linecap": "round",
+	"stroke-linejoin": "round"
+};
+// node_modules/lucide-react/dist/esm/shared/src/build/buildLucideIconNode.mjs
+function isDefined(value) {
+	return value !== null && value !== void 0;
+}
+function buildLucideIconNode(icon, params = {}) {
+	const attributeNames = params.attributeNames ?? {};
+	const getAttributeName = (attributeName) => attributeNames[attributeName] ?? attributeName;
+	const viewBoxWidth = icon.size ?? icon.width ?? defaultAttributes["width"];
+	const viewBoxHeight = icon.size ?? icon.height ?? defaultAttributes["height"];
+	const aliasClassNames = icon.aliases?.filter((alias) => typeof alias === "string" && alias.trim() !== "").map((alias) => `lucide-${alias}`) ?? [];
+	const iconClassNames = [...icon.name ? [`lucide-${icon.name}`] : [], ...aliasClassNames];
+	const classNamesFromClassName = params.className?.split(" ").filter(Boolean) ?? [];
+	const className = params.includeDefaultClasses === false ? mergeClasses(...classNamesFromClassName) : mergeClasses("lucide", ...iconClassNames, ...classNamesFromClassName);
+	let calculatedStrokeWidth = params.strokeWidth ?? defaultAttributes["stroke-width"];
+	if (params.absoluteStrokeWidth) {
+		const scaled = Number(calculatedStrokeWidth) * Number(icon.size ?? icon.width ?? defaultAttributes["width"]) / Number(params.size ?? params.width ?? defaultAttributes["width"]);
+		if (Number.isFinite(scaled)) calculatedStrokeWidth = scaled;
+	}
+	return [
+		"svg",
+		{
+			...Object.entries(defaultAttributes).reduce((attrs, [attrName, value]) => {
+				attrs[getAttributeName(attrName)] = value;
+				return attrs;
+			}, {}),
+			..."color" in params && params.color && { [getAttributeName("stroke")]: params.color },
+			..."size" in params && isDefined(params.size) && {
+				[getAttributeName("width")]: params.size,
+				[getAttributeName("height")]: params.size
+			},
+			..."width" in params && isDefined(params.width) && { [getAttributeName("width")]: params.width },
+			..."height" in params && isDefined(params.height) && { [getAttributeName("height")]: params.height },
+			[getAttributeName("stroke-width")]: calculatedStrokeWidth,
+			...className && { [getAttributeName("class")]: className },
+			[getAttributeName("viewBox")]: `0 0 ${viewBoxWidth} ${viewBoxHeight}`,
+			...params.hasA11yProp === false ? { [getAttributeName("aria-hidden")]: "true" } : {},
+			..."attributes" in params && params.attributes
+		},
+		icon.node.map((child) => {
+			const [name, attrs, children] = child;
+			const nextAttrs = params.nonScalingStroke ? {
+				[getAttributeName("vector-effect")]: "non-scaling-stroke",
+				...attrs
+			} : attrs;
+			return children ? [
+				name,
+				nextAttrs,
+				children
+			] : [name, nextAttrs];
+		})
+	];
+}
+// node_modules/lucide-react/dist/esm/shared/src/build/buildLucideIconForReact.mjs
+function buildLucideIconForReact(icon, params = {}) {
+	return buildLucideIconNode(icon, {
+		...params,
+		attributeNames: {
+			...params.attributeNames,
+			class: "className",
+			"stroke-width": "strokeWidth",
+			"stroke-linecap": "strokeLinecap",
+			"stroke-linejoin": "strokeLinejoin",
+			"vector-effect": "vectorEffect"
+		}
+	});
+}
+// node_modules/lucide-react/dist/esm/shared/src/utils/hasA11yProp.mjs
+var hasA11yProp = (props) => {
+	if (props == null || typeof props !== "object") return false;
+	for (const prop in props) if (Object.prototype.hasOwnProperty.call(props, prop) && (prop.startsWith("aria-") || prop === "role" || prop === "title") && props[prop] != null) return true;
+	return false;
+};
+// node_modules/lucide-react/dist/esm/context.mjs
+var LucideContext = createContext({});
+var useLucideContext = () => useContext(LucideContext);
+// node_modules/lucide-react/dist/esm/Icon.mjs
+/**
+* @license lucide-react v1.96.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Icon$1 = forwardRef(({ color, size, width, height, strokeWidth, absoluteStrokeWidth, nonScalingStroke, className = "", children, iconNode = [], icon = {
+	node: iconNode,
+	aliases: [],
+	size: 24
+}, ...rest }, ref) => {
+	const { size: contextSize = 24, strokeWidth: contextStrokeWidth = 2, absoluteStrokeWidth: contextAbsoluteStrokeWidth = false, nonScalingStroke: contextNonScalingStroke = false, color: contextColor = "currentColor", className: contextClass = "" } = useLucideContext() ?? {};
+	const hasAccessibleProp = hasA11yProp(rest);
+	const [name, svgAttributes, builtIconNode = []] = buildLucideIconForReact(icon, {
+		color: color ?? contextColor,
+		width: width ?? size ?? contextSize,
+		height: height ?? size ?? contextSize,
+		strokeWidth: strokeWidth ?? contextStrokeWidth,
+		absoluteStrokeWidth: absoluteStrokeWidth ?? contextAbsoluteStrokeWidth,
+		nonScalingStroke: nonScalingStroke ?? contextNonScalingStroke,
+		className: mergeClasses(contextClass, className),
+		hasA11yProp: hasAccessibleProp,
+		attributes: rest
+	});
+	return createElement(name, {
+		ref,
+		...svgAttributes
+	}, [...builtIconNode.map(([tag, attrs]) => createElement(tag, attrs)), ...Array.isArray(children) ? children : [children]]);
+});
+// node_modules/lucide-react/dist/esm/createLucideIcon.mjs
+function createLucideIcon(iconDataOrName, iconNode = [], aliases = []) {
+	const iconData = typeof iconDataOrName === "string" ? toLucideIconData(iconDataOrName, iconNode, aliases) : iconDataOrName;
+	const Component = forwardRef(({ className, ...props }, ref) => createElement(Icon$1, {
+		ref,
+		icon: iconData,
+		className,
+		...props
+	}));
+	if (iconData.name) Component.displayName = toPascalCase(iconData.name);
+	return Component;
+}
+// node_modules/lucide-react/dist/esm/icons/archive.mjs
+var __iconData$68 = {
+	name: "archive",
+	size: 24,
+	node: [
+		["rect", {
+			width: "20",
+			height: "5",
+			x: "2",
+			y: "3",
+			rx: "1",
+			key: "1wp1u1"
+		}],
+		["path", {
+			d: "M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8",
+			key: "1s80jp"
+		}],
+		["path", {
+			d: "M10 12h4",
+			key: "a56b0p"
+		}]
+	]
+};
+__iconData$68.node;
+var Archive = createLucideIcon(__iconData$68);
+// node_modules/lucide-react/dist/esm/icons/arrow-left-right.mjs
+var __iconData$67 = {
+	name: "arrow-left-right",
+	size: 24,
+	node: [
+		["path", {
+			d: "M8 3 4 7l4 4",
+			key: "9rb6wj"
+		}],
+		["path", {
+			d: "M4 7h16",
+			key: "6tx8e3"
+		}],
+		["path", {
+			d: "m16 21 4-4-4-4",
+			key: "siv7j2"
+		}],
+		["path", {
+			d: "M20 17H4",
+			key: "h6l3hr"
+		}]
+	]
+};
+__iconData$67.node;
+var ArrowLeftRight = createLucideIcon(__iconData$67);
+// node_modules/lucide-react/dist/esm/icons/arrow-right.mjs
+var __iconData$66 = {
+	name: "arrow-right",
+	size: 24,
+	node: [["path", {
+		d: "M5 12h14",
+		key: "1ays0h"
+	}], ["path", {
+		d: "m12 5 7 7-7 7",
+		key: "xquz4c"
+	}]]
+};
+__iconData$66.node;
+var ArrowRight = createLucideIcon(__iconData$66);
+// node_modules/lucide-react/dist/esm/icons/arrow-up.mjs
+var __iconData$65 = {
+	name: "arrow-up",
+	size: 24,
+	node: [["path", {
+		d: "m5 12 7-7 7 7",
+		key: "hav0vg"
+	}], ["path", {
+		d: "M12 19V5",
+		key: "x0mq9r"
+	}]]
+};
+__iconData$65.node;
+var ArrowUp = createLucideIcon(__iconData$65);
+// node_modules/lucide-react/dist/esm/icons/ban.mjs
+var __iconData$64 = {
+	name: "ban",
+	size: 24,
+	node: [["circle", {
+		cx: "12",
+		cy: "12",
+		r: "10",
+		key: "1mglay"
+	}], ["path", {
+		d: "M4.929 4.929 19.07 19.071",
+		key: "196cmz"
+	}]]
+};
+__iconData$64.node;
+var Ban = createLucideIcon(__iconData$64);
+// node_modules/lucide-react/dist/esm/icons/barcode.mjs
+var __iconData$63 = {
+	name: "barcode",
+	size: 24,
+	node: [
+		["path", {
+			d: "M3 5v14",
+			key: "1nt18q"
+		}],
+		["path", {
+			d: "M8 5v14",
+			key: "1ybrkv"
+		}],
+		["path", {
+			d: "M12 5v14",
+			key: "s699le"
+		}],
+		["path", {
+			d: "M17 5v14",
+			key: "ycjyhj"
+		}],
+		["path", {
+			d: "M21 5v14",
+			key: "nzette"
+		}]
+	]
+};
+__iconData$63.node;
+var Barcode = createLucideIcon(__iconData$63);
+// node_modules/lucide-react/dist/esm/icons/book-open.mjs
+var __iconData$62 = {
+	name: "book-open",
+	size: 24,
+	node: [["path", {
+		d: "M12 5v16",
+		key: "1f6ucr"
+	}], ["path", {
+		d: "M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z",
+		key: "1hjely"
+	}]]
+};
+__iconData$62.node;
+var BookOpen = createLucideIcon(__iconData$62);
+// node_modules/lucide-react/dist/esm/icons/calendar-days.mjs
+var __iconData$61 = {
+	name: "calendar-days",
+	size: 24,
+	node: [
+		["path", {
+			d: "M8 2v3",
+			key: "1ioesn"
+		}],
+		["path", {
+			d: "M16 2v3",
+			key: "otl347"
+		}],
+		["rect", {
+			x: "3",
+			y: "3",
+			width: "18",
+			height: "18",
+			rx: "2",
+			key: "h1oib"
+		}],
+		["path", {
+			d: "M3 9h18",
+			key: "1pudct"
+		}],
+		["path", {
+			d: "M8 13h.01",
+			key: "1sbv64"
+		}],
+		["path", {
+			d: "M12 13h.01",
+			key: "y0uutt"
+		}],
+		["path", {
+			d: "M16 13h.01",
+			key: "wip0gl"
+		}],
+		["path", {
+			d: "M8 17h.01",
+			key: "p3bg7i"
+		}],
+		["path", {
+			d: "M12 17h.01",
+			key: "p32p05"
+		}],
+		["path", {
+			d: "M16 17h.01",
+			key: "ql8jdd"
+		}]
+	]
+};
+__iconData$61.node;
+var CalendarDays = createLucideIcon(__iconData$61);
+// node_modules/lucide-react/dist/esm/icons/calendar.mjs
+var __iconData$60 = {
+	name: "calendar",
+	size: 24,
+	node: [
+		["path", {
+			d: "M8 2v3",
+			key: "1ioesn"
+		}],
+		["path", {
+			d: "M16 2v3",
+			key: "otl347"
+		}],
+		["rect", {
+			x: "3",
+			y: "3",
+			width: "18",
+			height: "18",
+			rx: "2",
+			key: "h1oib"
+		}],
+		["path", {
+			d: "M3 9h18",
+			key: "1pudct"
+		}]
+	]
+};
+__iconData$60.node;
+var Calendar = createLucideIcon(__iconData$60);
+// node_modules/lucide-react/dist/esm/icons/camera.mjs
+var __iconData$59 = {
+	name: "camera",
+	size: 24,
+	node: [["path", {
+		d: "M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z",
+		key: "18u6gg"
+	}], ["circle", {
+		cx: "12",
+		cy: "13",
+		r: "3",
+		key: "1vg3eu"
+	}]]
+};
+__iconData$59.node;
+var Camera = createLucideIcon(__iconData$59);
+// node_modules/lucide-react/dist/esm/icons/chart-column.mjs
+var __iconData$58 = {
+	name: "chart-column",
+	size: 24,
+	node: [
+		["path", {
+			d: "M3 3v16a2 2 0 0 0 2 2h16",
+			key: "c24i48"
+		}],
+		["path", {
+			d: "M18 17V9",
+			key: "2bz60n"
+		}],
+		["path", {
+			d: "M13 17V5",
+			key: "1frdt8"
+		}],
+		["path", {
+			d: "M8 17v-3",
+			key: "17ska0"
+		}]
+	],
+	aliases: ["bar-chart-3"]
+};
+__iconData$58.node;
+var ChartColumn = createLucideIcon(__iconData$58);
+// node_modules/lucide-react/dist/esm/icons/chart-gantt.mjs
+var __iconData$57 = {
+	name: "chart-gantt",
+	size: 24,
+	node: [
+		["path", {
+			d: "M10 6h8",
+			key: "zvc2xc"
+		}],
+		["path", {
+			d: "M12 16h6",
+			key: "yi5mkt"
+		}],
+		["path", {
+			d: "M3 3v16a2 2 0 0 0 2 2h16",
+			key: "c24i48"
+		}],
+		["path", {
+			d: "M8 11h7",
+			key: "wz2hg0"
+		}]
+	]
+};
+__iconData$57.node;
+var ChartGantt = createLucideIcon(__iconData$57);
+// node_modules/lucide-react/dist/esm/icons/check.mjs
+var __iconData$56 = {
+	name: "check",
+	size: 24,
+	node: [["path", {
+		d: "M20 6 9 17l-5-5",
+		key: "1gmf2c"
+	}]]
+};
+__iconData$56.node;
+var Check$1 = createLucideIcon(__iconData$56);
+// node_modules/lucide-react/dist/esm/icons/chevron-down.mjs
+var __iconData$55 = {
+	name: "chevron-down",
+	size: 24,
+	node: [["path", {
+		d: "m6 9 6 6 6-6",
+		key: "qrunsl"
+	}]]
+};
+__iconData$55.node;
+var ChevronDown = createLucideIcon(__iconData$55);
+// node_modules/lucide-react/dist/esm/icons/chevron-left.mjs
+var __iconData$54 = {
+	name: "chevron-left",
+	size: 24,
+	node: [["path", {
+		d: "m15 18-6-6 6-6",
+		key: "1wnfg3"
+	}]]
+};
+__iconData$54.node;
+var ChevronLeft = createLucideIcon(__iconData$54);
+// node_modules/lucide-react/dist/esm/icons/chevron-right.mjs
+var __iconData$53 = {
+	name: "chevron-right",
+	size: 24,
+	node: [["path", {
+		d: "m9 18 6-6-6-6",
+		key: "mthhwq"
+	}]]
+};
+__iconData$53.node;
+var ChevronRight = createLucideIcon(__iconData$53);
+// node_modules/lucide-react/dist/esm/icons/chevron-up.mjs
+var __iconData$52 = {
+	name: "chevron-up",
+	size: 24,
+	node: [["path", {
+		d: "m18 15-6-6-6 6",
+		key: "153udz"
+	}]]
+};
+__iconData$52.node;
+var ChevronUp = createLucideIcon(__iconData$52);
+// node_modules/lucide-react/dist/esm/icons/circle-check.mjs
+var __iconData$51 = {
+	name: "circle-check",
+	size: 24,
+	node: [["circle", {
+		cx: "12",
+		cy: "12",
+		r: "10",
+		key: "1mglay"
+	}], ["path", {
+		d: "m16 9-5.5 5.5L8 12",
+		key: "xofnsj"
+	}]],
+	aliases: ["check-circle-2"]
+};
+__iconData$51.node;
+var CircleCheck = createLucideIcon(__iconData$51);
+// node_modules/lucide-react/dist/esm/icons/circle.mjs
+var __iconData$50 = {
+	name: "circle",
+	size: 24,
+	node: [["circle", {
+		cx: "12",
+		cy: "12",
+		r: "10",
+		key: "1mglay"
+	}]]
+};
+__iconData$50.node;
+var Circle = createLucideIcon(__iconData$50);
+// node_modules/lucide-react/dist/esm/icons/clipboard-paste.mjs
+var __iconData$49 = {
+	name: "clipboard-paste",
+	size: 24,
+	node: [
+		["path", {
+			d: "M12 14h8",
+			key: "wtagox"
+		}],
+		["path", {
+			d: "M16 4h2a2 2 0 0 1 2 2v2.37",
+			key: "d3x6ps"
+		}],
+		["path", {
+			d: "m17 17 3-3-3-3",
+			key: "ehe49m"
+		}],
+		["path", {
+			d: "M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-.37",
+			key: "50dpwd"
+		}],
+		["rect", {
+			x: "8",
+			y: "2",
+			width: "8",
+			height: "4",
+			rx: "1",
+			key: "ublpy"
+		}]
+	]
+};
+__iconData$49.node;
+var ClipboardPaste = createLucideIcon(__iconData$49);
+// node_modules/lucide-react/dist/esm/icons/clock.mjs
+var __iconData$48 = {
+	name: "clock",
+	size: 24,
+	node: [["circle", {
+		cx: "12",
+		cy: "12",
+		r: "10",
+		key: "1mglay"
+	}], ["path", {
+		d: "M12 6v6l4 2",
+		key: "mmk7yg"
+	}]]
+};
+__iconData$48.node;
+var Clock = createLucideIcon(__iconData$48);
+// node_modules/lucide-react/dist/esm/icons/cloud-fog.mjs
+var __iconData$47 = {
+	name: "cloud-fog",
+	size: 24,
+	node: [
+		["path", {
+			d: "M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242",
+			key: "1pljnt"
+		}],
+		["path", {
+			d: "M16 17H7",
+			key: "pygtm1"
+		}],
+		["path", {
+			d: "M17 21H9",
+			key: "1u2q02"
+		}]
+	]
+};
+__iconData$47.node;
+var CloudFog = createLucideIcon(__iconData$47);
+// node_modules/lucide-react/dist/esm/icons/copy.mjs
+var __iconData$46 = {
+	name: "copy",
+	size: 24,
+	node: [["rect", {
+		width: "14",
+		height: "14",
+		x: "8",
+		y: "8",
+		rx: "2",
+		ry: "2",
+		key: "17jyea"
+	}], ["path", {
+		d: "M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2",
+		key: "zix9uf"
+	}]]
+};
+__iconData$46.node;
+var Copy = createLucideIcon(__iconData$46);
+// node_modules/lucide-react/dist/esm/icons/crown.mjs
+var __iconData$45 = {
+	name: "crown",
+	size: 24,
+	node: [["path", {
+		d: "M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z",
+		key: "1vdc57"
+	}], ["path", {
+		d: "M5 21h14",
+		key: "11awu3"
+	}]]
+};
+__iconData$45.node;
+var Crown = createLucideIcon(__iconData$45);
+// node_modules/lucide-react/dist/esm/icons/delete.mjs
+var __iconData$44 = {
+	name: "delete",
+	size: 24,
+	node: [
+		["path", {
+			d: "M10 5a2 2 0 0 0-1.344.519l-6.328 5.74a1 1 0 0 0 0 1.481l6.328 5.741A2 2 0 0 0 10 19h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2z",
+			key: "1yo7s0"
+		}],
+		["path", {
+			d: "m12 9 6 6",
+			key: "anjzzh"
+		}],
+		["path", {
+			d: "m18 9-6 6",
+			key: "1fp51s"
+		}]
+	]
+};
+__iconData$44.node;
+var Delete = createLucideIcon(__iconData$44);
+// node_modules/lucide-react/dist/esm/icons/download.mjs
+var __iconData$43 = {
+	name: "download",
+	size: 24,
+	node: [
+		["path", {
+			d: "M12 15V3",
+			key: "m9g1x1"
+		}],
+		["path", {
+			d: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4",
+			key: "ih7n3h"
+		}],
+		["path", {
+			d: "m7 10 5 5 5-5",
+			key: "brsn70"
+		}]
+	]
+};
+__iconData$43.node;
+var Download = createLucideIcon(__iconData$43);
+// node_modules/lucide-react/dist/esm/icons/dumbbell.mjs
+var __iconData$42 = {
+	name: "dumbbell",
+	size: 24,
+	node: [
+		["path", {
+			d: "M17.596 12.768a2 2 0 1 0 2.829-2.829l-1.768-1.767a2 2 0 0 0 2.828-2.829l-2.828-2.828a2 2 0 0 0-2.829 2.828l-1.767-1.768a2 2 0 1 0-2.829 2.829z",
+			key: "9m4mmf"
+		}],
+		["path", {
+			d: "m2.5 21.5 1.4-1.4",
+			key: "17g3f0"
+		}],
+		["path", {
+			d: "m20.1 3.9 1.4-1.4",
+			key: "1qn309"
+		}],
+		["path", {
+			d: "M5.343 21.485a2 2 0 1 0 2.829-2.828l1.767 1.768a2 2 0 1 0 2.829-2.829l-6.364-6.364a2 2 0 1 0-2.829 2.829l1.768 1.767a2 2 0 0 0-2.828 2.829z",
+			key: "1t2c92"
+		}],
+		["path", {
+			d: "m9.6 14.4 4.8-4.8",
+			key: "6umqxw"
+		}]
+	]
+};
+__iconData$42.node;
+var Dumbbell = createLucideIcon(__iconData$42);
+// node_modules/lucide-react/dist/esm/icons/ellipsis.mjs
+var __iconData$41 = {
+	name: "ellipsis",
+	size: 24,
+	node: [
+		["circle", {
+			cx: "12",
+			cy: "12",
+			r: "1",
+			key: "41hilf"
+		}],
+		["circle", {
+			cx: "19",
+			cy: "12",
+			r: "1",
+			key: "1wjl8i"
+		}],
+		["circle", {
+			cx: "5",
+			cy: "12",
+			r: "1",
+			key: "1pcz8c"
+		}]
+	],
+	aliases: ["more-horizontal"]
+};
+__iconData$41.node;
+var Ellipsis = createLucideIcon(__iconData$41);
+// node_modules/lucide-react/dist/esm/icons/git-fork.mjs
+var __iconData$40 = {
+	name: "git-fork",
+	size: 24,
+	node: [
+		["circle", {
+			cx: "12",
+			cy: "18",
+			r: "3",
+			key: "1mpf1b"
+		}],
+		["circle", {
+			cx: "6",
+			cy: "6",
+			r: "3",
+			key: "1lh9wr"
+		}],
+		["circle", {
+			cx: "18",
+			cy: "6",
+			r: "3",
+			key: "1h7g24"
+		}],
+		["path", {
+			d: "M18 9v2c0 .6-.4 1-1 1H7c-.6 0-1-.4-1-1V9",
+			key: "1uq4wg"
+		}],
+		["path", {
+			d: "M12 12v3",
+			key: "158kv8"
+		}]
+	]
+};
+__iconData$40.node;
+var GitFork = createLucideIcon(__iconData$40);
+// node_modules/lucide-react/dist/esm/icons/grip-vertical.mjs
+var __iconData$39 = {
+	name: "grip-vertical",
+	size: 24,
+	node: [
+		["circle", {
+			cx: "9",
+			cy: "12",
+			r: "1",
+			key: "1vctgf"
+		}],
+		["circle", {
+			cx: "9",
+			cy: "5",
+			r: "1",
+			key: "hp0tcf"
+		}],
+		["circle", {
+			cx: "9",
+			cy: "19",
+			r: "1",
+			key: "fkjjf6"
+		}],
+		["circle", {
+			cx: "15",
+			cy: "12",
+			r: "1",
+			key: "1tmaij"
+		}],
+		["circle", {
+			cx: "15",
+			cy: "5",
+			r: "1",
+			key: "19l28e"
+		}],
+		["circle", {
+			cx: "15",
+			cy: "19",
+			r: "1",
+			key: "f4zoj3"
+		}]
+	]
+};
+__iconData$39.node;
+var GripVertical = createLucideIcon(__iconData$39);
+// node_modules/lucide-react/dist/esm/icons/hexagon.mjs
+var __iconData$38 = {
+	name: "hexagon",
+	size: 24,
+	node: [["path", {
+		d: "M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16",
+		key: "bp440h"
+	}]]
+};
+__iconData$38.node;
+var Hexagon = createLucideIcon(__iconData$38);
+// node_modules/lucide-react/dist/esm/icons/inbox.mjs
+var __iconData$37 = {
+	name: "inbox",
+	size: 24,
+	node: [["polyline", {
+		points: "22 12 16 12 14 15 10 15 8 12 2 12",
+		key: "o97t9d"
+	}], ["path", {
+		d: "M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11",
+		key: "1gpv7n"
+	}]]
+};
+__iconData$37.node;
+var Inbox = createLucideIcon(__iconData$37);
+// node_modules/lucide-react/dist/esm/icons/info.mjs
+var __iconData$36 = {
+	name: "info",
+	size: 24,
+	node: [
+		["circle", {
+			cx: "12",
+			cy: "12",
+			r: "10",
+			key: "1mglay"
+		}],
+		["path", {
+			d: "M12 16v-4",
+			key: "1dtifu"
+		}],
+		["path", {
+			d: "M12 8h.01",
+			key: "e9boi3"
+		}]
+	]
+};
+__iconData$36.node;
+var Info = createLucideIcon(__iconData$36);
+// node_modules/lucide-react/dist/esm/icons/layout-template.mjs
+var __iconData$35 = {
+	name: "layout-template",
+	size: 24,
+	node: [
+		["rect", {
+			width: "18",
+			height: "7",
+			x: "3",
+			y: "3",
+			rx: "1",
+			key: "f1a2em"
+		}],
+		["rect", {
+			width: "9",
+			height: "7",
+			x: "3",
+			y: "14",
+			rx: "1",
+			key: "jqznyg"
+		}],
+		["rect", {
+			width: "5",
+			height: "7",
+			x: "16",
+			y: "14",
+			rx: "1",
+			key: "q5h2i8"
+		}]
+	]
+};
+__iconData$35.node;
+var LayoutTemplate = createLucideIcon(__iconData$35);
+// node_modules/lucide-react/dist/esm/icons/link.mjs
+var __iconData$34 = {
+	name: "link",
+	size: 24,
+	node: [
+		["path", {
+			d: "m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13",
+			key: "ql50fw"
+		}],
+		["path", {
+			d: "m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11",
+			key: "sxqmtf"
+		}],
+		["path", {
+			d: "m9 15 6-6",
+			key: "1ygkhp"
+		}]
+	]
+};
+__iconData$34.node;
+var Link = createLucideIcon(__iconData$34);
+// node_modules/lucide-react/dist/esm/icons/list-filter.mjs
+var __iconData$33 = {
+	name: "list-filter",
+	size: 24,
+	node: [
+		["path", {
+			d: "M2 5h20",
+			key: "1fs1ex"
+		}],
+		["path", {
+			d: "M6 12h12",
+			key: "8npq4p"
+		}],
+		["path", {
+			d: "M9 19h6",
+			key: "456am0"
+		}]
+	]
+};
+__iconData$33.node;
+var ListFilter = createLucideIcon(__iconData$33);
+// node_modules/lucide-react/dist/esm/icons/list-indent-decrease.mjs
+var __iconData$32 = {
+	name: "list-indent-decrease",
+	size: 24,
+	node: [
+		["path", {
+			d: "M21 5H11",
+			key: "us1j55"
+		}],
+		["path", {
+			d: "M21 12H11",
+			key: "wd7e0v"
+		}],
+		["path", {
+			d: "M21 19H11",
+			key: "saa85w"
+		}],
+		["path", {
+			d: "m7 8-4 4 4 4",
+			key: "o5hrat"
+		}]
+	],
+	aliases: ["outdent", "indent-decrease"]
+};
+__iconData$32.node;
+var ListIndentDecrease = createLucideIcon(__iconData$32);
+// node_modules/lucide-react/dist/esm/icons/list-indent-increase.mjs
+var __iconData$31 = {
+	name: "list-indent-increase",
+	size: 24,
+	node: [
+		["path", {
+			d: "M21 5H11",
+			key: "us1j55"
+		}],
+		["path", {
+			d: "M21 12H11",
+			key: "wd7e0v"
+		}],
+		["path", {
+			d: "M21 19H11",
+			key: "saa85w"
+		}],
+		["path", {
+			d: "m3 8 4 4-4 4",
+			key: "1a3j6y"
+		}]
+	],
+	aliases: ["indent", "indent-increase"]
+};
+__iconData$31.node;
+var ListIndentIncrease = createLucideIcon(__iconData$31);
+// node_modules/lucide-react/dist/esm/icons/list.mjs
+var __iconData$30 = {
+	name: "list",
+	size: 24,
+	node: [
+		["path", {
+			d: "M3 5h.01",
+			key: "18ugdj"
+		}],
+		["path", {
+			d: "M3 12h.01",
+			key: "nlz23k"
+		}],
+		["path", {
+			d: "M3 19h.01",
+			key: "noohij"
+		}],
+		["path", {
+			d: "M8 5h13",
+			key: "1pao27"
+		}],
+		["path", {
+			d: "M8 12h13",
+			key: "1za7za"
+		}],
+		["path", {
+			d: "M8 19h13",
+			key: "m83p4d"
+		}]
+	]
+};
+__iconData$30.node;
+var List = createLucideIcon(__iconData$30);
+// node_modules/lucide-react/dist/esm/icons/locate-fixed.mjs
+var __iconData$29 = {
+	name: "locate-fixed",
+	size: 24,
+	node: [
+		["line", {
+			x1: "2",
+			x2: "5",
+			y1: "12",
+			y2: "12",
+			key: "bvdh0s"
+		}],
+		["line", {
+			x1: "19",
+			x2: "22",
+			y1: "12",
+			y2: "12",
+			key: "1tbv5k"
+		}],
+		["line", {
+			x1: "12",
+			x2: "12",
+			y1: "2",
+			y2: "5",
+			key: "11lu5j"
+		}],
+		["line", {
+			x1: "12",
+			x2: "12",
+			y1: "19",
+			y2: "22",
+			key: "x3vr5v"
+		}],
+		["circle", {
+			cx: "12",
+			cy: "12",
+			r: "7",
+			key: "fim9np"
+		}],
+		["circle", {
+			cx: "12",
+			cy: "12",
+			r: "3",
+			key: "1v7zrd"
+		}]
+	]
+};
+__iconData$29.node;
+var LocateFixed = createLucideIcon(__iconData$29);
+// node_modules/lucide-react/dist/esm/icons/lock.mjs
+var __iconData$28 = {
+	name: "lock",
+	size: 24,
+	node: [["rect", {
+		width: "18",
+		height: "11",
+		x: "3",
+		y: "11",
+		rx: "2",
+		ry: "2",
+		key: "1w4ew1"
+	}], ["path", {
+		d: "M7 11V7a5 5 0 0 1 10 0v4",
+		key: "fwvmzm"
+	}]]
+};
+__iconData$28.node;
+var Lock = createLucideIcon(__iconData$28);
+// node_modules/lucide-react/dist/esm/icons/minus.mjs
+var __iconData$27 = {
+	name: "minus",
+	size: 24,
+	node: [["path", {
+		d: "M5 12h14",
+		key: "1ays0h"
+	}]]
+};
+__iconData$27.node;
+var Minus = createLucideIcon(__iconData$27);
+// node_modules/lucide-react/dist/esm/icons/notebook-text.mjs
+var __iconData$26 = {
+	name: "notebook-text",
+	size: 24,
+	node: [
+		["path", {
+			d: "M2 6h4",
+			key: "aawbzj"
+		}],
+		["path", {
+			d: "M2 10h4",
+			key: "l0bgd4"
+		}],
+		["path", {
+			d: "M2 14h4",
+			key: "1gsvsf"
+		}],
+		["path", {
+			d: "M2 18h4",
+			key: "1bu2t1"
+		}],
+		["rect", {
+			width: "16",
+			height: "20",
+			x: "4",
+			y: "2",
+			rx: "2",
+			key: "1nb95v"
+		}],
+		["path", {
+			d: "M9.5 8h5",
+			key: "11mslq"
+		}],
+		["path", {
+			d: "M9.5 12H16",
+			key: "ktog6x"
+		}],
+		["path", {
+			d: "M9.5 16H14",
+			key: "p1seyn"
+		}]
+	]
+};
+__iconData$26.node;
+var NotebookText = createLucideIcon(__iconData$26);
+// node_modules/lucide-react/dist/esm/icons/pause.mjs
+var __iconData$25 = {
+	name: "pause",
+	size: 24,
+	node: [["rect", {
+		x: "14",
+		y: "3",
+		width: "5",
+		height: "18",
+		rx: "1",
+		key: "kaeet6"
+	}], ["rect", {
+		x: "5",
+		y: "3",
+		width: "5",
+		height: "18",
+		rx: "1",
+		key: "1wsw3u"
+	}]]
+};
+__iconData$25.node;
+var Pause = createLucideIcon(__iconData$25);
+// node_modules/lucide-react/dist/esm/icons/pencil.mjs
+var __iconData$24 = {
+	name: "pencil",
+	size: 24,
+	node: [["path", {
+		d: "M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z",
+		key: "1a8usu"
+	}], ["path", {
+		d: "m15 5 4 4",
+		key: "1mk7zo"
+	}]]
+};
+__iconData$24.node;
+var Pencil = createLucideIcon(__iconData$24);
+// node_modules/lucide-react/dist/esm/icons/pin.mjs
+var __iconData$23 = {
+	name: "pin",
+	size: 24,
+	node: [["path", {
+		d: "M12 17v5",
+		key: "bb1du9"
+	}], ["path", {
+		d: "M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z",
+		key: "1nkz8b"
+	}]]
+};
+__iconData$23.node;
+var Pin = createLucideIcon(__iconData$23);
+// node_modules/lucide-react/dist/esm/icons/play.mjs
+var __iconData$22 = {
+	name: "play",
+	size: 24,
+	node: [["path", {
+		d: "M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z",
+		key: "10ikf1"
+	}]]
+};
+__iconData$22.node;
+var Play = createLucideIcon(__iconData$22);
+// node_modules/lucide-react/dist/esm/icons/plus.mjs
+var __iconData$21 = {
+	name: "plus",
+	size: 24,
+	node: [["path", {
+		d: "M5 12h14",
+		key: "1ays0h"
+	}], ["path", {
+		d: "M12 5v14",
+		key: "s699le"
+	}]]
+};
+__iconData$21.node;
+var Plus = createLucideIcon(__iconData$21);
+// node_modules/lucide-react/dist/esm/icons/repeat.mjs
+var __iconData$20 = {
+	name: "repeat",
+	size: 24,
+	node: [
+		["path", {
+			d: "m17 2 4 4-4 4",
+			key: "nntrym"
+		}],
+		["path", {
+			d: "M3 11v-1a4 4 0 0 1 4-4h14",
+			key: "84bu3i"
+		}],
+		["path", {
+			d: "m7 22-4-4 4-4",
+			key: "1wqhfi"
+		}],
+		["path", {
+			d: "M21 13v1a4 4 0 0 1-4 4H3",
+			key: "1rx37r"
+		}]
+	]
+};
+__iconData$20.node;
+var Repeat = createLucideIcon(__iconData$20);
+// node_modules/lucide-react/dist/esm/icons/scale.mjs
+var __iconData$19 = {
+	name: "scale",
+	size: 24,
+	node: [
+		["path", {
+			d: "M12 3v18",
+			key: "108xh3"
+		}],
+		["path", {
+			d: "m19 8 3 8a5 5 0 0 1-6 0zV7",
+			key: "zcdpyk"
+		}],
+		["path", {
+			d: "M3 7h1a17 17 0 0 0 8-2 17 17 0 0 0 8 2h1",
+			key: "1yorad"
+		}],
+		["path", {
+			d: "m5 8 3 8a5 5 0 0 1-6 0zV7",
+			key: "eua70x"
+		}],
+		["path", {
+			d: "M7 21h10",
+			key: "1b0cd5"
+		}]
+	]
+};
+__iconData$19.node;
+var Scale = createLucideIcon(__iconData$19);
+// node_modules/lucide-react/dist/esm/icons/search.mjs
+var __iconData$18 = {
+	name: "search",
+	size: 24,
+	node: [["path", {
+		d: "m21 21-4.34-4.34",
+		key: "14j7rj"
+	}], ["circle", {
+		cx: "11",
+		cy: "11",
+		r: "8",
+		key: "4ej97u"
+	}]]
+};
+__iconData$18.node;
+var Search = createLucideIcon(__iconData$18);
+// node_modules/lucide-react/dist/esm/icons/settings.mjs
+var __iconData$17 = {
+	name: "settings",
+	size: 24,
+	node: [["path", {
+		d: "M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915",
+		key: "1i5ecw"
+	}], ["circle", {
+		cx: "12",
+		cy: "12",
+		r: "3",
+		key: "1v7zrd"
+	}]]
+};
+__iconData$17.node;
+var Settings = createLucideIcon(__iconData$17);
+// node_modules/lucide-react/dist/esm/icons/share.mjs
+var __iconData$16 = {
+	name: "share",
+	size: 24,
+	node: [
+		["path", {
+			d: "M12 2v13",
+			key: "1km8f5"
+		}],
+		["path", {
+			d: "m16 6-4-4-4 4",
+			key: "13yo43"
+		}],
+		["path", {
+			d: "M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8",
+			key: "1b2hhj"
+		}]
+	]
+};
+__iconData$16.node;
+var Share = createLucideIcon(__iconData$16);
+// node_modules/lucide-react/dist/esm/icons/skip-forward.mjs
+var __iconData$15 = {
+	name: "skip-forward",
+	size: 24,
+	node: [["path", {
+		d: "M21 4v16",
+		key: "7j8fe9"
+	}], ["path", {
+		d: "M6.029 4.285A2 2 0 0 0 3 6v12a2 2 0 0 0 3.029 1.715l9.997-5.998a2 2 0 0 0 .003-3.432z",
+		key: "zs4d6"
+	}]]
+};
+__iconData$15.node;
+var SkipForward = createLucideIcon(__iconData$15);
+// node_modules/lucide-react/dist/esm/icons/sparkles.mjs
+var __iconData$14 = {
+	name: "sparkles",
+	size: 24,
+	node: [
+		["path", {
+			d: "M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z",
+			key: "1s2grr"
+		}],
+		["path", {
+			d: "M20 2v4",
+			key: "1rf3ol"
+		}],
+		["path", {
+			d: "M22 4h-4",
+			key: "gwowj6"
+		}],
+		["circle", {
+			cx: "4",
+			cy: "20",
+			r: "2",
+			key: "6kqj1y"
+		}]
+	],
+	aliases: ["stars"]
+};
+__iconData$14.node;
+var Sparkles = createLucideIcon(__iconData$14);
+// node_modules/lucide-react/dist/esm/icons/split.mjs
+var __iconData$13 = {
+	name: "split",
+	size: 24,
+	node: [
+		["path", {
+			d: "M16 3h5v5",
+			key: "1806ms"
+		}],
+		["path", {
+			d: "M8 3H3v5",
+			key: "15dfkv"
+		}],
+		["path", {
+			d: "M12 22v-8.3a4 4 0 0 0-1.172-2.872L3 3",
+			key: "1qrqzj"
+		}],
+		["path", {
+			d: "m15 9 6-6",
+			key: "ko1vev"
+		}]
+	]
+};
+__iconData$13.node;
+var Split = createLucideIcon(__iconData$13);
+// node_modules/lucide-react/dist/esm/icons/square.mjs
+var __iconData$12 = {
+	name: "square",
+	size: 24,
+	node: [["rect", {
+		width: "18",
+		height: "18",
+		x: "3",
+		y: "3",
+		rx: "2",
+		key: "afitv7"
+	}]]
+};
+__iconData$12.node;
+var Square = createLucideIcon(__iconData$12);
+// node_modules/lucide-react/dist/esm/icons/star.mjs
+var __iconData$11 = {
+	name: "star",
+	size: 24,
+	node: [["path", {
+		d: "M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z",
+		key: "1ijqcx"
+	}]]
+};
+__iconData$11.node;
+var Star = createLucideIcon(__iconData$11);
+// node_modules/lucide-react/dist/esm/icons/switch-camera.mjs
+var __iconData$10 = {
+	name: "switch-camera",
+	size: 24,
+	node: [
+		["path", {
+			d: "M11 19H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5",
+			key: "mtk2lu"
+		}],
+		["path", {
+			d: "M13 5h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-5",
+			key: "120jsl"
+		}],
+		["circle", {
+			cx: "12",
+			cy: "12",
+			r: "3",
+			key: "1v7zrd"
+		}],
+		["path", {
+			d: "m18 22-3-3 3-3",
+			key: "kgdoj7"
+		}],
+		["path", {
+			d: "m6 2 3 3-3 3",
+			key: "1fnbkv"
+		}]
+	]
+};
+__iconData$10.node;
+var SwitchCamera = createLucideIcon(__iconData$10);
+// node_modules/lucide-react/dist/esm/icons/target.mjs
+var __iconData$9 = {
+	name: "target",
+	size: 24,
+	node: [
+		["circle", {
+			cx: "12",
+			cy: "12",
+			r: "10",
+			key: "1mglay"
+		}],
+		["circle", {
+			cx: "12",
+			cy: "12",
+			r: "6",
+			key: "1vlfrh"
+		}],
+		["circle", {
+			cx: "12",
+			cy: "12",
+			r: "2",
+			key: "1c9p78"
+		}]
+	]
+};
+__iconData$9.node;
+var Target = createLucideIcon(__iconData$9);
+// node_modules/lucide-react/dist/esm/icons/trash.mjs
+var __iconData$8 = {
+	name: "trash",
+	size: 24,
+	node: [
+		["path", {
+			d: "M10 11v6",
+			key: "nco0om"
+		}],
+		["path", {
+			d: "M14 11v6",
+			key: "outv1u"
+		}],
+		["path", {
+			d: "M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6",
+			key: "miytrc"
+		}],
+		["path", {
+			d: "M3 6h18",
+			key: "d0wm0j"
+		}],
+		["path", {
+			d: "M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2",
+			key: "e791ji"
+		}]
+	],
+	aliases: ["trash-2"]
+};
+__iconData$8.node;
+var Trash = createLucideIcon(__iconData$8);
+// node_modules/lucide-react/dist/esm/icons/triangle-exclamation-point.mjs
+var __iconData$7 = {
+	name: "triangle-exclamation-point",
+	size: 24,
+	node: [
+		["path", {
+			d: "m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3",
+			key: "wmoenq"
+		}],
+		["path", {
+			d: "M12 9v4",
+			key: "juzpu7"
+		}],
+		["path", {
+			d: "M12 17h.01",
+			key: "p32p05"
+		}]
+	],
+	aliases: ["alert-triangle", "triangle-alert"]
+};
+__iconData$7.node;
+var TriangleExclamationPoint = createLucideIcon(__iconData$7);
+// node_modules/lucide-react/dist/esm/icons/trophy.mjs
+var __iconData$6 = {
+	name: "trophy",
+	size: 24,
+	node: [
+		["path", {
+			d: "M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2",
+			key: "pwuv1l"
+		}],
+		["path", {
+			d: "M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2",
+			key: "1y54w1"
+		}],
+		["path", {
+			d: "M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3",
+			key: "e30mpu"
+		}],
+		["path", {
+			d: "M4 22h16",
+			key: "57wxv0"
+		}],
+		["path", {
+			d: "M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z",
+			key: "1mhfuq"
+		}],
+		["path", {
+			d: "M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3",
+			key: "i0yafy"
+		}]
+	]
+};
+__iconData$6.node;
+var Trophy = createLucideIcon(__iconData$6);
+// node_modules/lucide-react/dist/esm/icons/undo-2.mjs
+var __iconData$5 = {
+	name: "undo-2",
+	size: 24,
+	node: [["path", {
+		d: "M9 14 4 9l5-5",
+		key: "102s5s"
+	}], ["path", {
+		d: "M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11",
+		key: "1hiwst"
+	}]]
+};
+__iconData$5.node;
+var Undo2 = createLucideIcon(__iconData$5);
+// node_modules/lucide-react/dist/esm/icons/upload.mjs
+var __iconData$4 = {
+	name: "upload",
+	size: 24,
+	node: [
+		["path", {
+			d: "M12 3v12",
+			key: "1x0j5s"
+		}],
+		["path", {
+			d: "m17 8-5-5-5 5",
+			key: "7q97r8"
+		}],
+		["path", {
+			d: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4",
+			key: "ih7n3h"
+		}]
+	]
+};
+__iconData$4.node;
+var Upload = createLucideIcon(__iconData$4);
+// node_modules/lucide-react/dist/esm/icons/user.mjs
+var __iconData$3 = {
+	name: "user",
+	size: 24,
+	node: [["path", {
+		d: "M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2",
+		key: "975kel"
+	}], ["circle", {
+		cx: "12",
+		cy: "7",
+		r: "4",
+		key: "17ys0d"
+	}]]
+};
+__iconData$3.node;
+var User = createLucideIcon(__iconData$3);
+// node_modules/lucide-react/dist/esm/icons/utensils.mjs
+var __iconData$2 = {
+	name: "utensils",
+	size: 24,
+	node: [
+		["path", {
+			d: "M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2",
+			key: "cjf0a3"
+		}],
+		["path", {
+			d: "M7 2v20",
+			key: "1473qp"
+		}],
+		["path", {
+			d: "M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2zm0 0v7",
+			key: "1kxujs"
+		}]
+	],
+	aliases: ["fork-knife"]
+};
+__iconData$2.node;
+var Utensils = createLucideIcon(__iconData$2);
+// node_modules/lucide-react/dist/esm/icons/volume-2.mjs
+var __iconData$1 = {
+	name: "volume-2",
+	size: 24,
+	node: [
+		["path", {
+			d: "M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z",
+			key: "uqj9uw"
+		}],
+		["path", {
+			d: "M16 9a5 5 0 0 1 0 6",
+			key: "1q6k2b"
+		}],
+		["path", {
+			d: "M19.364 18.364a9 9 0 0 0 0-12.728",
+			key: "ijwkga"
+		}]
+	]
+};
+__iconData$1.node;
+var Volume2 = createLucideIcon(__iconData$1);
+// node_modules/lucide-react/dist/esm/icons/x.mjs
+var __iconData = {
+	name: "x",
+	size: 24,
+	node: [["path", {
+		d: "M18 6 6 18",
+		key: "1bl5f8"
+	}], ["path", {
+		d: "m6 6 12 12",
+		key: "d8bk6v"
+	}]]
+};
+__iconData.node;
+// src/components/Icon.tsx
+/** One set for all apps. Named after what they mean here, so a picture can change in one place. */
+var ICONS = {
+	add: Plus,
+	alert: TriangleExclamationPoint,
+	archive: Archive,
+	arrowRight: ArrowRight,
+	back: ChevronLeft,
+	backspace: Delete,
+	barcode: Barcode,
+	block: Ban,
+	book: BookOpen,
+	calendar: Calendar,
+	camera: Camera,
+	chart: ChartColumn,
+	check: Check$1,
+	chevronLeft: ChevronLeft,
+	chevronRight: ChevronRight,
+	circle: Circle,
+	clock: Clock,
+	close: createLucideIcon(__iconData),
+	copy: Copy,
+	crown: Crown,
+	dots: Ellipsis,
+	down: ChevronDown,
+	dumbbell: Dumbbell,
+	edit: Pencil,
+	filter: ListFilter,
+	flip: SwitchCamera,
+	fog: CloudFog,
+	fork: Utensils,
+	forward: ChevronRight,
+	gear: Settings,
+	grip: GripVertical,
+	here: LocateFixed,
+	inbox: Inbox,
+	indent: ListIndentIncrease,
+	info: Info,
+	link: Link,
+	list: List,
+	lock: Lock,
+	minus: Minus,
+	more: Ellipsis,
+	next: ArrowUp,
+	note: NotebookText,
+	open: Upload,
+	outdent: ListIndentDecrease,
+	paste: ClipboardPaste,
+	pause: Pause,
+	person: User,
+	pin: Pin,
+	plan: CalendarDays,
+	play: Play,
+	plus: Plus,
+	repeat: Repeat,
+	save: Download,
+	scale: Scale,
+	search: Search,
+	share: Share,
+	skills: GitFork,
+	skip: SkipForward,
+	sound: Volume2,
+	sparkle: Sparkles,
+	split: Split,
+	star: Star,
+	status: Hexagon,
+	stop: Square,
+	swap: ArrowLeftRight,
+	target: Target,
+	template: LayoutTemplate,
+	timeline: ChartGantt,
+	today: CircleCheck,
+	trash: Trash,
+	trophy: Trophy,
+	undo: Undo2,
+	up: ChevronUp,
+	warning: TriangleExclamationPoint
+};
+var ICON_NAMES = Object.keys(ICONS);
+/** Decoration: the control around it carries the name. Takes the colour of the text. */
+function Icon({ name, size = 20, className = "" }) {
+	const Picture = ICONS[name];
+	return /* @__PURE__ */ jsx(Picture, {
+		width: size,
+		height: size,
+		strokeWidth: size === 16 ? 2 : ICON_STROKE,
+		className: `ui-icon ${className}`,
+		"aria-hidden": "true",
+		focusable: "false"
+	});
+}
+// src/components/Number.tsx
+/** A big value with its unit, smaller and quieter. Digits keep their width, so nothing jumps while counting. */
+function BigNumber({ value, unit, size = "s", className = "" }) {
+	return /* @__PURE__ */ jsxs("span", {
+		className: `ui-number ui-number-${size} ${className}`,
+		children: [value, unit !== void 0 && unit !== "" && /* @__PURE__ */ jsxs("span", {
+			className: "ui-unit",
+			children: [" ", unit]
+		})]
+	});
+}
+/** A value with its label, for one or several side by side. */
+function Stat({ label, value, unit, detail, size = "s" }) {
+	return /* @__PURE__ */ jsxs("div", { children: [
+		/* @__PURE__ */ jsx("p", {
+			className: "ui-stat-label",
+			children: label
+		}),
+		/* @__PURE__ */ jsx("p", { children: /* @__PURE__ */ jsx(BigNumber, {
+			value,
+			unit,
+			size
+		}) }),
+		detail && /* @__PURE__ */ jsx("p", {
+			className: "ui-stat-detail",
+			children: detail
+		})
+	] });
+}
+// src/components/Navigation.tsx
+/**
+* The top of a screen: a large title that shrinks into the bar while scrolling.
+* `lead` is the back button; with one, the large title moves below the bar.
+* `inline` leaves the large title out, for screens that need the room.
+*/
+function LargeHeader({ title, eyebrow, trail, lead, inline = false, below, trailWidth = 88 }) {
+	const large = useRef(null);
+	const [gone, setGone] = useState(false);
+	useEffect(() => {
+		if (inline || !large.current || typeof IntersectionObserver === "undefined") return;
+		const bar = 44 + (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--safe-t")) || 0);
+		const watch = new IntersectionObserver(([entry]) => setGone(!!entry && !entry.isIntersecting && entry.boundingClientRect.top < bar), { rootMargin: `-${bar}px 0px 0px 0px` });
+		watch.observe(large.current);
+		return () => watch.disconnect();
+	}, [inline]);
+	const shown = inline || gone;
+	return /* @__PURE__ */ jsxs(Fragment, { children: [/* @__PURE__ */ jsxs("header", {
+		className: "ui-bar",
+		"data-solid": shown,
+		children: [
+			/* @__PURE__ */ jsx("div", {
+				className: "ui-bar-lead",
+				children: lead
+			}),
+			inline ? /* @__PURE__ */ jsx("h1", {
+				className: "ui-bar-title",
+				"data-shown": "true",
+				children: title
+			}) : /* @__PURE__ */ jsx("div", {
+				className: "ui-bar-title",
+				"data-shown": shown,
+				"aria-hidden": "true",
+				children: title
+			}),
+			/* @__PURE__ */ jsx("div", {
+				className: "ui-bar-trail",
+				children: trail
+			})
+		]
+	}), !inline && /* @__PURE__ */ jsxs("div", {
+		className: "ui-large",
+		"data-lead": !!lead,
+		children: [/* @__PURE__ */ jsxs("div", {
+			className: "ui-large-row",
+			style: { "--trail": `${trail ? trailWidth : 0}px` },
+			children: [eyebrow && /* @__PURE__ */ jsx("div", {
+				className: "ui-eyebrow",
+				children: eyebrow
+			}), /* @__PURE__ */ jsx("h1", {
+				ref: large,
+				className: "ui-large-title",
+				children: title
+			})]
+		}), below]
+	})] });
+}
+/** The bar at the bottom. `action` is the one thing this app is opened for; docked here it never covers content. */
+function TabBar({ children, action, label = "Main" }) {
+	return /* @__PURE__ */ jsxs("nav", {
+		className: "ui-tabs",
+		"aria-label": label,
+		children: [children, action && /* @__PURE__ */ jsx("div", {
+			className: "ui-tab-action",
+			children: action
+		})]
+	});
+}
+/** Works with any link component: `<Tab as={NavLink} to="/" …>`. A link that sets `aria-current="page"` lights up by itself. */
+function Tab({ as, icon, label, active, ...rest }) {
+	return /* @__PURE__ */ jsxs(as ?? "a", {
+		...rest,
+		className: "ui-tab",
+		"data-active": active || void 0,
+		children: [/* @__PURE__ */ jsx(Icon, {
+			name: icon,
+			size: 24
+		}), label]
+	});
+}
+/** A row of small controls above a list. */
+var Toolbar = ({ children, className = "" }) => /* @__PURE__ */ jsx("div", {
+	className: `ui-toolbar ${className}`,
+	children
+});
+// src/components/List.tsx
+/** A titled part of a screen. */
+function Section({ title, trail, footer, children, className = "", label }) {
+	return /* @__PURE__ */ jsxs("section", {
+		className: `ui-section ${className}`,
+		"aria-label": label,
+		children: [
+			(title || trail) && /* @__PURE__ */ jsxs("div", {
+				className: "ui-section-head",
+				children: [/* @__PURE__ */ jsx("h2", { children: title }), trail]
+			}),
+			children,
+			footer && /* @__PURE__ */ jsx("p", {
+				className: "ui-section-foot",
+				children: footer
+			})
+		]
+	});
+}
+/** Rows on one shared surface, divided by hairlines. The only box a screen needs. `leading`: the rows start with a mark. */
+function Group({ children, leading = false, className = "", ...rest }) {
+	return /* @__PURE__ */ jsx("div", {
+		...rest,
+		className: `ui-group ${className}`,
+		"data-leading": leading,
+		children
+	});
+}
+function Row({ as, title, subtitle, value, lead, trail, chevron, selected, strong, lines = 2, className = "", ...rest }) {
+	const Box = as ?? "div";
+	return /* @__PURE__ */ jsxs(Box, {
+		...rest,
+		className: `ui-row ${subtitle ? "ui-row-two" : ""} ${className}`,
+		"data-selected": selected || void 0,
+		"data-strong": strong || void 0,
+		...Box === "button" ? { type: "button" } : {},
+		children: [
+			lead && /* @__PURE__ */ jsx("span", {
+				className: "ui-row-lead",
+				children: lead
+			}),
+			/* @__PURE__ */ jsxs("span", {
+				className: "ui-row-text",
+				children: [/* @__PURE__ */ jsx("span", {
+					className: "ui-row-title",
+					style: { "--lines": lines },
+					children: title
+				}), subtitle && /* @__PURE__ */ jsx("span", {
+					className: "ui-row-sub",
+					children: subtitle
+				})]
+			}),
+			value !== void 0 && /* @__PURE__ */ jsx("span", {
+				className: "ui-row-value",
+				children: value
+			}),
+			trail,
+			chevron && /* @__PURE__ */ jsx(Icon, {
+				name: "chevronRight",
+				size: 16,
+				className: "ui-row-chevron"
+			})
+		]
+	});
+}
+var Dot = ({ colour }) => /* @__PURE__ */ jsx("span", {
+	className: "ui-dot",
+	style: { "--dot": colour },
+	"aria-hidden": "true"
+});
+/** Swipe left for actions. They are real buttons, so a keyboard and VoiceOver reach them too. */
+function SwipeRow({ children, actions }) {
+	const x = useMotionValue(0), width = actions.length * 76, box = useRef(null);
+	const [open, setOpen] = useState(false);
+	const shown = useTransform(x, (v) => v < 0 ? "visible" : "hidden");
+	const go = (to) => {
+		setOpen(to);
+		animate(x, to ? -width : 0, motion.spring);
+	};
+	useEffect(() => {
+		if (!open) return;
+		const away = (e) => {
+			if (!box.current?.contains(e.target)) {
+				setOpen(false);
+				animate(x, 0, motion.spring);
+			}
+		};
+		document.addEventListener("pointerdown", away);
+		return () => document.removeEventListener("pointerdown", away);
+	}, [open, x]);
+	return /* @__PURE__ */ jsxs("div", {
+		ref: box,
+		className: "ui-swipe",
+		children: [/* @__PURE__ */ jsx(motion$1.div, {
+			className: "ui-swipe-actions",
+			style: { visibility: shown },
+			children: actions.map((a) => /* @__PURE__ */ jsxs("button", {
+				type: "button",
+				className: "ui-swipe-action",
+				"data-tone": a.tone,
+				onFocus: () => go(true),
+				onClick: () => {
+					go(false);
+					a.onPress();
+				},
+				children: [/* @__PURE__ */ jsx(Icon, { name: a.icon }), a.label]
+			}, a.label))
+		}), /* @__PURE__ */ jsx(motion$1.div, {
+			style: { x },
+			drag: "x",
+			dragDirectionLock: true,
+			dragConstraints: {
+				left: -width,
+				right: 0
+			},
+			dragElastic: .08,
+			dragMomentum: false,
+			onDragEnd: (_, info) => go(info.velocity.x < -300 || info.velocity.x < 300 && x.get() < -width / 2),
+			children
+		})]
+	});
+}
+// src/components/Controls.tsx
+function Button({ variant = "secondary", size = "l", icon, loading = false, block = false, disabled, children, className = "", ...rest }) {
+	return /* @__PURE__ */ jsxs("button", {
+		type: "button",
+		...rest,
+		disabled,
+		"aria-busy": loading || void 0,
+		onClick: loading ? void 0 : rest.onClick,
+		className: `ui-button ${className}`,
+		"data-variant": variant,
+		"data-size": size,
+		"data-block": block,
+		children: [loading ? /* @__PURE__ */ jsx("span", {
+			className: "ui-spinner",
+			"aria-hidden": "true"
+		}) : icon && /* @__PURE__ */ jsx(Icon, { name: icon }), children]
+	});
+}
+/** The label is what VoiceOver says; it's required because there is no text. */
+function IconButton({ icon, label, variant = "plain", size = 24, className = "", ...rest }) {
+	return /* @__PURE__ */ jsx("button", {
+		type: "button",
+		...rest,
+		"aria-label": label,
+		className: `ui-icon-button ${className}`,
+		"data-variant": variant,
+		children: /* @__PURE__ */ jsx(Icon, {
+			name: icon,
+			size
+		})
+	});
+}
+function Segmented({ value, options, onChange, label }) {
+	const index = options.findIndex((o) => o.value === value);
+	const box = useRef(null);
+	const onKeyDown = (e) => {
+		const step = {
+			ArrowRight: 1,
+			ArrowDown: 1,
+			ArrowLeft: -1,
+			ArrowUp: -1
+		}[e.key];
+		if (!step) return;
+		e.preventDefault();
+		const to = (index + step + options.length) % options.length;
+		onChange(options[to].value);
+		box.current?.querySelectorAll("[role=radio]")[to]?.focus();
+	};
+	return /* @__PURE__ */ jsxs("div", {
+		ref: box,
+		role: "radiogroup",
+		"aria-label": label,
+		className: "ui-segmented",
+		onKeyDown,
+		style: {
+			"--count": options.length,
+			"--index": Math.max(0, index)
+		},
+		children: [index >= 0 && /* @__PURE__ */ jsx("span", {
+			className: "ui-segmented-thumb",
+			"aria-hidden": "true"
+		}), options.map((o, i) => /* @__PURE__ */ jsx("button", {
+			type: "button",
+			role: "radio",
+			"aria-checked": o.value === value,
+			"aria-label": o.name,
+			tabIndex: i === Math.max(0, index) ? 0 : -1,
+			className: "ui-segment",
+			onClick: () => onChange(o.value),
+			children: o.label
+		}, o.value))]
+	});
+}
+/** For filters and quick choices. Selected is a stronger grey with bold text; the accent stays free for what matters. */
+function Chip({ selected = false, dot, icon, children, className = "", ...rest }) {
+	return /* @__PURE__ */ jsxs("button", {
+		type: "button",
+		"aria-pressed": selected,
+		...rest,
+		className: `ui-chip ${className}`,
+		children: [
+			dot && /* @__PURE__ */ jsx("span", {
+				className: "ui-dot",
+				style: { "--dot": dot },
+				"aria-hidden": "true"
+			}),
+			icon && /* @__PURE__ */ jsx(Icon, {
+				name: icon,
+				size: 16
+			}),
+			children
+		]
+	});
+}
+/** Chips in one line that scrolls to the screen's edge. */
+var ChipRow = ({ children, label }) => /* @__PURE__ */ jsx("div", {
+	className: "ui-chips",
+	role: "group",
+	"aria-label": label,
+	children
+});
+function Toggle({ checked, onChange, label, disabled }) {
+	return /* @__PURE__ */ jsx("button", {
+		type: "button",
+		role: "switch",
+		"aria-checked": checked,
+		"aria-label": label,
+		disabled,
+		className: "ui-toggle",
+		onClick: () => onChange(!checked)
+	});
+}
+/** The round tick of a task, a set or a step. `colour` is the area it belongs to. */
+function Check({ checked, onChange, label, colour, disabled }) {
+	return /* @__PURE__ */ jsx("button", {
+		type: "button",
+		role: "checkbox",
+		"aria-checked": checked,
+		"aria-label": label,
+		disabled,
+		className: "ui-check",
+		onClick: onChange,
+		style: colour ? { "--check": colour } : void 0,
+		children: /* @__PURE__ */ jsx("svg", {
+			width: "14",
+			height: "14",
+			viewBox: "0 0 14 14",
+			fill: "none",
+			stroke: "currentColor",
+			strokeWidth: "2.25",
+			strokeLinecap: "round",
+			strokeLinejoin: "round",
+			"aria-hidden": "true",
+			children: /* @__PURE__ */ jsx("path", { d: "m3 7.4 2.7 2.7L11 4.6" })
+		})
+	});
+}
+/** Typing accepts comma and dot. The text stays as typed until the field is left. */
+function useNumberText(value, onChange) {
+	const [draft, setDraft] = useState(null);
+	return {
+		value: draft ?? (value === null ? "" : formatNumber(value)),
+		onFocus: (e) => {
+			const field = e.target, text = value === null ? "" : formatNumber(value, false);
+			setDraft(text);
+			requestAnimationFrame(() => {
+				if (field.value === text) field.select();
+			});
+		},
+		onChange: (e) => {
+			setDraft(e.target.value);
+			const parsed = parseNumber(e.target.value);
+			if (parsed !== void 0) onChange(parsed);
+		},
+		onBlur: () => setDraft(null)
+	};
+}
+function Stepper({ value, onChange, label, unit, step = 1, min = 0, max = 1e400 }) {
+	const now = useRef(value), timer = useRef(0);
+	useEffect(() => {
+		now.current = value;
+	}, [value]);
+	useEffect(() => () => window.clearTimeout(timer.current), []);
+	const clamp = (n) => Math.min(max, Math.max(min, Math.round(n * 1e3) / 1e3));
+	const move = (by) => {
+		const to = clamp(now.current + by);
+		if (to !== now.current) {
+			now.current = to;
+			onChange(to);
+		}
+	};
+	const hold = (by) => {
+		let wait = 400;
+		const again = () => {
+			move(by);
+			wait = Math.max(60, wait * .75);
+			timer.current = window.setTimeout(again, wait);
+		};
+		timer.current = window.setTimeout(again, wait);
+	};
+	const stop = () => window.clearTimeout(timer.current);
+	const text = useNumberText(value, (v) => {
+		if (v !== null) {
+			now.current = clamp(v);
+			onChange(now.current);
+		}
+	});
+	const side = (by, icon, name, off) => /* @__PURE__ */ jsx("button", {
+		type: "button",
+		className: "ui-stepper-button",
+		"aria-label": `${label}: ${name}`,
+		disabled: off,
+		onClick: () => move(by),
+		onPointerDown: () => hold(by),
+		onPointerUp: stop,
+		onPointerLeave: stop,
+		onPointerCancel: stop,
+		onContextMenu: (e) => e.preventDefault(),
+		children: /* @__PURE__ */ jsx(Icon, { name: icon })
+	});
+	return /* @__PURE__ */ jsxs("div", {
+		className: "ui-stepper",
+		role: "group",
+		"aria-label": label,
+		children: [
+			side(-step, "minus", "less", value <= min),
+			/* @__PURE__ */ jsxs("label", {
+				className: "ui-stepper-value",
+				children: [/* @__PURE__ */ jsx("input", {
+					className: "ui-stepper-input",
+					inputMode: "decimal",
+					autoComplete: "off",
+					"aria-label": unit ? `${label} in ${unit}` : label,
+					size: Math.max(1, text.value.length),
+					...text
+				}), unit && /* @__PURE__ */ jsx("span", {
+					className: "ui-unit",
+					style: { marginLeft: 0 },
+					children: unit
+				})]
+			}),
+			side(step, "plus", "more", value >= max)
+		]
+	});
+}
+function Field({ id, label, hideLabel, error, icon, unit, trail, disabled, children }) {
+	return /* @__PURE__ */ jsxs("div", { children: [
+		label && !hideLabel && /* @__PURE__ */ jsx("label", {
+			className: "ui-label",
+			htmlFor: id,
+			children: label
+		}),
+		/* @__PURE__ */ jsxs("div", {
+			className: "ui-field",
+			"data-error": !!error,
+			"data-disabled": !!disabled,
+			children: [
+				icon && /* @__PURE__ */ jsx(Icon, {
+					name: icon,
+					className: "text-tertiary"
+				}),
+				children,
+				unit && /* @__PURE__ */ jsx("span", {
+					className: "text-secondary",
+					children: unit
+				}),
+				trail
+			]
+		}),
+		error && /* @__PURE__ */ jsx(InlineError, {
+			id: `${id}-error`,
+			children: error
+		})
+	] });
+}
+var described = (id, error) => ({
+	"aria-invalid": !!error || void 0,
+	"aria-describedby": error ? `${id}-error` : void 0
+});
+function TextField({ label, hideLabel, error, icon, trail, ...rest }) {
+	const id = useId();
+	return /* @__PURE__ */ jsx(Field, {
+		id,
+		label,
+		hideLabel,
+		error,
+		icon,
+		trail,
+		disabled: rest.disabled,
+		children: /* @__PURE__ */ jsx("input", {
+			autoComplete: "off",
+			...rest,
+			id,
+			"aria-label": hideLabel ? label : void 0,
+			...described(id, error),
+			className: "ui-input"
+		})
+	});
+}
+function NumberField({ label, hideLabel, error, icon, unit, value, onChange, ...rest }) {
+	const id = useId(), text = useNumberText(value, onChange);
+	return /* @__PURE__ */ jsx(Field, {
+		id,
+		label,
+		hideLabel,
+		error,
+		icon,
+		unit,
+		disabled: rest.disabled,
+		children: /* @__PURE__ */ jsx("input", {
+			inputMode: "decimal",
+			autoComplete: "off",
+			...rest,
+			...text,
+			id,
+			"aria-label": hideLabel ? label : void 0,
+			...described(id, error),
+			className: "ui-input",
+			"data-number": "true"
+		})
+	});
+}
+function SearchField({ label, value, onChange, ...rest }) {
+	const id = useId();
+	return /* @__PURE__ */ jsx(Field, {
+		id,
+		icon: "search",
+		trail: value && /* @__PURE__ */ jsx("button", {
+			type: "button",
+			"aria-label": "Clear",
+			className: "ui-hit text-tertiary",
+			onClick: () => onChange(""),
+			children: /* @__PURE__ */ jsx(Icon, { name: "close" })
+		}),
+		children: /* @__PURE__ */ jsx("input", {
+			type: "text",
+			inputMode: "search",
+			enterKeyHint: "search",
+			autoComplete: "off",
+			...rest,
+			id,
+			"aria-label": label,
+			value,
+			onChange: (e) => onChange(e.target.value),
+			className: "ui-input"
+		})
+	});
+}
+var InlineError = ({ children, id }) => /* @__PURE__ */ jsxs("p", {
+	className: "ui-error",
+	id,
+	role: "alert",
+	children: [/* @__PURE__ */ jsx(Icon, {
+		name: "alert",
+		size: 16
+	}), children]
+});
+// src/components/Overlays.tsx
+var enter = {
+	duration: motion.sheet / 1e3,
+	ease: motion.enter
+};
+var leave = {
+	duration: motion.base / 1e3,
+	ease: motion.leave
+};
+/**
+* A bottom sheet. `medium` is as tall as its content, up to half the screen, and grows to `large` when pulled up;
+* `large` leaves a strip of the page visible. Pull down, tap outside or press Escape to close.
+*/
+function Sheet({ open, onClose, title, children, detent = "large" }) {
+	return createPortal(/* @__PURE__ */ jsx(AnimatePresence, { children: open && /* @__PURE__ */ jsx(SheetPanel, {
+		onClose,
+		title,
+		children,
+		detent
+	}, "sheet") }), document.body);
+}
+function SheetPanel({ onClose, title, children, detent }) {
+	const [size, setSize] = useState(detent);
+	const drag = useDragControls(), y = useMotionValue(0), panel = useRef(null), id = useId();
+	useEffect(() => {
+		const before = document.activeElement;
+		panel.current?.focus({ preventScroll: true });
+		document.documentElement.style.overflow = "hidden";
+		return () => {
+			document.documentElement.style.overflow = "";
+			before?.focus?.({ preventScroll: true });
+		};
+	}, []);
+	const onKeyDown = (e) => {
+		if (e.key === "Escape") {
+			e.stopPropagation();
+			onClose();
+		}
+		if (e.key !== "Tab") return;
+		const all = [...panel.current.querySelectorAll("button,a[href],input,select,textarea,[tabindex=\"0\"]")].filter((x) => !x.hasAttribute("disabled") && x.tabIndex >= 0);
+		const first = all[0], last = all.at(-1);
+		if (e.shiftKey && (document.activeElement === first || document.activeElement === panel.current)) {
+			e.preventDefault();
+			last?.focus();
+		} else if (!e.shiftKey && document.activeElement === last) {
+			e.preventDefault();
+			first?.focus();
+		}
+	};
+	return /* @__PURE__ */ jsxs("div", {
+		className: "fixed inset-0 z-40 flex items-end justify-center",
+		children: [/* @__PURE__ */ jsx(motion$1.div, {
+			className: "ui-scrim",
+			initial: { opacity: 0 },
+			animate: {
+				opacity: 1,
+				transition: enter
+			},
+			exit: {
+				opacity: 0,
+				transition: leave
+			},
+			onClick: onClose
+		}), /* @__PURE__ */ jsxs(motion$1.div, {
+			ref: panel,
+			role: "dialog",
+			"aria-modal": "true",
+			"aria-labelledby": id,
+			tabIndex: -1,
+			className: "ui-sheet",
+			onKeyDown,
+			style: {
+				y,
+				outline: "none",
+				maxHeight: size === "large" ? "calc(100% - var(--safe-t) - 24px)" : "50%",
+				height: size === "large" && detent === "medium" ? "calc(100% - var(--safe-t) - 24px)" : void 0
+			},
+			initial: { y: "100%" },
+			animate: {
+				y: 0,
+				transition: enter
+			},
+			exit: {
+				y: "100%",
+				transition: leave
+			},
+			drag: "y",
+			dragControls: drag,
+			dragListener: false,
+			dragConstraints: {
+				top: 0,
+				bottom: 0
+			},
+			dragElastic: {
+				top: .04,
+				bottom: .9
+			},
+			onDragEnd: (_, { offset, velocity }) => {
+				if (detent === "medium" && size === "medium" && (offset.y < -24 || velocity.y < -300)) setSize("large");
+				else if (offset.y > 120 || velocity.y > 600) {
+					if (size === "large" && detent === "medium" && offset.y < 320) setSize("medium");
+					else return onClose();
+				}
+				animate(y, 0, motion.spring);
+			},
+			children: [/* @__PURE__ */ jsxs("div", {
+				className: "ui-sheet-grab",
+				onPointerDown: (e) => drag.start(e),
+				children: [/* @__PURE__ */ jsx("div", { className: "ui-grabber" }), /* @__PURE__ */ jsx("h2", {
+					id,
+					className: "ui-sheet-title",
+					children: title
+				})]
+			}), /* @__PURE__ */ jsx("div", {
+				className: "ui-sheet-body",
+				children
+			})]
+		})]
+	});
+}
+/** A short list of things to do with one item. */
+function ActionSheet({ open, onClose, title, actions }) {
+	return /* @__PURE__ */ jsxs(Sheet, {
+		open,
+		onClose,
+		title,
+		detent: "medium",
+		children: [/* @__PURE__ */ jsx("div", {
+			className: "ui-group",
+			"data-leading": actions.some((a) => a.icon),
+			children: actions.map((a) => /* @__PURE__ */ jsxs("button", {
+				type: "button",
+				className: "ui-row",
+				disabled: a.disabled,
+				style: a.destructive ? { color: "var(--danger)" } : void 0,
+				onClick: () => {
+					onClose();
+					a.onPress();
+				},
+				children: [a.icon && /* @__PURE__ */ jsx("span", {
+					className: "ui-row-lead",
+					style: a.destructive ? { color: "inherit" } : void 0,
+					children: /* @__PURE__ */ jsx(Icon, { name: a.icon })
+				}), /* @__PURE__ */ jsx("span", {
+					className: "ui-row-text",
+					children: a.label
+				})]
+			}, a.label))
+		}), /* @__PURE__ */ jsx(Button, {
+			block: true,
+			className: "mt-3",
+			onClick: onClose,
+			children: "Cancel"
+		})]
+	});
+}
+/** Only for what can't be undone. Everything else happens at once and offers Undo. */
+function ConfirmDialog({ open, title, message, confirm, onConfirm, onCancel }) {
+	const box = useRef(null), id = useId();
+	useEffect(() => {
+		const d = box.current;
+		if (!d) return;
+		if (open && !d.open) d.showModal?.();
+		if (!open && d.open) d.close();
+	}, [open]);
+	return /* @__PURE__ */ jsxs("dialog", {
+		ref: box,
+		className: "ui-dialog",
+		role: "alertdialog",
+		"aria-labelledby": id,
+		"aria-describedby": `${id}-text`,
+		onCancel: (e) => {
+			e.preventDefault();
+			onCancel();
+		},
+		children: [
+			/* @__PURE__ */ jsx("h2", {
+				id,
+				className: "text-headline",
+				children: title
+			}),
+			/* @__PURE__ */ jsx("p", {
+				id: `${id}-text`,
+				className: "mt-1 text-subhead text-secondary",
+				children: message
+			}),
+			/* @__PURE__ */ jsxs("div", {
+				className: "mt-5 grid gap-2",
+				children: [/* @__PURE__ */ jsx(Button, {
+					variant: "destructive",
+					block: true,
+					onClick: onConfirm,
+					children: confirm
+				}), /* @__PURE__ */ jsx(Button, {
+					block: true,
+					onClick: onCancel,
+					children: "Cancel"
+				})]
+			})
+		]
+	});
+}
+var toastNow = null;
+var toastId = 0;
+var toastTimer;
+var listeners = /* @__PURE__ */ new Set();
+var setToast = (t) => {
+	toastNow = t;
+	listeners.forEach((l) => l());
+};
+/** Shows one line for a moment. With `undo`, a button that takes the change back. */
+function toast(text, undo) {
+	clearTimeout(toastTimer);
+	setToast({
+		id: ++toastId,
+		text,
+		undo
+	});
+	toastTimer = setTimeout(() => setToast(null), undo ? 6e3 : 3e3);
+}
+function ToastHost({ above = "calc(var(--tab-bar) + var(--safe-b) + 8px)" }) {
+	const now = useSyncExternalStore(useCallback((l) => {
+		listeners.add(l);
+		return () => {
+			listeners.delete(l);
+		};
+	}, []), () => toastNow);
+	return /* @__PURE__ */ jsx("div", {
+		className: "pointer-events-none fixed inset-x-0 z-50 flex justify-center px-4",
+		style: { bottom: above },
+		role: "status",
+		"aria-live": "polite",
+		children: /* @__PURE__ */ jsx(AnimatePresence, {
+			mode: "popLayout",
+			children: now && /* @__PURE__ */ jsxs(motion$1.div, {
+				className: "ui-toast pointer-events-auto",
+				initial: {
+					opacity: 0,
+					y: 12
+				},
+				animate: {
+					opacity: 1,
+					y: 0,
+					transition: { duration: motion.base / 1e3 }
+				},
+				exit: {
+					opacity: 0,
+					transition: { duration: motion.fast / 1e3 }
+				},
+				children: [/* @__PURE__ */ jsx("span", {
+					className: "min-w-0 flex-1",
+					children: now.text
+				}), now.undo && /* @__PURE__ */ jsx("button", {
+					type: "button",
+					onClick: () => {
+						now.undo?.();
+						setToast(null);
+					},
+					children: "Undo"
+				})]
+			}, now.id)
+		})
+	});
+}
+// src/components/Data.tsx
+/** One ring, or several inside each other (the first is the outermost). Over the goal stays a full ring: the number beside it says how far. */
+function Ring({ parts, size = 96, width = 8, children }) {
+	const gap = 3;
+	return /* @__PURE__ */ jsxs("div", {
+		className: "relative grid flex-none place-items-center",
+		style: {
+			width: size,
+			height: size
+		},
+		role: "img",
+		"aria-label": parts.map((p) => `${p.label}: ${formatNumber(p.value)} of ${formatNumber(p.max)}`).join(", "),
+		children: [/* @__PURE__ */ jsx("svg", {
+			className: "ui-ring absolute inset-0",
+			width: size,
+			height: size,
+			viewBox: `0 0 ${size} ${size}`,
+			"aria-hidden": "true",
+			style: { transform: "rotate(-90deg)" },
+			children: parts.map((p, i) => {
+				const r = size / 2 - width / 2 - i * (width + gap), round = 2 * Math.PI * r, done = p.max > 0 ? Math.min(1, Math.max(0, p.value / p.max)) : 0;
+				const colour = p.colour ?? "var(--text-primary)";
+				return /* @__PURE__ */ jsxs("g", {
+					fill: "none",
+					stroke: colour,
+					strokeWidth: width,
+					children: [/* @__PURE__ */ jsx("circle", {
+						cx: size / 2,
+						cy: size / 2,
+						r,
+						stroke: "var(--surface-3)"
+					}), done > 0 && /* @__PURE__ */ jsx("circle", {
+						cx: size / 2,
+						cy: size / 2,
+						r,
+						strokeLinecap: "round",
+						strokeDasharray: round,
+						strokeDashoffset: round * (1 - done)
+					})]
+				}, p.label);
+			})
+		}), /* @__PURE__ */ jsx("div", {
+			className: "relative text-center",
+			children
+		})]
+	});
+}
+function Progress({ value, max, label, colour }) {
+	const part = max > 0 ? Math.min(1, Math.max(0, value / max)) : 0;
+	return /* @__PURE__ */ jsx("div", {
+		className: "ui-progress",
+		role: "progressbar",
+		"aria-label": label,
+		"aria-valuemin": 0,
+		"aria-valuemax": max,
+		"aria-valuenow": Math.min(value, max),
+		children: /* @__PURE__ */ jsx("span", { style: {
+			width: `${part * 100}%`,
+			"--mark": colour
+		} })
+	});
+}
+var line = (points) => points.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`).join("");
+var range = (values) => {
+	const lo = Math.min(...values), hi = Math.max(...values);
+	const pad = (hi - lo || Math.abs(hi) || 1) * .15;
+	return [lo - pad, hi + pad];
+};
+/** The shape of a trend, without axes. The last point is marked, because it's now. */
+function Sparkline({ values, label, width = 96, height = 32, colour = "var(--accent-mark)" }) {
+	if (values.length < 2) return null;
+	const [lo, hi] = range(values);
+	const points = values.map((v, i) => [4 + i / (values.length - 1) * (width - 8), 4 + (1 - (v - lo) / (hi - lo)) * (height - 8)]);
+	const [x, y] = points.at(-1);
+	return /* @__PURE__ */ jsxs("svg", {
+		role: "img",
+		"aria-label": label,
+		width,
+		height,
+		viewBox: `0 0 ${width} ${height}`,
+		className: "flex-none overflow-visible",
+		children: [/* @__PURE__ */ jsx("path", {
+			d: line(points),
+			fill: "none",
+			stroke: colour,
+			strokeWidth: 2,
+			strokeLinecap: "round",
+			strokeLinejoin: "round"
+		}), /* @__PURE__ */ jsx("circle", {
+			cx: x,
+			cy: y,
+			r: 3.5,
+			fill: colour
+		})]
+	});
+}
+/** Round steps for the lines of a chart: 1, 2, 2.5 or 5 times a power of ten. */
+function ticks(lo, hi, count = 3) {
+	const rough = (hi - lo) / count, power = 10 ** Math.floor(Math.log10(rough || 1));
+	const step = [
+		1,
+		2,
+		2.5,
+		5,
+		10
+	].map((m) => m * power).find((s) => s >= rough) ?? power;
+	const out = [];
+	for (let t = Math.ceil(lo / step) * step; t <= hi + step / 1e6; t += step) out.push(Math.round(t * 1e6) / 1e6);
+	return out;
+}
+var W = 345;
+var BOTTOM = 20;
+/** The value under the finger, or the latest. */
+function Reading({ point, unit, latest }) {
+	return /* @__PURE__ */ jsxs("p", {
+		className: "mb-3",
+		"aria-live": "polite",
+		children: [/* @__PURE__ */ jsxs("span", {
+			className: "ui-stat-label block",
+			children: [
+				latest ? "Latest" : "Selected",
+				" · ",
+				point.label
+			]
+		}), /* @__PURE__ */ jsxs("span", {
+			className: "ui-number ui-number-s",
+			children: [formatNumber(point.value), unit && /* @__PURE__ */ jsxs(Fragment, { children: [" ", /* @__PURE__ */ jsx("span", {
+				className: "ui-unit",
+				children: unit
+			})] })]
+		})]
+	});
+}
+function useFinger(count, at) {
+	const [picked, setPicked] = useState(null);
+	const move = (e) => {
+		const box = e.currentTarget.getBoundingClientRect();
+		setPicked(Math.min(count - 1, Math.max(0, at((e.clientX - box.left) / box.width * W))));
+	};
+	return {
+		picked,
+		on: {
+			onPointerDown: move,
+			onPointerMove: move,
+			onPointerLeave: () => setPicked(null),
+			onPointerUp: () => setPicked(null),
+			onPointerCancel: () => setPicked(null)
+		}
+	};
+}
+function LineChart({ points, unit, label, height = 160, colour = "var(--accent-mark)" }) {
+	const id = useId(), last = points.length - 1, w = 305;
+	const { picked, on } = useFinger(points.length, (x) => Math.round((x - 4) / 297 * last));
+	if (points.length < 2) return null;
+	const [lo, hi] = range(points.map((p) => p.value)), plot = height - BOTTOM;
+	const xy = points.map((p, i) => [4 + i / last * 297, 8 + (1 - (p.value - lo) / (hi - lo)) * (plot - 16)]);
+	const y = (v) => 8 + (1 - (v - lo) / (hi - lo)) * (plot - 16), show = picked ?? last, [cx, cy] = xy[show];
+	return /* @__PURE__ */ jsxs("figure", { children: [/* @__PURE__ */ jsx(Reading, {
+		point: points[show],
+		unit,
+		latest: picked === null
+	}), /* @__PURE__ */ jsxs("svg", {
+		className: "ui-chart",
+		viewBox: `0 0 ${W} ${height}`,
+		role: "img",
+		"aria-label": `${label}. ${points[0].label}: ${formatNumber(points[0].value)}, ${points[last].label}: ${formatNumber(points[last].value)}${unit ? ` ${unit}` : ""}`,
+		...on,
+		children: [
+			/* @__PURE__ */ jsx("defs", { children: /* @__PURE__ */ jsxs("linearGradient", {
+				id,
+				x1: "0",
+				x2: "0",
+				y1: "0",
+				y2: "1",
+				children: [/* @__PURE__ */ jsx("stop", {
+					offset: "0",
+					stopColor: colour,
+					stopOpacity: "0.12"
+				}), /* @__PURE__ */ jsx("stop", {
+					offset: "1",
+					stopColor: colour,
+					stopOpacity: "0"
+				})]
+			}) }),
+			ticks(lo, hi).map((t) => /* @__PURE__ */ jsxs("g", { children: [/* @__PURE__ */ jsx("line", {
+				x1: 0,
+				x2: w,
+				y1: y(t),
+				y2: y(t),
+				stroke: "var(--hairline)"
+			}), /* @__PURE__ */ jsx("text", {
+				x: W,
+				y: y(t) + 4,
+				textAnchor: "end",
+				children: formatNumber(t)
+			})] }, t)),
+			/* @__PURE__ */ jsx("path", {
+				d: `${line(xy)}L${xy[last][0]} ${plot}L${xy[0][0]} ${plot}Z`,
+				fill: `url(#${id})`
+			}),
+			/* @__PURE__ */ jsx("path", {
+				d: line(xy),
+				fill: "none",
+				stroke: colour,
+				strokeWidth: 2,
+				strokeLinecap: "round",
+				strokeLinejoin: "round"
+			}),
+			picked !== null && /* @__PURE__ */ jsx("line", {
+				x1: cx,
+				x2: cx,
+				y1: 0,
+				y2: plot,
+				stroke: "var(--hairline-strong)"
+			}),
+			/* @__PURE__ */ jsx("circle", {
+				cx,
+				cy,
+				r: 5,
+				fill: colour,
+				stroke: "var(--surface-1)",
+				strokeWidth: 2
+			}),
+			/* @__PURE__ */ jsx("text", {
+				x: 0,
+				y: height - 4,
+				children: points[0].label
+			}),
+			/* @__PURE__ */ jsx("text", {
+				x: w,
+				y: height - 4,
+				textAnchor: "end",
+				children: points[last].label
+			})
+		]
+	})] });
+}
+function BarChart({ points, unit, label, height = 160, colour = "var(--accent-mark)", goal }) {
+	const w = 305, slot = w / Math.max(1, points.length), bar = Math.min(28, Math.max(2, slot - Math.max(2, slot * .35)));
+	const { picked, on } = useFinger(points.length, (x) => Math.floor(x / slot));
+	if (!points.length) return null;
+	const hi = Math.max(...points.map((p) => p.value), goal ?? 0, 1) * 1.08, plot = height - BOTTOM, y = (v) => 4 + (1 - v / hi) * (plot - 4);
+	const show = picked ?? points.length - 1, every = Math.ceil(points.length / 8);
+	return /* @__PURE__ */ jsxs("figure", { children: [/* @__PURE__ */ jsx(Reading, {
+		point: points[show],
+		unit,
+		latest: picked === null
+	}), /* @__PURE__ */ jsxs("svg", {
+		className: "ui-chart",
+		viewBox: `0 0 ${W} ${height}`,
+		role: "img",
+		"aria-label": `${label}. ${points.map((p) => `${p.label}: ${formatNumber(p.value)}`).join(", ")}`,
+		...on,
+		children: [
+			ticks(0, hi).map((t) => /* @__PURE__ */ jsxs("g", { children: [/* @__PURE__ */ jsx("line", {
+				x1: 0,
+				x2: w,
+				y1: y(t),
+				y2: y(t),
+				stroke: "var(--hairline)"
+			}), /* @__PURE__ */ jsx("text", {
+				x: W,
+				y: y(t) + 4,
+				textAnchor: "end",
+				children: formatNumber(t)
+			})] }, t)),
+			points.map((p, i) => {
+				const top = y(p.value), left = i * slot + (slot - bar) / 2, r = Math.min(4, bar / 2, plot - top);
+				return /* @__PURE__ */ jsxs("g", { children: [p.value > 0 && /* @__PURE__ */ jsx("path", {
+					d: `M${left} ${plot}V${top + r}q0 ${-r} ${r} ${-r}h${bar - 2 * r}q${r} 0 ${r} ${r}V${plot}Z`,
+					fill: i === show ? colour : "color-mix(in oklab, var(--text-tertiary) 50%, var(--surface-1))"
+				}), i % every === 0 && /* @__PURE__ */ jsx("text", {
+					x: left + bar / 2,
+					y: height - 4,
+					textAnchor: "middle",
+					children: p.label
+				})] }, `${p.label}${i}`);
+			}),
+			goal !== void 0 && /* @__PURE__ */ jsx("line", {
+				x1: 0,
+				x2: w,
+				y1: y(goal),
+				y2: y(goal),
+				stroke: "var(--text-secondary)",
+				strokeWidth: 1,
+				strokeDasharray: "2 4"
+			})
+		]
+	})] });
+}
+// src/components/Feedback.tsx
+/** What is missing here, and the one way to change that. Left-aligned like everything else. */
+function EmptyState({ icon, title, children, action }) {
+	return /* @__PURE__ */ jsxs("div", {
+		className: "ui-empty",
+		children: [
+			/* @__PURE__ */ jsx("span", {
+				className: "ui-empty-icon",
+				children: /* @__PURE__ */ jsx(Icon, {
+					name: icon,
+					size: 24
+				})
+			}),
+			/* @__PURE__ */ jsxs("p", { children: [title && /* @__PURE__ */ jsx("strong", { children: title }), children] }),
+			action
+		]
+	});
+}
+function Banner({ icon, tone, title, children, action }) {
+	return /* @__PURE__ */ jsxs("div", {
+		className: "ui-banner",
+		"data-tone": tone,
+		role: tone ? "alert" : "status",
+		children: [
+			icon && /* @__PURE__ */ jsx("span", {
+				style: { color: tone ? `var(--${tone})` : "var(--text-secondary)" },
+				children: /* @__PURE__ */ jsx(Icon, { name: icon })
+			}),
+			/* @__PURE__ */ jsxs("div", {
+				className: "min-w-0 flex-1",
+				children: [title && /* @__PURE__ */ jsx("p", {
+					className: "text-headline",
+					children: title
+				}), children && /* @__PURE__ */ jsx("p", {
+					className: "text-footnote text-secondary",
+					children
+				})]
+			}),
+			action
+		]
+	});
+}
+/** For About and Settings only, never in a header. */
+var Wordmark = ({ app }) => /* @__PURE__ */ jsxs("span", {
+	className: "ui-wordmark",
+	children: [
+		/* @__PURE__ */ jsx("svg", {
+			width: "10",
+			height: "10",
+			viewBox: "0 0 10 10",
+			"aria-hidden": "true",
+			children: /* @__PURE__ */ jsx("circle", {
+				cx: "5",
+				cy: "5",
+				r: "4",
+				fill: "var(--lilac-mark)"
+			})
+		}),
+		app,
+		" · part of Arsenal"
+	]
+});
+export { ACCENT_HUES, APPS, AREA_COLOURS, ActionSheet, Banner, BarChart, BigNumber, Button, Check, Chip, ChipRow, ConfirmDialog, Dot, EmptyState, Group, ICON_NAMES, ICON_STROKE, Icon, IconButton, InlineError, LargeHeader, LineChart, NumberField, Progress, Ring, Row, SearchField, Section, Segmented, Sheet, Sparkline, Stat, Stepper, SwipeRow, Tab, TabBar, TextField, ToastHost, Toggle, Toolbar, Wordmark, accent, colours, fonts, formatNumber, iconSizes, motion, parseNumber, radius, space, ticks, toast, type };

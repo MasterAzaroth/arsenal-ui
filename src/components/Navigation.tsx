@@ -16,7 +16,7 @@ export function LargeHeader({ title, eyebrow, trail, lead, inline = false, below
   useEffect(() => {
     if (inline || !large.current || typeof IntersectionObserver === 'undefined') return;
     const bar = 44 + (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--safe-t')) || 0);
-    const watch = new IntersectionObserver(([entry]) => setGone(!!entry && !entry.isIntersecting), { rootMargin: `-${bar}px 0px 0px 0px` });
+    const watch = new IntersectionObserver(([entry]) => setGone(!!entry && !entry.isIntersecting && entry.boundingClientRect.top < bar), { rootMargin: `-${bar}px 0px 0px 0px` });
     watch.observe(large.current);
     return () => watch.disconnect();
   }, [inline]);

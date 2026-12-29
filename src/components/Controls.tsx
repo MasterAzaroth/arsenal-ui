@@ -69,7 +69,12 @@ function useNumberText(value: number | null, onChange: (value: number | null) =>
   const [draft, setDraft] = useState<string | null>(null);
   return {
     value: draft ?? (value === null ? '' : formatNumber(value)),
-    onFocus: (e: React.FocusEvent<HTMLInputElement>) => { setDraft(value === null ? '' : formatNumber(value, false)); requestAnimationFrame(() => e.target.select?.()); },
+    onFocus: (e: React.FocusEvent<HTMLInputElement>) => {
+      const field = e.target, text = value === null ? '' : formatNumber(value, false);
+      setDraft(text);
+      // iOS drops a selection made during the tap. By then something may be typed already: leave that alone.
+      requestAnimationFrame(() => { if (field.value === text) field.select(); });
+    },
     onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
       setDraft(e.target.value);
       const parsed = parseNumber(e.target.value);

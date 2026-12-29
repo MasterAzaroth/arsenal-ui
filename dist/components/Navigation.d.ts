@@ -1,0 +1,37 @@
+import { type ComponentPropsWithoutRef, type ElementType, type ReactNode } from 'react';
+import { type IconName } from './Icon.tsx';
+/**
+ * The top of a screen: a large title that shrinks into the bar while scrolling.
+ * `lead` is the back button; with one, the large title moves below the bar.
+ * `inline` leaves the large title out, for screens that need the room.
+ */
+export declare function LargeHeader({ title, eyebrow, trail, lead, inline, below, trailWidth }: {
+    title: string;
+    eyebrow?: ReactNode;
+    trail?: ReactNode;
+    lead?: ReactNode;
+    inline?: boolean;
+    below?: ReactNode;
+    /** Room kept free next to the large title for the buttons, in px. */
+    trailWidth?: number;
+}): import("react").JSX.Element;
+/** The bar at the bottom. `action` is the one thing this app is opened for; docked here it never covers content. */
+export declare function TabBar({ children, action, label }: {
+    children: ReactNode;
+    action?: ReactNode;
+    label?: string;
+}): import("react").JSX.Element;
+type TabProps<T extends ElementType> = {
+    as?: T;
+    icon: IconName;
+    label: string;
+    active?: boolean;
+} & Omit<ComponentPropsWithoutRef<T>, 'as' | 'children' | 'className'>;
+/** Works with any link component: `<Tab as={NavLink} to="/" …>`. A link that sets `aria-current="page"` lights up by itself. */
+export declare function Tab<T extends ElementType = 'a'>({ as, icon, label, active, ...rest }: TabProps<T>): import("react").JSX.Element;
+/** A row of small controls above a list. */
+export declare const Toolbar: ({ children, className }: {
+    children: ReactNode;
+    className?: string;
+}) => import("react").JSX.Element;
+export {};

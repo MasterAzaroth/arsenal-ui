@@ -69,13 +69,16 @@
   .ui-section + .ui-section { margin-top: 32px; }
   .ui-section-head { display: flex; align-items: center; gap: 8px; min-height: 20px; margin-bottom: 8px; font-size: 0.8125rem; line-height: 1.125rem; font-weight: 600; color: var(--text-secondary); }
   .ui-section-head > :first-child { flex: 1; min-width: 0; }
+  /* Text buttons end at the group's edge; their padding hangs over. */
+  .ui-section-head .ui-button[data-variant="plain"] { margin: -8px -12px -8px 0; }
+  .ui-section-head .ui-icon-button { margin: -12px -12px -12px 0; }
   .ui-section-foot { margin-top: 8px; font-size: 0.8125rem; line-height: 1.125rem; color: var(--text-secondary); text-wrap: pretty; }
 
   .ui-group { position: relative; border-radius: var(--r-group); background: var(--surface-1); overflow: clip; }
   .ui-group::after { content: ""; position: absolute; inset: 0; z-index: 3; border: var(--hairline-width) solid var(--hairline); border-radius: inherit; pointer-events: none; }
 
   .ui-row {
-    position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 8px 16px;
+    position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 12px 16px;
     text-align: left; background: var(--surface-1); color: var(--text-primary); transition: background var(--fast) var(--enter);
   }
   .ui-row-two { min-height: 64px; }
@@ -202,7 +205,7 @@
   .ui-ring circle, .ui-ring path { transition: stroke-dashoffset var(--slow) var(--enter); }
   .ui-progress { height: 4px; border-radius: 999px; background: var(--surface-3); overflow: clip; }
   .ui-progress > span { display: block; height: 100%; border-radius: inherit; background: var(--mark, var(--text-primary)); transition: width var(--slow) var(--enter); }
-  .ui-chart { display: block; width: 100%; overflow: visible; touch-action: pan-y; }
+  .ui-chart { display: block; width: 100%; max-width: 440px; overflow: visible; touch-action: pan-y; }
   .ui-chart text { font-size: 0.6875rem; fill: var(--text-tertiary); font-variant-numeric: tabular-nums; }
 
   /* ---- feedback ---- */

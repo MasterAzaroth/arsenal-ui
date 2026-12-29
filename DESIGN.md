@@ -53,8 +53,8 @@ Lilac is only for the set itself: focus rings, the dot in the icons, the wordmar
 | light `text-tertiary` L 0.60 | 0.52 | 3.3 to 4.0 failed AA. Now 4.6. |
 | light `text-secondary` L 0.45 | 0.43 | Same reason: keeps the step. |
 | orchid hue 330 | 340 | Next to lilac the two read almost the same (ΔE 10, and 4 to 6 for colour-blind eyes). At 340 it is 13, and 7 to 10. Further would run into the pink area colour. |
-| accent ink L 0.50 | 0.49 | Mint missed AA by a hair on tinted backgrounds. |
-| new role `mark` | | On white, a pastel ring has a contrast of 1.6 and disappears; the ink is so dark that it stops looking like the accent. The mark sits between, above 3. |
+| accent ink L 0.50 | 0.49 | Mint missed AA on tinted backgrounds (4.4). |
+| new role `mark` | | On white, a pastel ring has a contrast below 2 and disappears; the ink is so dark that it stops looking like the accent. The mark sits between, above 3. |
 | area colours, all L 0.78, C 0.09 | lightness varies from 0.70 to 0.88, C 0.10 | Eight equally light hues collapse for red-green colour blindness: orange and yellow differ by ΔE 0.2. Varying the lightness brings the closest pair to 10. Light has its own set (closest pair 12.8). |
 
 Weekly periwinkle and lilac stay close for colour-blind eyes (ΔE 2). That is fine, because lilac never carries meaning: it marks the focus ring and the icon's dot.
@@ -169,6 +169,10 @@ At most four of these per screen, plus one display number. The typical screen us
 ## Icons
 
 Lucide, stroke 1.75 at 24 px, in 16, 20 and 24. At 16 px the stroke is 2 so it doesn't get thin. Names describe the meaning (`add`, `timeline`), not the picture. Emoji are content: people may choose one for an area, the interface never uses one.
+
+## App icons
+
+`app-icons/<app>/`, drawn by `npm run icons`. True black, one glyph in the app's pastel, built on the same three-by-three grid. **The top right corner always belongs to the lilac dot**, and it means something in each: in Weekly it is today, in skilltree the node just unlocked, in Ledger the record. That dot is the only thing the icons share with the wordmark ("Weekly · part of Arsenal"), which appears in Settings and nowhere else.
 
 ## Components
 

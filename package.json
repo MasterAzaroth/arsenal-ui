@@ -36,7 +36,8 @@
     "build": "npm run theme && vite build && tsc -p tsconfig.build.json && node tools/copy-css.mjs",
     "check": "npm run typecheck && npm run lint && npm test && npm run contrast",
     "theme": "node tools/build-theme.mjs",
-    "specimen": "vite build --config specimen/vite.config.ts"
+    "specimen": "vite build --config specimen/vite.config.ts",
+    "icons": "node tools/build-icons.mjs"
   },
   "peerDependencies": {
     "motion": ">=12",

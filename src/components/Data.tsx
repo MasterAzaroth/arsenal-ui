@@ -100,7 +100,7 @@ export function BarChart({ points, unit, label, height = 160, colour = 'var(--ac
         {ticks(0, hi).map(t => <g key={t}><line x1={0} x2={w} y1={y(t)} y2={y(t)} stroke="var(--hairline)" /><text x={W} y={y(t) + 4} textAnchor="end">{formatNumber(t)}</text></g>)}
         {points.map((p, i) => {
           const top = y(p.value), left = i * slot + (slot - bar) / 2, r = Math.min(4, bar / 2, plot - top);
-          return <g key={`${p.label}${i}`}>{p.value > 0 && <path d={`M${left} ${plot}V${top + r}q0 ${-r} ${r} ${-r}h${bar - 2 * r}q${r} 0 ${r} ${r}V${plot}Z`} fill={i === show ? colour : 'var(--text-tertiary)'} opacity={i === show ? 1 : 0.5} />}{i % every === 0 && <text x={left + bar / 2} y={height - 4} textAnchor="middle">{p.label}</text>}</g>;
+          return <g key={`${p.label}${i}`}>{p.value > 0 && <path d={`M${left} ${plot}V${top + r}q0 ${-r} ${r} ${-r}h${bar - 2 * r}q${r} 0 ${r} ${r}V${plot}Z`} fill={i === show ? colour : 'color-mix(in oklab, var(--text-tertiary) 50%, var(--surface-1))'} />}{i % every === 0 && <text x={left + bar / 2} y={height - 4} textAnchor="middle">{p.label}</text>}</g>;
         })}
         {goal !== undefined && <line x1={0} x2={w} y1={y(goal)} y2={y(goal)} stroke="var(--text-secondary)" strokeWidth={1} strokeDasharray="2 4" />}
       </svg>
