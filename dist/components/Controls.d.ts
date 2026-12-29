@@ -43,12 +43,13 @@ export declare function Toggle({ checked, onChange, label, disabled }: {
     disabled?: boolean;
 }): import("react").JSX.Element;
 /** The round tick of a task, a set or a step. `colour` is the area it belongs to. */
-export declare function Check({ checked, onChange, label, colour, disabled }: {
+export declare function Check({ checked, onChange, label, colour, disabled, size }: {
     checked: boolean;
-    onChange: () => void;
+    onChange: (e: React.MouseEvent<HTMLButtonElement>) => void;
     label: string;
     colour?: string;
-    disabled?: boolean;
+    disabled?: boolean; /** 28 where it's tapped in a hurry. */
+    size?: 24 | 28;
 }): import("react").JSX.Element;
 export declare function Stepper({ value, onChange, label, unit, step, min, max }: {
     value: number;

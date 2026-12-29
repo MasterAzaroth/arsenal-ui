@@ -60,5 +60,13 @@ export function Tab<T extends ElementType = 'a'>({ as, icon, label, active, ...r
   return <Link {...rest} className="ui-tab" data-active={active || undefined}><Icon name={icon} size={24} />{label}</Link>;
 }
 
+/**
+ * The one thing an app is opened for, in reach of the thumb. Only on the screen it belongs to, and never two.
+ * `above` lifts it over a strip that sits on the tab bar.
+ */
+export function FloatingAction({ icon = 'plus', label, above = '0px', ...rest }: { icon?: IconName; label: string; above?: string } & Omit<ComponentPropsWithoutRef<'button'>, 'children' | 'className' | 'style'>) {
+  return <button type="button" {...rest} aria-label={label} className="ui-fab" style={{ '--above': above } as React.CSSProperties}><Icon name={icon} size={24} /></button>;
+}
+
 /** A row of small controls above a list. */
 export const Toolbar = ({ children, className = '' }: { children: ReactNode; className?: string }) => <div className={`ui-toolbar ${className}`}>{children}</div>;

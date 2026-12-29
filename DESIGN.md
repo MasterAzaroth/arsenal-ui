@@ -182,6 +182,7 @@ Every state is on the specimen page (`npm run dev`).
 |---|---|---|
 | Navigation | `LargeHeader` | large, collapsed, with back, inline, long title |
 | | `TabBar`, `Tab` | active, inactive, pressed, with a docked action |
+| | `FloatingAction` | pressed, focus |
 | | `Toolbar` | |
 | Lists | `Section`, `Group` | with label, action and footer |
 | | `Row` | one or two lines, value, chevron, icon, dot, check, strong, pressed, selected, disabled, long text |
@@ -200,7 +201,7 @@ Every state is on the specimen page (`npm run dev`).
 | Feedback | `EmptyState`, `InlineError`, `Banner` | neutral, warning, danger |
 | Brand | `Wordmark` | |
 
-**The + sits in the tab bar.** All three apps are opened to do one thing quickly. A floating button covered rows on every screen, so the action is docked at the right end of the bar, where the thumb already is.
+**The + floats, and only on Today.** It is 56 px, in the accent, 16 px from the right edge and above the tab bar. A 4 px ring in the page colour cuts it out of the rows behind it, so it needs no shadow in the dark. Lists end far enough down that the last row can always be scrolled clear of it. `TabBar` can also dock an action at its right end. That is the better place once every tab has a +, because today the tabs would jump sideways when Today opens.
 
 ## Never
 

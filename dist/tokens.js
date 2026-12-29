@@ -58,6 +58,34 @@ var areas = (theme) => {
 	const { chroma, steps } = AREA_STEPS[theme];
 	return Object.fromEntries(AREA_COLOURS.map((name) => [`area-${name}`, ok(steps[name][0], chroma, steps[name][1])]));
 };
+/** Lightness and strength for colours a user picked, so they sit among the area colours. */
+var SOFT = {
+	dark: [.78, .1],
+	light: [.58, .125]
+};
+/**
+* A colour from the user's data, in the softness of the set. Its hue stays, so everyone's own colours stay apart;
+* lightness and strength follow the theme. Greys stay grey.
+*/
+function soften(hex) {
+	const [r = 0, g = 0, b = 0] = [
+		1,
+		3,
+		5
+	].map((i) => {
+		const v = parseInt(hex.slice(i, i + 2), 16) / 255;
+		return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4;
+	});
+	if (![
+		r,
+		g,
+		b
+	].every(Number.isFinite)) return hex;
+	const l = Math.cbrt(.4122214708 * r + .5363325363 * g + .0514459929 * b), m = Math.cbrt(.2119034982 * r + .6806995451 * g + .1073969566 * b), s = Math.cbrt(.0883024619 * r + .2817188376 * g + .6299787005 * b);
+	const x = 1.9779984951 * l - 2.428592205 * m + .4505937099 * s, y = .0259040371 * l + .7827717662 * m - .808675766 * s;
+	const hue = (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+	return `oklch(var(--soft-l) min(var(--soft-c), ${Math.hypot(x, y).toFixed(3)}) ${hue.toFixed(1)})`;
+}
 /** Greys, meaning and area colours. The accents come from `accent()`. */
 var colours = {
 	dark: {
@@ -71,6 +99,7 @@ var colours = {
 		"text-secondary": ok(.76, .01, 290),
 		"text-tertiary": ok(.64, .01, 290),
 		"scrim": ok(0, 0, 0, .6),
+		"status-bar": "transparent",
 		"success": ok(.78, .11, 150),
 		"success-tint": ok(.78, .11, 150, .14),
 		"warning": ok(.78, .11, 80),
@@ -90,6 +119,7 @@ var colours = {
 		"text-secondary": ok(.43, .01, 290),
 		"text-tertiary": ok(.52, .01, 290),
 		"scrim": ok(0, 0, 0, .32),
+		"status-bar": ok(.18, .01, 290),
 		"success": ok(.5, .13, 150),
 		"success-tint": ok(.5, .13, 150, .1),
 		"warning": ok(.5, .13, 80),
@@ -239,4 +269,4 @@ var motion = {
 		mass: 1
 	}
 };
-export { ACCENT_HUES, APPS, AREA_COLOURS, ICON_STROKE, accent, colours, fonts, iconSizes, motion, radius, space, type };
+export { ACCENT_HUES, APPS, AREA_COLOURS, ICON_STROKE, SOFT, accent, colours, fonts, iconSizes, motion, radius, soften, space, type };

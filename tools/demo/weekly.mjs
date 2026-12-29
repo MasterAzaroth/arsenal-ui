@@ -56,5 +56,6 @@ export const weeklyScreens = [
   ['today', '/'], ['plan', '/plan'], ['library', '/library?tab=backlog'], ['routines', '/library?tab=routines'], ['stats', '/stats'], ['goals', '/goals'],
   ['search', '/search'], ['settings', '/settings'],
   ['task-sheet', '/', async page => { await page.getByRole('button', { name: 'Add task' }).click(); }],
+  ['timeline', '/', async page => { await page.getByRole('button', { name: 'Timeline' }).click(); }],
   ['shutdown', '/shutdown'], ['ritual', '/ritual'], // last: opening the ritual changes what Today offers
 ];

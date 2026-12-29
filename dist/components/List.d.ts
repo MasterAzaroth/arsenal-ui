@@ -10,7 +10,8 @@ export declare function Section({ title, trail, footer, children, className, lab
     label?: string;
 }): import("react").JSX.Element;
 /** Rows on one shared surface, divided by hairlines. The only box a screen needs. `leading`: the rows start with a mark. */
-export declare function Group({ children, leading, className, ...rest }: {
+export declare function Group({ as: Box, children, leading, className, ...rest }: {
+    as?: 'div' | 'ul' | 'ol';
     children: ReactNode;
     leading?: boolean;
 } & ComponentPropsWithoutRef<'div'>): import("react").JSX.Element;

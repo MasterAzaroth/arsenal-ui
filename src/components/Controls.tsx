@@ -56,9 +56,9 @@ export function Toggle({ checked, onChange, label, disabled }: { checked: boolea
 }
 
 /** The round tick of a task, a set or a step. `colour` is the area it belongs to. */
-export function Check({ checked, onChange, label, colour, disabled }: { checked: boolean; onChange: () => void; label: string; colour?: string; disabled?: boolean }) {
+export function Check({ checked, onChange, label, colour, disabled, size = 24 }: { checked: boolean; onChange: (e: React.MouseEvent<HTMLButtonElement>) => void; label: string; colour?: string; disabled?: boolean; /** 28 where it's tapped in a hurry. */ size?: 24 | 28 }) {
   return (
-    <button type="button" role="checkbox" aria-checked={checked} aria-label={label} disabled={disabled} className="ui-check" onClick={onChange} style={colour ? { '--check': colour } as React.CSSProperties : undefined}>
+    <button type="button" role="checkbox" aria-checked={checked} aria-label={label} disabled={disabled} className="ui-check" data-size={size} onClick={onChange} style={colour ? { '--check': colour } as React.CSSProperties : undefined}>
       <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m3 7.4 2.7 2.7L11 4.6" /></svg>
     </button>
   );

@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { formatNumber, NumberField, parseNumber, Ring, Segmented, Sheet, Stepper, Tab, TabBar, ticks, toast, ToastHost } from '../src/index.ts';
+import { formatNumber, NumberField, parseNumber, Ring, Segmented, Sheet, Stepper, Tab, TabBar, ticks, toast, ToastHost, soften } from '../src/index.ts';
 
 describe('numbers', () => {
   it('reads comma and dot', () => {
@@ -83,4 +83,10 @@ it('names what a picture shows', () => {
   render(<><Ring parts={[{ label: 'Done', value: 2, max: 8 }]} /><TabBar><Tab icon="today" label="Today" aria-current="page" href="/" /></TabBar></>);
   expect(screen.getByRole('img', { name: 'Done: 2 of 8' })).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Today' })).toHaveAttribute('aria-current', 'page');
+});
+
+it('a colour from the data keeps its hue and gets the softness of the set', () => {
+  expect(soften('#ff0000')).toBe('oklch(var(--soft-l) min(var(--soft-c), 0.258) 29.2)');
+  expect(soften('#808080')).toMatch(/min\(var\(--soft-c\), 0\.000\)/);
+  expect(soften('tomato')).toBe('tomato');
 });

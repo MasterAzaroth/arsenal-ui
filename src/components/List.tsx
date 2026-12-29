@@ -15,8 +15,8 @@ export function Section({ title, trail, footer, children, className = '', label 
 }
 
 /** Rows on one shared surface, divided by hairlines. The only box a screen needs. `leading`: the rows start with a mark. */
-export function Group({ children, leading = false, className = '', ...rest }: { children: ReactNode; leading?: boolean } & ComponentPropsWithoutRef<'div'>) {
-  return <div {...rest} className={`ui-group ${className}`} data-leading={leading}>{children}</div>;
+export function Group({ as: Box = 'div', children, leading = false, className = '', ...rest }: { as?: 'div' | 'ul' | 'ol'; children: ReactNode; leading?: boolean } & ComponentPropsWithoutRef<'div'>) {
+  return <Box {...rest as object} className={`ui-group ${className}`} data-leading={leading}>{children}</Box>;
 }
 
 type RowProps<T extends ElementType> = {

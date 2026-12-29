@@ -2,7 +2,7 @@
 import { useState, type ReactNode } from 'react';
 import {
   ACCENT_HUES, ActionSheet, APPS, AREA_COLOURS, Banner, BarChart, BigNumber, Button, Check, Chip, ChipRow, ConfirmDialog, Dot, EmptyState, Group, Icon, ICON_NAMES, IconButton, LargeHeader, LineChart,
-  NumberField, Progress, Ring, Row, SearchField, Section, Segmented, Sheet, Sparkline, Stat, Stepper, SwipeRow, Tab, TabBar, TextField, toast, ToastHost, Toggle, type, Wordmark, radius, space,
+  FloatingAction, NumberField, Progress, Ring, Row, SearchField, Section, Segmented, Sheet, Sparkline, Stat, Stepper, SwipeRow, Tab, TabBar, TextField, toast, ToastHost, Toggle, type, Wordmark, radius, space,
 } from '../../src/index.ts';
 
 const Part = ({ title, children, wide = false }: { title: string; children: ReactNode; wide?: boolean }) => (
@@ -111,7 +111,7 @@ export function Specimen() {
           <div className="mt-4 grid gap-4"><div className="ui-toast"><span className="flex-1">Skincare moved to tomorrow</span><button type="button">Undo</button></div>
             <div className="ui-sheet"><div className="ui-sheet-grab"><div className="ui-grabber" /><h2 className="ui-sheet-title">Set 3</h2></div><div className="ui-sheet-body"><Group leading><Row as="button" lead={<Icon name="copy" />} title="Repeat last set" /><Row as="button" lead={<Icon name="trash" />} title="Delete set" /></Group></div></div></div>
         </Part>
-        {APPS.map(a => <Part key={a} title={`Navigation: ${a}`}><div data-app={a} className="relative h-64 overflow-hidden rounded-group border border-hairline [transform:translateZ(0)]"><LargeHeader title={a === 'skilltree' ? 'Next up' : 'Today'} eyebrow="Tuesday, 29 December" trail={<><IconButton icon="search" label="Search" /><IconButton icon="gear" label="Settings" /></>} /><div className="px-4"><Button variant="primary" block>Main action</Button></div><TabBar action={<IconButton icon="plus" label="Add" variant="filled" />}><Tab icon="today" label="Today" active /><Tab icon="plan" label="Plan" /><Tab icon="chart" label="Stats" /></TabBar></div></Part>)}
+        {APPS.map(a => <Part key={a} title={`Navigation: ${a}`}><div data-app={a} className="relative h-64 overflow-hidden rounded-group border border-hairline [transform:translateZ(0)]"><LargeHeader title={a === 'skilltree' ? 'Next up' : 'Today'} eyebrow="Tuesday, 29 December" trail={<><IconButton icon="search" label="Search" /><IconButton icon="gear" label="Settings" /></>} /><div className="px-4"><Button variant="primary" block>Main action</Button></div><FloatingAction label="Add" /><TabBar><Tab icon="today" label="Today" active /><Tab icon="plan" label="Plan" /><Tab icon="chart" label="Stats" /></TabBar></div></Part>)}
         <Part title="Wordmark"><Wordmark app="Weekly" /></Part>
       </div>
       <Sheet open={sheet === 'medium' || sheet === 'large'} detent={sheet === 'medium' ? 'medium' : 'large'} onClose={() => setSheet(null)} title="A sheet"><div className="grid gap-4"><TextField label="Name" /><Group>{WEEK.concat(WEEK).map((d, i) => <Row key={i} title={d} value={i} />)}</Group></div></Sheet>

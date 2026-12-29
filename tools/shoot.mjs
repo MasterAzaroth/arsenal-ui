@@ -14,9 +14,9 @@ import { seedWeekly, weeklyScreens } from './demo/weekly.mjs';
 import { fontCss } from './font.mjs';
 import { serve } from './serve.mjs';
 
-const { values: a } = parseArgs({ options: { out: { type: 'string' }, dirs: { type: 'string' }, app: { type: 'string' }, only: { type: 'string' }, variant: { type: 'string', default: 'full' }, sizes: { type: 'string', default: 'pro,se' }, themes: { type: 'string', default: 'dark,light' }, full: { type: 'boolean', default: false }, scroll: { type: 'string' }, suffix: { type: 'string', default: '' } } });
+const { values: a } = parseArgs({ options: { out: { type: 'string' }, dirs: { type: 'string' }, app: { type: 'string' }, only: { type: 'string' }, variant: { type: 'string', default: 'full' }, sizes: { type: 'string', default: 'pro,se' }, themes: { type: 'string', default: 'dark,light' }, full: { type: 'boolean', default: false }, scroll: { type: 'string' }, suffix: { type: 'string', default: '' }, ports: { type: 'string', default: '4301' }, at: { type: 'string' } } });
 const SIZES = { pro: { viewport: { width: 393, height: 852 }, deviceScaleFactor: 3 }, se: { viewport: { width: 375, height: 667 }, deviceScaleFactor: 2 } };
-const APPS = { weekly: { port: 4301, seed: seedWeekly, screens: weeklyScreens }, skilltree: { port: 4302, seed: seedSkilltree, screens: skilltreeScreens }, ledger: { port: 4303, seed: seedLedger, screens: ledgerScreens } };
+const APPS = { weekly: { port: Number(a.ports), seed: seedWeekly, screens: weeklyScreens }, skilltree: { port: Number(a.ports) + 1, seed: seedSkilltree, screens: skilltreeScreens }, ledger: { port: Number(a.ports) + 2, seed: seedLedger, screens: ledgerScreens } };
 const FONT_CSS = await fontCss();
 
 const browser = await webkit.launch();
@@ -32,7 +32,7 @@ function shiftDate(now) {
 async function prepare(ctx) {
   ctx.setDefaultTimeout(10_000);
   // Only the calendar moves. Playwright's own clock also replaces animation frames, which leaves sheets stuck off-screen.
-  await ctx.addInitScript(shiftDate, NOW.getTime());
+  await ctx.addInitScript(shiftDate, (a.at ? new Date(`2026-12-29T${a.at}:00+01:00`) : NOW).getTime()); // --at 08:10 for another time of day
   await ctx.addInitScript(css => {
     const add = () => { const s = document.createElement('style'); s.textContent = css; document.documentElement.append(s); };
     if (document.documentElement) add(); else document.addEventListener('readystatechange', add, { once: true });

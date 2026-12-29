@@ -29,6 +29,15 @@ type TabProps<T extends ElementType> = {
 } & Omit<ComponentPropsWithoutRef<T>, 'as' | 'children' | 'className'>;
 /** Works with any link component: `<Tab as={NavLink} to="/" …>`. A link that sets `aria-current="page"` lights up by itself. */
 export declare function Tab<T extends ElementType = 'a'>({ as, icon, label, active, ...rest }: TabProps<T>): import("react").JSX.Element;
+/**
+ * The one thing an app is opened for, in reach of the thumb. Only on the screen it belongs to, and never two.
+ * `above` lifts it over a strip that sits on the tab bar.
+ */
+export declare function FloatingAction({ icon, label, above, ...rest }: {
+    icon?: IconName;
+    label: string;
+    above?: string;
+} & Omit<ComponentPropsWithoutRef<'button'>, 'children' | 'className' | 'style'>): import("react").JSX.Element;
 /** A row of small controls above a list. */
 export declare const Toolbar: ({ children, className }: {
     children: ReactNode;

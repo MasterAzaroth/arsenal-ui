@@ -26,6 +26,21 @@ const areas = (theme: ThemeName): Record<`area-${AreaColour}`, string> => {
   return Object.fromEntries(AREA_COLOURS.map(name => [`area-${name}`, ok(steps[name][0], chroma, steps[name][1])])) as Record<`area-${AreaColour}`, string>;
 };
 
+/** Lightness and strength for colours a user picked, so they sit among the area colours. */
+export const SOFT: Record<ThemeName, readonly [lightness: number, chroma: number]> = { dark: [0.78, 0.1], light: [0.58, 0.125] };
+/**
+ * A colour from the user's data, in the softness of the set. Its hue stays, so everyone's own colours stay apart;
+ * lightness and strength follow the theme. Greys stay grey.
+ */
+export function soften(hex: string): string {
+  const [r = 0, g = 0, b = 0] = [1, 3, 5].map(i => { const v = parseInt(hex.slice(i, i + 2), 16) / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+  if (![r, g, b].every(Number.isFinite)) return hex;
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b), m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b), s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  const x = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, y = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s;
+  const hue = ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
+  return `oklch(var(--soft-l) min(var(--soft-c), ${Math.hypot(x, y).toFixed(3)}) ${hue.toFixed(1)})`;
+}
+
 /** Greys, meaning and area colours. The accents come from `accent()`. */
 export const colours = {
   dark: {
@@ -39,6 +54,7 @@ export const colours = {
     'text-secondary': ok(0.76, 0.01, 290),
     'text-tertiary': ok(0.64, 0.01, 290),
     'scrim': ok(0, 0, 0, 0.6),
+    'status-bar': 'transparent',
     'success': ok(0.78, 0.11, 150),
     'success-tint': ok(0.78, 0.11, 150, 0.14),
     'warning': ok(0.78, 0.11, 80),
@@ -58,6 +74,8 @@ export const colours = {
     'text-secondary': ok(0.43, 0.01, 290),
     'text-tertiary': ok(0.52, 0.01, 290),
     'scrim': ok(0, 0, 0, 0.32),
+    // An installed web app always gets a white clock from iOS, so light needs something dark behind it.
+    'status-bar': ok(0.18, 0.01, 290),
     'success': ok(0.5, 0.13, 150),
     'success-tint': ok(0.5, 0.13, 150, 0.1),
     'warning': ok(0.5, 0.13, 80),

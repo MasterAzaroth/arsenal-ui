@@ -15,6 +15,13 @@ export declare const ACCENT_HUES: {
 export type AccentName = keyof typeof ACCENT_HUES;
 export declare const AREA_COLOURS: readonly ["red", "orange", "yellow", "green", "teal", "blue", "violet", "pink"];
 export type AreaColour = (typeof AREA_COLOURS)[number];
+/** Lightness and strength for colours a user picked, so they sit among the area colours. */
+export declare const SOFT: Record<ThemeName, readonly [lightness: number, chroma: number]>;
+/**
+ * A colour from the user's data, in the softness of the set. Its hue stays, so everyone's own colours stay apart;
+ * lightness and strength follow the theme. Greys stay grey.
+ */
+export declare function soften(hex: string): string;
 /** Greys, meaning and area colours. The accents come from `accent()`. */
 export declare const colours: {
     readonly dark: {
@@ -36,6 +43,7 @@ export declare const colours: {
         readonly 'text-secondary': string;
         readonly 'text-tertiary': string;
         readonly scrim: string;
+        readonly 'status-bar': "transparent";
         readonly success: string;
         readonly 'success-tint': string;
         readonly warning: string;
@@ -62,6 +70,7 @@ export declare const colours: {
         readonly 'text-secondary': string;
         readonly 'text-tertiary': string;
         readonly scrim: string;
+        readonly 'status-bar': string;
         readonly success: string;
         readonly 'success-tint': string;
         readonly warning: string;

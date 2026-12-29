@@ -42,6 +42,11 @@ declare const ICONS: {
     lock: LucideIcon;
     minus: LucideIcon;
     more: LucideIcon;
+    mood1: LucideIcon;
+    mood2: LucideIcon;
+    mood3: LucideIcon;
+    mood4: LucideIcon;
+    mood5: LucideIcon;
     next: LucideIcon;
     note: LucideIcon;
     open: LucideIcon;

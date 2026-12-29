@@ -11,6 +11,7 @@
     --tab-bar: 52px;
   }
   body { font-size: 1.0625rem; line-height: 1.375rem; -webkit-font-smoothing: antialiased; touch-action: manipulation; }
+  body::before { content: ""; position: fixed; z-index: 35; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); background: var(--status-bar); pointer-events: none; }
   :focus-visible { outline: 2px solid var(--lilac-mark); outline-offset: 2px; }
   ::selection { background: var(--accent-tint); }
   @media (prefers-reduced-motion: reduce) {

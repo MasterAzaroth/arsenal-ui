@@ -1,4 +1,4 @@
-import { ACCENT_HUES, APPS, AREA_COLOURS, ICON_STROKE, accent, colours, fonts, iconSizes, motion, radius, space, type } from "./tokens.js";
+import { ACCENT_HUES, APPS, AREA_COLOURS, ICON_STROKE, SOFT, accent, colours, fonts, iconSizes, motion, radius, soften, space, type } from "./tokens.js";
 import { createContext, createElement, forwardRef, useCallback, useContext, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
 import { AnimatePresence, animate, motion as motion$1, useDragControls, useMotionValue, useTransform } from "motion/react";
@@ -193,7 +193,7 @@ function createLucideIcon(iconDataOrName, iconNode = [], aliases = []) {
 	return Component;
 }
 // node_modules/lucide-react/dist/esm/icons/archive.mjs
-var __iconData$68 = {
+var __iconData$73 = {
 	name: "archive",
 	size: 24,
 	node: [
@@ -215,10 +215,10 @@ var __iconData$68 = {
 		}]
 	]
 };
-__iconData$68.node;
-var Archive = createLucideIcon(__iconData$68);
+__iconData$73.node;
+var Archive = createLucideIcon(__iconData$73);
 // node_modules/lucide-react/dist/esm/icons/arrow-left-right.mjs
-var __iconData$67 = {
+var __iconData$72 = {
 	name: "arrow-left-right",
 	size: 24,
 	node: [
@@ -240,10 +240,10 @@ var __iconData$67 = {
 		}]
 	]
 };
-__iconData$67.node;
-var ArrowLeftRight = createLucideIcon(__iconData$67);
+__iconData$72.node;
+var ArrowLeftRight = createLucideIcon(__iconData$72);
 // node_modules/lucide-react/dist/esm/icons/arrow-right.mjs
-var __iconData$66 = {
+var __iconData$71 = {
 	name: "arrow-right",
 	size: 24,
 	node: [["path", {
@@ -254,10 +254,10 @@ var __iconData$66 = {
 		key: "xquz4c"
 	}]]
 };
-__iconData$66.node;
-var ArrowRight = createLucideIcon(__iconData$66);
+__iconData$71.node;
+var ArrowRight = createLucideIcon(__iconData$71);
 // node_modules/lucide-react/dist/esm/icons/arrow-up.mjs
-var __iconData$65 = {
+var __iconData$70 = {
 	name: "arrow-up",
 	size: 24,
 	node: [["path", {
@@ -268,10 +268,10 @@ var __iconData$65 = {
 		key: "x0mq9r"
 	}]]
 };
-__iconData$65.node;
-var ArrowUp = createLucideIcon(__iconData$65);
+__iconData$70.node;
+var ArrowUp = createLucideIcon(__iconData$70);
 // node_modules/lucide-react/dist/esm/icons/ban.mjs
-var __iconData$64 = {
+var __iconData$69 = {
 	name: "ban",
 	size: 24,
 	node: [["circle", {
@@ -284,10 +284,10 @@ var __iconData$64 = {
 		key: "196cmz"
 	}]]
 };
-__iconData$64.node;
-var Ban = createLucideIcon(__iconData$64);
+__iconData$69.node;
+var Ban = createLucideIcon(__iconData$69);
 // node_modules/lucide-react/dist/esm/icons/barcode.mjs
-var __iconData$63 = {
+var __iconData$68 = {
 	name: "barcode",
 	size: 24,
 	node: [
@@ -313,10 +313,10 @@ var __iconData$63 = {
 		}]
 	]
 };
-__iconData$63.node;
-var Barcode = createLucideIcon(__iconData$63);
+__iconData$68.node;
+var Barcode = createLucideIcon(__iconData$68);
 // node_modules/lucide-react/dist/esm/icons/book-open.mjs
-var __iconData$62 = {
+var __iconData$67 = {
 	name: "book-open",
 	size: 24,
 	node: [["path", {
@@ -327,10 +327,10 @@ var __iconData$62 = {
 		key: "1hjely"
 	}]]
 };
-__iconData$62.node;
-var BookOpen = createLucideIcon(__iconData$62);
+__iconData$67.node;
+var BookOpen = createLucideIcon(__iconData$67);
 // node_modules/lucide-react/dist/esm/icons/calendar-days.mjs
-var __iconData$61 = {
+var __iconData$66 = {
 	name: "calendar-days",
 	size: 24,
 	node: [
@@ -380,10 +380,10 @@ var __iconData$61 = {
 		}]
 	]
 };
-__iconData$61.node;
-var CalendarDays = createLucideIcon(__iconData$61);
+__iconData$66.node;
+var CalendarDays = createLucideIcon(__iconData$66);
 // node_modules/lucide-react/dist/esm/icons/calendar.mjs
-var __iconData$60 = {
+var __iconData$65 = {
 	name: "calendar",
 	size: 24,
 	node: [
@@ -409,10 +409,10 @@ var __iconData$60 = {
 		}]
 	]
 };
-__iconData$60.node;
-var Calendar = createLucideIcon(__iconData$60);
+__iconData$65.node;
+var Calendar = createLucideIcon(__iconData$65);
 // node_modules/lucide-react/dist/esm/icons/camera.mjs
-var __iconData$59 = {
+var __iconData$64 = {
 	name: "camera",
 	size: 24,
 	node: [["path", {
@@ -425,10 +425,10 @@ var __iconData$59 = {
 		key: "1vg3eu"
 	}]]
 };
-__iconData$59.node;
-var Camera = createLucideIcon(__iconData$59);
+__iconData$64.node;
+var Camera = createLucideIcon(__iconData$64);
 // node_modules/lucide-react/dist/esm/icons/chart-column.mjs
-var __iconData$58 = {
+var __iconData$63 = {
 	name: "chart-column",
 	size: 24,
 	node: [
@@ -451,10 +451,10 @@ var __iconData$58 = {
 	],
 	aliases: ["bar-chart-3"]
 };
-__iconData$58.node;
-var ChartColumn = createLucideIcon(__iconData$58);
+__iconData$63.node;
+var ChartColumn = createLucideIcon(__iconData$63);
 // node_modules/lucide-react/dist/esm/icons/chart-gantt.mjs
-var __iconData$57 = {
+var __iconData$62 = {
 	name: "chart-gantt",
 	size: 24,
 	node: [
@@ -476,10 +476,10 @@ var __iconData$57 = {
 		}]
 	]
 };
-__iconData$57.node;
-var ChartGantt = createLucideIcon(__iconData$57);
+__iconData$62.node;
+var ChartGantt = createLucideIcon(__iconData$62);
 // node_modules/lucide-react/dist/esm/icons/check.mjs
-var __iconData$56 = {
+var __iconData$61 = {
 	name: "check",
 	size: 24,
 	node: [["path", {
@@ -487,10 +487,10 @@ var __iconData$56 = {
 		key: "1gmf2c"
 	}]]
 };
-__iconData$56.node;
-var Check$1 = createLucideIcon(__iconData$56);
+__iconData$61.node;
+var Check$1 = createLucideIcon(__iconData$61);
 // node_modules/lucide-react/dist/esm/icons/chevron-down.mjs
-var __iconData$55 = {
+var __iconData$60 = {
 	name: "chevron-down",
 	size: 24,
 	node: [["path", {
@@ -498,10 +498,10 @@ var __iconData$55 = {
 		key: "qrunsl"
 	}]]
 };
-__iconData$55.node;
-var ChevronDown = createLucideIcon(__iconData$55);
+__iconData$60.node;
+var ChevronDown = createLucideIcon(__iconData$60);
 // node_modules/lucide-react/dist/esm/icons/chevron-left.mjs
-var __iconData$54 = {
+var __iconData$59 = {
 	name: "chevron-left",
 	size: 24,
 	node: [["path", {
@@ -509,10 +509,10 @@ var __iconData$54 = {
 		key: "1wnfg3"
 	}]]
 };
-__iconData$54.node;
-var ChevronLeft = createLucideIcon(__iconData$54);
+__iconData$59.node;
+var ChevronLeft = createLucideIcon(__iconData$59);
 // node_modules/lucide-react/dist/esm/icons/chevron-right.mjs
-var __iconData$53 = {
+var __iconData$58 = {
 	name: "chevron-right",
 	size: 24,
 	node: [["path", {
@@ -520,10 +520,10 @@ var __iconData$53 = {
 		key: "mthhwq"
 	}]]
 };
-__iconData$53.node;
-var ChevronRight = createLucideIcon(__iconData$53);
+__iconData$58.node;
+var ChevronRight = createLucideIcon(__iconData$58);
 // node_modules/lucide-react/dist/esm/icons/chevron-up.mjs
-var __iconData$52 = {
+var __iconData$57 = {
 	name: "chevron-up",
 	size: 24,
 	node: [["path", {
@@ -531,10 +531,10 @@ var __iconData$52 = {
 		key: "153udz"
 	}]]
 };
-__iconData$52.node;
-var ChevronUp = createLucideIcon(__iconData$52);
+__iconData$57.node;
+var ChevronUp = createLucideIcon(__iconData$57);
 // node_modules/lucide-react/dist/esm/icons/circle-check.mjs
-var __iconData$51 = {
+var __iconData$56 = {
 	name: "circle-check",
 	size: 24,
 	node: [["circle", {
@@ -548,10 +548,10 @@ var __iconData$51 = {
 	}]],
 	aliases: ["check-circle-2"]
 };
-__iconData$51.node;
-var CircleCheck = createLucideIcon(__iconData$51);
+__iconData$56.node;
+var CircleCheck = createLucideIcon(__iconData$56);
 // node_modules/lucide-react/dist/esm/icons/circle.mjs
-var __iconData$50 = {
+var __iconData$55 = {
 	name: "circle",
 	size: 24,
 	node: [["circle", {
@@ -561,10 +561,10 @@ var __iconData$50 = {
 		key: "1mglay"
 	}]]
 };
-__iconData$50.node;
-var Circle = createLucideIcon(__iconData$50);
+__iconData$55.node;
+var Circle = createLucideIcon(__iconData$55);
 // node_modules/lucide-react/dist/esm/icons/clipboard-paste.mjs
-var __iconData$49 = {
+var __iconData$54 = {
 	name: "clipboard-paste",
 	size: 24,
 	node: [
@@ -594,10 +594,10 @@ var __iconData$49 = {
 		}]
 	]
 };
-__iconData$49.node;
-var ClipboardPaste = createLucideIcon(__iconData$49);
+__iconData$54.node;
+var ClipboardPaste = createLucideIcon(__iconData$54);
 // node_modules/lucide-react/dist/esm/icons/clock.mjs
-var __iconData$48 = {
+var __iconData$53 = {
 	name: "clock",
 	size: 24,
 	node: [["circle", {
@@ -610,10 +610,10 @@ var __iconData$48 = {
 		key: "mmk7yg"
 	}]]
 };
-__iconData$48.node;
-var Clock = createLucideIcon(__iconData$48);
+__iconData$53.node;
+var Clock = createLucideIcon(__iconData$53);
 // node_modules/lucide-react/dist/esm/icons/cloud-fog.mjs
-var __iconData$47 = {
+var __iconData$52 = {
 	name: "cloud-fog",
 	size: 24,
 	node: [
@@ -631,10 +631,10 @@ var __iconData$47 = {
 		}]
 	]
 };
-__iconData$47.node;
-var CloudFog = createLucideIcon(__iconData$47);
+__iconData$52.node;
+var CloudFog = createLucideIcon(__iconData$52);
 // node_modules/lucide-react/dist/esm/icons/copy.mjs
-var __iconData$46 = {
+var __iconData$51 = {
 	name: "copy",
 	size: 24,
 	node: [["rect", {
@@ -650,10 +650,10 @@ var __iconData$46 = {
 		key: "zix9uf"
 	}]]
 };
-__iconData$46.node;
-var Copy = createLucideIcon(__iconData$46);
+__iconData$51.node;
+var Copy = createLucideIcon(__iconData$51);
 // node_modules/lucide-react/dist/esm/icons/crown.mjs
-var __iconData$45 = {
+var __iconData$50 = {
 	name: "crown",
 	size: 24,
 	node: [["path", {
@@ -664,10 +664,10 @@ var __iconData$45 = {
 		key: "11awu3"
 	}]]
 };
-__iconData$45.node;
-var Crown = createLucideIcon(__iconData$45);
+__iconData$50.node;
+var Crown = createLucideIcon(__iconData$50);
 // node_modules/lucide-react/dist/esm/icons/delete.mjs
-var __iconData$44 = {
+var __iconData$49 = {
 	name: "delete",
 	size: 24,
 	node: [
@@ -685,10 +685,10 @@ var __iconData$44 = {
 		}]
 	]
 };
-__iconData$44.node;
-var Delete = createLucideIcon(__iconData$44);
+__iconData$49.node;
+var Delete = createLucideIcon(__iconData$49);
 // node_modules/lucide-react/dist/esm/icons/download.mjs
-var __iconData$43 = {
+var __iconData$48 = {
 	name: "download",
 	size: 24,
 	node: [
@@ -706,10 +706,10 @@ var __iconData$43 = {
 		}]
 	]
 };
-__iconData$43.node;
-var Download = createLucideIcon(__iconData$43);
+__iconData$48.node;
+var Download = createLucideIcon(__iconData$48);
 // node_modules/lucide-react/dist/esm/icons/dumbbell.mjs
-var __iconData$42 = {
+var __iconData$47 = {
 	name: "dumbbell",
 	size: 24,
 	node: [
@@ -735,10 +735,10 @@ var __iconData$42 = {
 		}]
 	]
 };
-__iconData$42.node;
-var Dumbbell = createLucideIcon(__iconData$42);
+__iconData$47.node;
+var Dumbbell = createLucideIcon(__iconData$47);
 // node_modules/lucide-react/dist/esm/icons/ellipsis.mjs
-var __iconData$41 = {
+var __iconData$46 = {
 	name: "ellipsis",
 	size: 24,
 	node: [
@@ -763,8 +763,148 @@ var __iconData$41 = {
 	],
 	aliases: ["more-horizontal"]
 };
+__iconData$46.node;
+var Ellipsis = createLucideIcon(__iconData$46);
+// node_modules/lucide-react/dist/esm/icons/face-grinning.mjs
+var __iconData$45 = {
+	name: "face-grinning",
+	size: 24,
+	node: [
+		["path", {
+			d: "M15 10V9",
+			key: "4dkmfx"
+		}],
+		["path", {
+			d: "M7.084 14.302a5.12 5.12 0 0 0 9.833 0 .24.24 0 0 0-.235-.302H7.32a.24.24 0 0 0-.235.302",
+			key: "1iakg5"
+		}],
+		["path", {
+			d: "M9 10V9",
+			key: "1lazqi"
+		}],
+		["circle", {
+			cx: "12",
+			cy: "12",
+			r: "10",
+			key: "1mglay"
+		}]
+	],
+	aliases: ["laugh"]
+};
+__iconData$45.node;
+var FaceGrinning = createLucideIcon(__iconData$45);
+// node_modules/lucide-react/dist/esm/icons/face-expressionless.mjs
+var __iconData$44 = {
+	name: "face-expressionless",
+	size: 24,
+	node: [
+		["path", {
+			d: "M14 10h2",
+			key: "1lstlu"
+		}],
+		["path", {
+			d: "M8 10h2",
+			key: "66od0"
+		}],
+		["path", {
+			d: "M8 16h8",
+			key: "10ke2u"
+		}],
+		["circle", {
+			cx: "12",
+			cy: "12",
+			r: "10",
+			key: "1mglay"
+		}]
+	],
+	aliases: ["annoyed"]
+};
+__iconData$44.node;
+var FaceExpressionless = createLucideIcon(__iconData$44);
+// node_modules/lucide-react/dist/esm/icons/face-neutral.mjs
+var __iconData$43 = {
+	name: "face-neutral",
+	size: 24,
+	node: [
+		["path", {
+			d: "M15 10V9",
+			key: "4dkmfx"
+		}],
+		["path", {
+			d: "M8 16h8",
+			key: "10ke2u"
+		}],
+		["path", {
+			d: "M9 10V9",
+			key: "1lazqi"
+		}],
+		["circle", {
+			cx: "12",
+			cy: "12",
+			r: "10",
+			key: "1mglay"
+		}]
+	],
+	aliases: ["meh"]
+};
+__iconData$43.node;
+var FaceNeutral = createLucideIcon(__iconData$43);
+// node_modules/lucide-react/dist/esm/icons/face-slightly-frowning.mjs
+var __iconData$42 = {
+	name: "face-slightly-frowning",
+	size: 24,
+	node: [
+		["path", {
+			d: "M15 10V9",
+			key: "4dkmfx"
+		}],
+		["path", {
+			d: "M9 10V9",
+			key: "1lazqi"
+		}],
+		["path", {
+			d: "M9 16a5 5 0 0 1 6 0",
+			key: "qm5ecf"
+		}],
+		["circle", {
+			cx: "12",
+			cy: "12",
+			r: "10",
+			key: "1mglay"
+		}]
+	],
+	aliases: ["frown"]
+};
+__iconData$42.node;
+var FaceSlightlyFrowning = createLucideIcon(__iconData$42);
+// node_modules/lucide-react/dist/esm/icons/face-slightly-smiling.mjs
+var __iconData$41 = {
+	name: "face-slightly-smiling",
+	size: 24,
+	node: [
+		["path", {
+			d: "M15 10V9",
+			key: "4dkmfx"
+		}],
+		["path", {
+			d: "M16.472 15a6 6 0 0 1-8.943 0",
+			key: "rfp2pa"
+		}],
+		["path", {
+			d: "M9 10V9",
+			key: "1lazqi"
+		}],
+		["circle", {
+			cx: "12",
+			cy: "12",
+			r: "10",
+			key: "1mglay"
+		}]
+	],
+	aliases: ["smile"]
+};
 __iconData$41.node;
-var Ellipsis = createLucideIcon(__iconData$41);
+var FaceSlightlySmiling = createLucideIcon(__iconData$41);
 // node_modules/lucide-react/dist/esm/icons/git-fork.mjs
 var __iconData$40 = {
 	name: "git-fork",
@@ -1745,6 +1885,11 @@ var ICONS = {
 	lock: Lock,
 	minus: Minus,
 	more: Ellipsis,
+	mood1: FaceSlightlyFrowning,
+	mood2: FaceExpressionless,
+	mood3: FaceNeutral,
+	mood4: FaceSlightlySmiling,
+	mood5: FaceGrinning,
 	next: ArrowUp,
 	note: NotebookText,
 	open: Upload,
@@ -1902,6 +2047,23 @@ function Tab({ as, icon, label, active, ...rest }) {
 		}), label]
 	});
 }
+/**
+* The one thing an app is opened for, in reach of the thumb. Only on the screen it belongs to, and never two.
+* `above` lifts it over a strip that sits on the tab bar.
+*/
+function FloatingAction({ icon = "plus", label, above = "0px", ...rest }) {
+	return /* @__PURE__ */ jsx("button", {
+		type: "button",
+		...rest,
+		"aria-label": label,
+		className: "ui-fab",
+		style: { "--above": above },
+		children: /* @__PURE__ */ jsx(Icon, {
+			name: icon,
+			size: 24
+		})
+	});
+}
 /** A row of small controls above a list. */
 var Toolbar = ({ children, className = "" }) => /* @__PURE__ */ jsx("div", {
 	className: `ui-toolbar ${className}`,
@@ -1927,8 +2089,8 @@ function Section({ title, trail, footer, children, className = "", label }) {
 	});
 }
 /** Rows on one shared surface, divided by hairlines. The only box a screen needs. `leading`: the rows start with a mark. */
-function Group({ children, leading = false, className = "", ...rest }) {
-	return /* @__PURE__ */ jsx("div", {
+function Group({ as: Box = "div", children, leading = false, className = "", ...rest }) {
+	return /* @__PURE__ */ jsx(Box, {
 		...rest,
 		className: `ui-group ${className}`,
 		"data-leading": leading,
@@ -2142,7 +2304,7 @@ function Toggle({ checked, onChange, label, disabled }) {
 	});
 }
 /** The round tick of a task, a set or a step. `colour` is the area it belongs to. */
-function Check({ checked, onChange, label, colour, disabled }) {
+function Check({ checked, onChange, label, colour, disabled, size = 24 }) {
 	return /* @__PURE__ */ jsx("button", {
 		type: "button",
 		role: "checkbox",
@@ -2150,6 +2312,7 @@ function Check({ checked, onChange, label, colour, disabled }) {
 		"aria-label": label,
 		disabled,
 		className: "ui-check",
+		"data-size": size,
 		onClick: onChange,
 		style: colour ? { "--check": colour } : void 0,
 		children: /* @__PURE__ */ jsx("svg", {
@@ -2982,4 +3145,4 @@ var Wordmark = ({ app }) => /* @__PURE__ */ jsxs("span", {
 		" · part of Arsenal"
 	]
 });
-export { ACCENT_HUES, APPS, AREA_COLOURS, ActionSheet, Banner, BarChart, BigNumber, Button, Check, Chip, ChipRow, ConfirmDialog, Dot, EmptyState, Group, ICON_NAMES, ICON_STROKE, Icon, IconButton, InlineError, LargeHeader, LineChart, NumberField, Progress, Ring, Row, SearchField, Section, Segmented, Sheet, Sparkline, Stat, Stepper, SwipeRow, Tab, TabBar, TextField, ToastHost, Toggle, Toolbar, Wordmark, accent, colours, fonts, formatNumber, iconSizes, motion, parseNumber, radius, space, ticks, toast, type };
+export { ACCENT_HUES, APPS, AREA_COLOURS, ActionSheet, Banner, BarChart, BigNumber, Button, Check, Chip, ChipRow, ConfirmDialog, Dot, EmptyState, FloatingAction, Group, ICON_NAMES, ICON_STROKE, Icon, IconButton, InlineError, LargeHeader, LineChart, NumberField, Progress, Ring, Row, SOFT, SearchField, Section, Segmented, Sheet, Sparkline, Stat, Stepper, SwipeRow, Tab, TabBar, TextField, ToastHost, Toggle, Toolbar, Wordmark, accent, colours, fonts, formatNumber, iconSizes, motion, parseNumber, radius, soften, space, ticks, toast, type };
