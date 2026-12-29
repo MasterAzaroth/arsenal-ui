@@ -9,3 +9,10 @@
 7. **Weekly's list/timeline switch moved into Today's header**, where Plan already has it. It does the same thing; the area chips now have the whole width.
 8. **Small buttons, chips and switches use 13 px.** With 15 px a normal screen had five text sizes.
 9. **A strip covers the iPhone status bar in the light theme.** iOS always draws a white clock over installed web apps with this status bar style. Weekly and Ledger had nothing behind it, so it was white on white. Needs a look on a real phone.
+10. **Ledger's Today starts with food.** The three home screens open the same way, a number on the left and a ring on the right, and calories are Ledger's number of the day. Food moved above Workout for that; nothing was removed. The percentage in the ring is computed from the two numbers that were there before.
+11. **Buttons inside cards became rows in Ledger.** "Start a workout", "Log practice" and "Weigh in" are now full-width rows with an icon. Same names, same actions, larger targets. The generic food emoji are gone; emoji a person chose stay.
+12. **"Finish" and "Skip" are quiet buttons.** The main action during a workout is ticking a set, so only the ticks are mint.
+13. **skilltree's level bar became the number and ring of the family.** Same values. "Next up" has no date above it, because the list isn't about a day.
+14. **The tree got more room.** Rows are 120 instead of 112 high, the edges have a margin, and lines end under a label instead of running through it. The view opens at the same place, moved by up to 64 px if that keeps the zoom buttons off the steps.
+15. **Counters from 10,000 show as 11.9k inside a node.** Before, they showed "…".
+16. **One test was changed**, in skilltree: `light, dark and system theme` compared the old background colours and now expects the new ones.

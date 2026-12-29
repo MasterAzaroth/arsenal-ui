@@ -41,22 +41,46 @@ var AREA_STEPS = {
 		}
 	},
 	light: {
-		chroma: .125,
+		chroma: .13,
 		steps: {
-			red: [.605, 17],
-			orange: [.46, 56],
-			yellow: [.6, 101],
-			green: [.5, 153],
-			teal: [.614, 189],
-			blue: [.51, 241],
-			violet: [.65, 284],
-			pink: [.46, 344]
+			red: [
+				.62,
+				12,
+				.18
+			],
+			orange: [
+				.53,
+				55,
+				.135
+			],
+			yellow: [.637, 105],
+			green: [
+				.494,
+				158,
+				.14
+			],
+			teal: [.618, 200],
+			blue: [
+				.468,
+				251,
+				.12
+			],
+			violet: [
+				.643,
+				281,
+				.147
+			],
+			pink: [
+				.449,
+				339,
+				.149
+			]
 		}
 	}
 };
 var areas = (theme) => {
 	const { chroma, steps } = AREA_STEPS[theme];
-	return Object.fromEntries(AREA_COLOURS.map((name) => [`area-${name}`, ok(steps[name][0], chroma, steps[name][1])]));
+	return Object.fromEntries(AREA_COLOURS.map((name) => [`area-${name}`, ok(steps[name][0], steps[name][2] ?? chroma, steps[name][1])]));
 };
 /** Lightness and strength for colours a user picked, so they sit among the area colours. */
 var SOFT = {

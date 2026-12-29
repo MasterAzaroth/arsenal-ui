@@ -1,7 +1,7 @@
 /** Every token and every component in every state. `?theme=light`, `?app=ledger`. */
 import { useState, type ReactNode } from 'react';
 import {
-  ACCENT_HUES, ActionSheet, APPS, AREA_COLOURS, Banner, BarChart, BigNumber, Button, Check, Chip, ChipRow, ConfirmDialog, Dot, EmptyState, Group, Icon, ICON_NAMES, IconButton, LargeHeader, LineChart,
+  ACCENT_HUES, ActionSheet, Amount, APPS, AREA_COLOURS, Banner, BarChart, BigNumber, Button, Check, Chip, ChipRow, ConfirmDialog, Dot, EmptyState, Group, Icon, ICON_NAMES, IconButton, LargeHeader, LineChart,
   FloatingAction, NumberField, Progress, Ring, Row, SearchField, Section, Segmented, Sheet, Sparkline, Stat, Stepper, SwipeRow, Tab, TabBar, TextField, toast, ToastHost, Toggle, type, Wordmark, radius, space,
 } from '../../src/index.ts';
 
@@ -55,6 +55,7 @@ export function Specimen() {
             ))}
           </div>
         </Part>
+        <Part title="Numbers in text"><p className="text-headline tabular-nums"><Amount text="80 kg × 6" /></p><p className="text-headline tabular-nums"><Amount text="1 h 30" /></p></Part>
         <Part title="Stats"><div className="grid grid-cols-3 gap-4"><Stat label="Time" value="1:11" unit="h" /><Stat label="Sets" value="10" /><Stat label="Volume" value="5,620" unit="kg" detail="+120 kg" /></div></Part>
         <Part title="Space and shape">
           <div className="flex items-end gap-2">{space.map(s => <div key={s} className="text-center"><div className="bg-surface-3" style={{ width: Math.min(s, 28), height: s }} /><span className="text-caption2 text-tertiary">{s}</span></div>)}</div>

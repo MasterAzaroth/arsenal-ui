@@ -1949,6 +1949,13 @@ function BigNumber({ value, unit, size = "s", className = "" }) {
 		})]
 	});
 }
+/** "1 h 30" or "80 kg × 6": the digits in full, everything between them small and quiet. */
+function Amount({ text }) {
+	return /* @__PURE__ */ jsx(Fragment, { children: text.split(/(\d[\d.,:]*)/).map((part, i) => part && /* @__PURE__ */ jsx("span", {
+		className: i % 2 ? void 0 : "ui-unit",
+		children: part
+	}, i)) });
+}
 /** A value with its label, for one or several side by side. */
 function Stat({ label, value, unit, detail, size = "s" }) {
 	return /* @__PURE__ */ jsxs("div", { children: [
@@ -3145,4 +3152,4 @@ var Wordmark = ({ app }) => /* @__PURE__ */ jsxs("span", {
 		" · part of Arsenal"
 	]
 });
-export { ACCENT_HUES, APPS, AREA_COLOURS, ActionSheet, Banner, BarChart, BigNumber, Button, Check, Chip, ChipRow, ConfirmDialog, Dot, EmptyState, FloatingAction, Group, ICON_NAMES, ICON_STROKE, Icon, IconButton, InlineError, LargeHeader, LineChart, NumberField, Progress, Ring, Row, SOFT, SearchField, Section, Segmented, Sheet, Sparkline, Stat, Stepper, SwipeRow, Tab, TabBar, TextField, ToastHost, Toggle, Toolbar, Wordmark, accent, colours, fonts, formatNumber, iconSizes, motion, parseNumber, radius, soften, space, ticks, toast, type };
+export { ACCENT_HUES, APPS, AREA_COLOURS, ActionSheet, Amount, Banner, BarChart, BigNumber, Button, Check, Chip, ChipRow, ConfirmDialog, Dot, EmptyState, FloatingAction, Group, ICON_NAMES, ICON_STROKE, Icon, IconButton, InlineError, LargeHeader, LineChart, NumberField, Progress, Ring, Row, SOFT, SearchField, Section, Segmented, Sheet, Sparkline, Stat, Stepper, SwipeRow, Tab, TabBar, TextField, ToastHost, Toggle, Toolbar, Wordmark, accent, colours, fonts, formatNumber, iconSizes, motion, parseNumber, radius, soften, space, ticks, toast, type };

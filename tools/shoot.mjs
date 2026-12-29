@@ -33,6 +33,8 @@ async function prepare(ctx) {
   ctx.setDefaultTimeout(10_000);
   // Only the calendar moves. Playwright's own clock also replaces animation frames, which leaves sheets stuck off-screen.
   await ctx.addInitScript(shiftDate, (a.at ? new Date(`2026-12-29T${a.at}:00+01:00`) : NOW).getTime()); // --at 08:10 for another time of day
+  // Like the installed app: storage is safe, so no banner asks for a backup.
+  await ctx.addInitScript(() => { StorageManager.prototype.persisted = StorageManager.prototype.persist = async () => true; });
   await ctx.addInitScript(css => {
     const add = () => { const s = document.createElement('style'); s.textContent = css; document.documentElement.append(s); };
     if (document.documentElement) add(); else document.addEventListener('readystatechange', add, { once: true });

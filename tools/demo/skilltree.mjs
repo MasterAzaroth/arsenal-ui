@@ -88,13 +88,13 @@ export async function seedSkilltree(page, base, variant) {
     const put = (n, fields) => tx.objectStore('nodes').put({ ...n, ...fields });
     const first = new Set(phases.filter(p => p.order === Math.min(...phases.filter(q => q.skillId === p.skillId).map(q => q.order))).map(p => p.id));
     const ranks = ['B', 'A', 'S', 'C'];
-    if (variant === 'full') nodes.filter(n => first.has(n.phaseId)).forEach((n, i) => {
+    if (variant !== 'edge') nodes.filter(n => first.has(n.phaseId)).forEach((n, i) => {
       if (n.title === 'Kana handwriting sheets') return;
       const rank = n.kind === 'boss' ? 'A' : ranks[i % 4];
       put(n, { status: 'done', rank, highestRank: rank, counterCurrent: n.counterTarget ?? 0 });
     });
     const set = (title, fields) => { const n = nodes.find(x => x.title === title); if (n) put(n, fields); };
-    if (variant === 'full') {
+    if (variant !== 'edge') {
       set('Set up a flashcard deck', { status: 'done', rank: 'A', highestRank: 'A' });
       set('Learn 500 core words', { status: 'inProgress', counterCurrent: 212 });
       set('Genki chapters 1 to 4', { status: 'done', rank: 'B', highestRank: 'B' });
@@ -103,6 +103,8 @@ export async function seedSkilltree(page, base, variant) {
       set('Draw 30 hands from reference', { status: 'inProgress', counterCurrent: 11 });
       set('Measure proportions with a pencil', { status: 'done', rank: 'B', highestRank: 'B' });
     }
+    // One tap before a cleared phase.
+    if (variant === 'boss') { const boss = nodes.find(n => n.title === 'Hold a 2-minute chat about my day'); nodes.filter(n => n.phaseId === boss.phaseId && n.kind === 'step').forEach((n, i) => put(n, { status: 'done', rank: ranks[i % 4], highestRank: ranks[i % 4], counterCurrent: n.counterTarget ?? 0 })); }
     if (variant === 'edge') set('Read the complete introduction to modernism and take notes on every chapter', { status: 'done', rank: 'S', highestRank: 'S' });
     if (variant === 'edge') set('Learn 1200 names', { status: 'inProgress', counterCurrent: 11999 });
     const creative = areas.find(a => a.name === 'Creative'), mind = areas.find(a => a.name === 'Mind');
@@ -113,13 +115,23 @@ export async function seedSkilltree(page, base, variant) {
   }, variant);
   await page.waitForTimeout(300);
 }
-const openSkill = async (page, view) => {
+export const openSkill = async (page, view) => {
   await page.locator('a[href^="/skills/"]').first().click();
   await page.waitForURL(/\/tree$/);
   if (view !== 'tree') await page.getByRole('radio', { name: view }).click();
 };
+/** Passes the boss that is ready, up to the full-screen moment. */
+export async function passBoss(page) {
+  await page.getByRole('button', { name: /^Boss ready/ }).click();
+  await page.getByRole('button', { name: 'Record an attempt' }).click();
+  await page.getByRole('radio', { name: 'Passed' }).click();
+  await page.getByRole('button', { name: /^Rank A/ }).click();
+  await page.getByRole('button', { name: 'Save attempt' }).click();
+}
+
 export const skilltreeScreens = [
   ['next-up', '/'], ['skills', '/skills'], ['tree', '/skills', p => openSkill(p, 'tree')], ['list', '/skills', p => openSkill(p, 'List')], ['info', '/skills', p => openSkill(p, 'Info')],
   ['goals', '/goals'], ['status', '/status'], ['settings', '/settings'], ['import', '/import'],
+  ['boss-ready', '/', undefined, 'boss'], ['tree-boss', '/skills', p => openSkill(p, 'tree'), 'boss'], ['cleared', '/', passBoss, 'boss'],
   ['node-sheet', '/', async page => { await page.getByRole('button', { name: /^Open / }).first().click(); }],
 ];

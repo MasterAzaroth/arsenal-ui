@@ -55,7 +55,7 @@ Lilac is only for the set itself: focus rings, the dot in the icons, the wordmar
 | orchid hue 330 | 340 | Next to lilac the two read almost the same (ΔE 10, and 4 to 6 for colour-blind eyes). At 340 it is 13, and 7 to 10. Further would run into the pink area colour. |
 | accent ink L 0.50 | 0.49 | Mint missed AA on tinted backgrounds (4.4). |
 | new role `mark` | | On white, a pastel ring has a contrast below 2 and disappears; the ink is so dark that it stops looking like the accent. The mark sits between, above 3. |
-| area colours, all L 0.78, C 0.09 | lightness varies from 0.70 to 0.88, C 0.10 | Eight equally light hues collapse for red-green colour blindness: orange and yellow differ by ΔE 0.2. Varying the lightness brings the closest pair to 10. Light has its own set (closest pair 12.8). |
+| area colours, all L 0.78, C 0.09 | lightness varies from 0.70 to 0.88, C 0.10 | Eight equally light hues collapse for red-green colour blindness: orange and yellow differ by ΔE 0.2. Varying the lightness brings the closest pair to 6. Light has its own set, each with its own strength: the closest of all 28 pairs is 6.4 for red-green colour blindness and 15 for everyone else, and orange reads as orange instead of brown. An area is never shown by colour alone, its name is always there. |
 
 Weekly periwinkle and lilac stay close for colour-blind eyes (ΔE 2). That is fine, because lilac never carries meaning: it marks the focus ring and the icon's dot.
 
@@ -125,14 +125,14 @@ Checked by `npm run contrast` for every pair that can meet, against the worst su
 | light | ledger ink on its tint | 4.5 | 4.5 on bg | pass |
 | light | text on ledger fill | 4.5 | 10.0 on fill | pass |
 | light | ledger mark | 3 | 3.1 on surface-3 | pass |
-| light | area red (dots, rings) | 3 | 3.8 on bg | pass |
-| light | area orange (dots, rings) | 3 | 6.8 on bg | pass |
-| light | area yellow (dots, rings) | 3 | 3.6 on bg | pass |
-| light | area green (dots, rings) | 3 | 5.2 on bg | pass |
-| light | area teal (dots, rings) | 3 | 3.2 on bg | pass |
-| light | area blue (dots, rings) | 3 | 5.2 on bg | pass |
-| light | area violet (dots, rings) | 3 | 3.1 on bg | pass |
-| light | area pink (dots, rings) | 3 | 7.0 on bg | pass |
+| light | area red (dots, rings) | 3 | 3.7 on bg | pass |
+| light | area orange (dots, rings) | 3 | 5.1 on bg | pass |
+| light | area yellow (dots, rings) | 3 | 3.1 on bg | pass |
+| light | area green (dots, rings) | 3 | 5.1 on bg | pass |
+| light | area teal (dots, rings) | 3 | 3.1 on bg | pass |
+| light | area blue (dots, rings) | 3 | 6.3 on bg | pass |
+| light | area violet (dots, rings) | 3 | 3.2 on bg | pass |
+| light | area pink (dots, rings) | 3 | 7.5 on bg | pass |
 
 <!-- contrast:end -->
 
@@ -202,6 +202,25 @@ Every state is on the specimen page (`npm run dev`).
 | Brand | `Wordmark` | |
 
 **The + floats, and only on Today.** It is 56 px, in the accent, 16 px from the right edge and above the tab bar. A 4 px ring in the page colour cuts it out of the rows behind it, so it needs no shadow in the dark. Lists end far enough down that the last row can always be scrolled clear of it. `TabBar` can also dock an action at its right end. That is the better place once every tab has a +, because today the tabs would jump sideways when Today opens.
+
+## Numbers in text
+
+`Amount` takes a sentence like "1 h 30" or "80 kg × 6" and shows the digits in full and everything between them smaller and quieter. Big numbers use `BigNumber`. The line under a size L number keeps 4 px of air, or the comma of 1,168 touches it.
+
+## The game layer (skilltree only)
+
+True black, and light that comes from the steps themselves. It appears in four places and nowhere else: on the tree, when something unlocks, when a boss is cleared, and at a new level.
+
+- **States by light.** Locked: grey, dotted line. Open: a dark well with a lit rim. Done: a lit orb with a glow that grows with its rank. A walked path is a trail of light.
+- **Two colours.** The area's colour is the light of the tree. Orchid is the event: the travelling light, the ring, the sparks, the frame of a boss that is ready, the dots around rank S.
+- **It ends.** Every effect runs once or a few times and stops, so the phone can rest. One moment: sparks (0.7 s), light along the path (0.9 s), then the next step lights up.
+- **It explains.** Light travels from the finished step to the ones it opened. Nothing moves without a reason.
+- **Reduced motion** removes trails, rings and sparks. States and results stay.
+- **Light theme.** The same shapes with a soft tint instead of a glow, and no stars.
+
+## Checks
+
+`npm run contrast` tests every colour pair. `tools/audit.mjs` measures the real apps: text sizes, contrast, touch areas, left edges, where the accent is used. `tools/shoot.mjs` and `tools/moments.mjs` take the pictures, in Safari's engine and with made-up data. `review/REVIEW.md` has the scores.
 
 ## Never
 

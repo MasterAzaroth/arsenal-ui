@@ -16,14 +16,14 @@ export type AreaColour = (typeof AREA_COLOURS)[number];
 
 const ok = (l: number, c: number, h: number, alpha?: number): string => `oklch(${l} ${c} ${h}${alpha === undefined ? '' : ` / ${alpha}`})`;
 
-type AreaSteps = Record<AreaColour, readonly [lightness: number, hue: number]>;
+type AreaSteps = Record<AreaColour, readonly [lightness: number, hue: number, chroma?: number]>;
 const AREA_STEPS: Record<ThemeName, { chroma: number; steps: AreaSteps }> = {
   dark: { chroma: 0.1, steps: { red: [0.7, 26], orange: [0.75, 67], yellow: [0.875, 100], green: [0.88, 159], teal: [0.7, 186], blue: [0.88, 236], violet: [0.7, 288], pink: [0.81, 344] } },
-  light: { chroma: 0.125, steps: { red: [0.605, 17], orange: [0.46, 56], yellow: [0.6, 101], green: [0.5, 153], teal: [0.614, 189], blue: [0.51, 241], violet: [0.65, 284], pink: [0.46, 344] } },
+  light: { chroma: 0.13, steps: { red: [0.62, 12, 0.18], orange: [0.53, 55, 0.135], yellow: [0.637, 105], green: [0.494, 158, 0.14], teal: [0.618, 200], blue: [0.468, 251, 0.12], violet: [0.643, 281, 0.147], pink: [0.449, 339, 0.149] } },
 };
 const areas = (theme: ThemeName): Record<`area-${AreaColour}`, string> => {
   const { chroma, steps } = AREA_STEPS[theme];
-  return Object.fromEntries(AREA_COLOURS.map(name => [`area-${name}`, ok(steps[name][0], chroma, steps[name][1])])) as Record<`area-${AreaColour}`, string>;
+  return Object.fromEntries(AREA_COLOURS.map(name => [`area-${name}`, ok(steps[name][0], steps[name][2] ?? chroma, steps[name][1])])) as Record<`area-${AreaColour}`, string>;
 };
 
 /** Lightness and strength for colours a user picked, so they sit among the area colours. */

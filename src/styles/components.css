@@ -17,7 +17,7 @@
   .ui-number-l { font-size: 4rem; line-height: 4.25rem; font-weight: 600; letter-spacing: -0.02em; }
   .ui-number-m { font-size: 3rem; line-height: 3.25rem; font-weight: 600; letter-spacing: -0.02em; }
   .ui-number-s { font-size: 1.375rem; line-height: 1.75rem; font-weight: 600; letter-spacing: -0.01em; }
-  .ui-unit { line-height: 1; color: var(--text-secondary); font-weight: 400; letter-spacing: 0; font-size: 0.8em; }
+  .ui-unit { line-height: 1; color: var(--text-secondary); font-weight: 400; letter-spacing: 0; font-size: 0.765em; }
   .ui-number-l .ui-unit { font-size: 1.375rem; }
   .ui-number-m .ui-unit { font-size: 1.0625rem; }
   .ui-number-s .ui-unit { font-size: 0.8125rem; }
@@ -75,14 +75,16 @@
 
   .ui-section { margin: 0 16px; }
   .ui-section + .ui-section { margin-top: 32px; }
-  .ui-section-head { display: flex; align-items: center; gap: 8px; min-height: 20px; margin-bottom: 8px; font-size: 0.8125rem; line-height: 1.125rem; font-weight: 600; color: var(--text-secondary); }
+  .ui-section-head { position: relative; z-index: 1; display: flex; align-items: center; gap: 8px; min-height: 20px; margin-bottom: 8px; font-size: 0.8125rem; line-height: 1.125rem; font-weight: 600; color: var(--text-secondary); }
   .ui-section-head > :first-child { flex: 1; min-width: 0; }
   /* Text buttons end at the group's edge; their padding hangs over. */
   .ui-section-head .ui-button[data-variant="plain"] { margin: -8px -12px -8px 0; }
-  .ui-section-head .ui-icon-button { margin: -12px -12px -12px 0; }
+  .ui-section-head .ui-icon-button { margin: -12px 0; }
+  /* Only the last one reaches into the margin, so neighbours never overlap. */
+  .ui-section-head .ui-icon-button:last-child { margin-right: -12px; }
   .ui-section-foot { margin-top: 8px; font-size: 0.8125rem; line-height: 1.125rem; color: var(--text-secondary); text-wrap: pretty; }
 
-  .ui-group { position: relative; border-radius: var(--r-group); background: var(--surface-1); overflow: clip; }
+  .ui-group { position: relative; isolation: isolate; border-radius: var(--r-group); background: var(--surface-1); overflow: clip; }
   .ui-group::after { content: ""; position: absolute; inset: 0; z-index: 3; border: var(--hairline-width) solid var(--hairline); border-radius: inherit; pointer-events: none; }
 
   .ui-row {
@@ -156,7 +158,7 @@
   .ui-chips::-webkit-scrollbar { display: none; }
   /* 1px, not a hairline: chip widths are never whole pixels, and a one-pixel line between two pixels fades away. */
   .ui-chip { position: relative; flex: none; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: var(--r-chip); border: 1px solid var(--hairline-strong); font-size: 0.8125rem; line-height: 1.125rem; color: var(--text-secondary); white-space: nowrap; transition: background var(--fast) var(--enter), color var(--fast) var(--enter), transform var(--fast) var(--enter); }
-  .ui-chip::after { content: ""; position: absolute; inset: -6px 0; }
+  .ui-chip::after { content: ""; position: absolute; inset: -7px 0; }
   .ui-chip:active { transform: scale(0.98); opacity: 0.7; }
   .ui-chip:disabled { opacity: 0.4; }
   .ui-chip:is([aria-pressed="true"], [aria-checked="true"], [data-selected="true"]) { background: var(--surface-3); border-color: var(--text-tertiary); color: var(--text-primary); font-weight: 600; }
