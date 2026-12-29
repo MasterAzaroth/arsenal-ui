@@ -1,113 +1,148 @@
-# Concepts
+# Concepts: what to choose
 
-Status: **written before building** (phase 2). The pictures, the picks and the build plan follow after the review.
+Run 1 gave the three apps a look. This run rethinks how the screens are built: three different compositions for each main screen, four full-screen modes, one interaction language. Everything can be tapped on the phone. The real screens, your data and `main` are unchanged.
 
-## The idea
+![Weekly, skilltree and Ledger, concept 1](review/run2/set-concept-1-dark.png)
 
-The audit's finding: screens are sorted by kind of data, everything weighs the same, and doing has no place of its own. So two changes.
+[The same in light](review/run2/set-concept-1-light.png)
 
-- **Main screens answer one question each**, and there are three ways to ask it. All three apps get the same three ways, so one can be chosen for the whole set, or a different one for each app.
-- **Doing happens in a mode**: a full screen that grows out of the thing I tapped, holds only what I need, and shrinks back to where it came from.
+**The idea.** The audit found that screens are sorted by kind of data, that everything weighs the same, and that doing something has no place of its own. So:
 
-| Way | Question | Movement | Leaves out |
-|---|---|---|---|
-| **1 Flow** | What now, and then? | I scroll down through time | headings and boxes per group |
-| **2 Overview** | What does the whole thing look like? | Nothing scrolls. I point at a part and it opens in place | the list |
-| **3 One at a time** | What about just this? | I swipe sideways, one full page each | everything but one thing |
+- **A main screen answers one question.** *Flow*: what now, and then? *Overview*: what does the whole look like? *One at a time*: what about just this?
+- **Doing happens in a mode.** It grows out of the thing you tapped, shows only what this moment needs, and shrinks back to where it came from.
 
-They differ in the movement (vertical, none, horizontal), in how much is visible (a part, everything, one) and in what fills the largest area (one task, a picture, one page). None is another one with different styling.
+## Try it on your iPhone
 
-## Weekly: Today
+1. Open [vercel.com](https://vercel.com) in Safari, pick the project, then **Deployments**, and the newest one for the branch **`design/arsenal-2`** → **Visit**.
+2. In the app: **Settings → Design concepts**. (Weekly shows its welcome first, because the preview is empty.)
+3. The list has the three compositions and the modes. The small **Concepts** button in every screen leads back.
 
-**1 Flow.** On top the *now* hero: the next task in large type, how long it takes, what comes after, Start and Done. Under it the day runs down one line: times on the left, no boxes, no group headings. Free time is a gap with its length written in it ("1 h 10 free"), work is a quiet block, what's done sits folded above. Tasks without a time stand at the end of their part of the day on the same line. The number "5 h free" moves to a line under the title.
-*Where things go:* notices (earlier weeks, check-in, backup) one line above the hero · goals at the end of the line · area filter in ⋯ · list/timeline switch not needed any more · other days: swipe sideways or tap the week strip.
+The preview has its own address, so it starts empty and can't see your real data. The concepts don't use a database at all: they run on made-up data in memory, and "Start the demo again" resets them. For the real feel, full screen, add the preview to the home screen. You can delete that icon again; your real apps have their own.
 
-**2 Overview: the day as a dial.** The waking day is a ring from 6 to 24. Each task is an arc in its area's colour, as long as it takes; work is grey; a hand marks now. The middle says what's selected and how long there is. Tap an arc, or drag along the ring, and the card under it changes. Tasks without a time wait as dots below; tapping one shows where it would fit. No scrolling at all.
-*Where things go:* everything about a task in the card at the bottom, in thumb reach · notices as a badge that opens a sheet · goals as a small row under the dial.
+**Worth trying with your thumb**
+- Start something, then pull the mode down slowly, halfway, and let go. Then all the way. Then open it again.
+- Ledger: start a workout, log a set, swipe to the next exercise, leave. Then look at all three Today screens: it's on top.
+- skilltree: finish "Particles wa, ga, wo, ni" and watch what opens. Try the boss with both answers.
+- Weekly: move a finger around the dial. Plan the week in the quick version.
+- Hold the **+**, and hold a row.
 
-**3 One at a time.** The day is a row of pages, one task each. The page is nearly empty: area, title, steps, notes, one big Done. Neighbours peek in from the sides. A thin line at the top has one piece per task and fills up. After Done the next one slides in. Pull up the handle for the whole day as a list.
-*Where things go:* notices are pages too, before the first task · "This week, any day" are the last pages · goals on the closing page, with Close the day.
+## The main screens
 
-**For reference: today's screen** (run 1, direction B) is in the gallery too, marked as the current one.
+### Weekly: Today
 
-## skilltree: Next up
+![Flow, dial, one at a time, and run 1 to compare](review/run2/weekly-today-dark.png)
 
-There is no clock here, so "time" is the path: this step, then what it opens.
+[Light](review/run2/weekly-today-light.png) · Films: [Done brings the next task](review/run2/films/weekly-flow-done.png), [pointing at the dial](review/run2/films/weekly-dial-point.png), [cards](review/run2/films/weekly-cards-done.png)
 
-**1 Flow.** The *now* hero is the step I was last at (pinned, then in progress, then the first open one), with its counter and Practise. Under it the path runs on along a tree line: what this step opens, what comes after, the boss at the end of the phase. Further down the other skills, each as one line with its next step; tapping one makes it the hero. Level and XP become one line at the top.
-*Where things go:* boss ready becomes the hero · maintenance is a folded line at the end · park and pin in the long-press menu and ⋯.
+| | Good at | Weak at |
+|---|---|---|
+| **1 Flow** | The next task leads, the day follows on one line with the free time in it. Swipe to other days | Scrolls (1.7 screens) |
+| **2 The day as a dial** | The whole day at a glance, no scrolling. Shows how full it is like nothing else | More than about ten tasks get tight. Tasks without a time stand outside the picture |
+| **3 One at a time** | Calm. One task, its steps, one button | Hides the day. The third task is two swipes away |
 
-**2 Overview: my tree.** One tree for everything: the trunk is my level, each branch a skill in its area's colour, each bud an open step, the crown at the tip the next boss. Open buds glow. Tap one and its card rises with Practise and count. The whole of what I'm learning in one picture, no scrolling.
-*Where things go:* XP and level in the root · parked and maintenance as dim buds · tapping a branch's name opens the skill.
+**My pick: 1 Flow.** It answers "what now?" in the first second and still shows the day. It also works for a day with two tasks and for one with fifteen. The dial is the most special of the three, but it needs a well-behaved day.
 
-**3 One at a time: a page per skill.** I swipe between skills. Each page belongs to one skill: its phase as a light path from done to boss fills the upper half, its next step stands large at the bottom with Practise. The area's colour is the only colour on the page.
-*Where things go:* a first page "All" isn't needed, the dots show how many skills there are · level in the header · maintenance is the last page.
+### skilltree: Next up
 
-## Ledger: Today
+![Flow, my tree, one skill at a time, and Flow after a step is done](review/run2/skilltree-next-up-dark.png)
 
-**Rule for all three:** food comes before the workout. A running workout or timer goes to the very top. Ledger doesn't plan, so nothing here is a to-do.
+[Light](review/run2/skilltree-next-up-light.png)
 
-**1 Flow.** The *now* hero is the next meal: "Dinner", what's left (1,232 kcal), what usually goes in as one-tap repeats. Then one line with Start Push day and one with Practise. Below them the day runs *backwards* down a line, like an account book: Leg day 11:00, lunch, guitar 9:00, porridge, weight 72.6. Each entry can be tapped and changed. When a workout runs, it is the hero and food moves down.
+| | Good at | Weak at |
+|---|---|---|
+| **1 Flow** | Clear and simple. Shows what a step opens, down to the boss | Closest to a list again |
+| **2 My tree** | Everything you're learning in one picture. Glowing buds can be done now, the card below has the step. No scrolling | Needs a layout that works for 1 to 10 skills. Buds get close on a small phone |
+| **3 One skill at a time** | The phase as a path of light, every step readable | You have to swipe to compare skills |
 
-**2 Overview: the panel.** One screen, no scrolling, four fields of different size: food takes the top half with its ring and macros; workout, practice and body share the lower half. A field shows one number and does one thing when tapped: start, play, weigh in. Hold it for the rest. When something runs, its field moves to the top and grows.
+**My pick: 2 My tree.** The app is about a tree, and this is the first screen that shows it as yours, across all skills. If the layout doesn't hold up with many skills, 3 is the fallback: it has the same card, and its path is easy to draw for any number of steps.
 
-**3 One at a time: a page per area.** Food, Workout, Practice, Body as pages to swipe through. The strip on top is both the tabs and the summary: 1,168 kcal · Leg day · 35 min · 72.6 kg. Each page has the whole screen for its own way of logging: food its meals, workout the next routine with last time's numbers, practice big play buttons, body the scale. When something runs, its page comes first and opens by itself.
+### Ledger: Today
 
-## Check: three different structures?
+![Flow, panel, one area at a time](review/run2/ledger-today-dark.png)
 
-| | Flow | Overview | One at a time |
-|---|---|---|---|
-| Weekly | list along a time line | dial, selection opens below | cards, one task |
-| skilltree | list along a path | drawing of a tree, selection opens below | pages, one skill |
-| Ledger | hero and a journal running backwards | four fields | pages, one area |
+**With a workout or a timer running**, it's always on top:
 
-One idea was replaced while checking: skilltree's third way was first "one card per open step". That was the flow's hero without the rest, so it became a page per skill with the phase as a picture. A dial for Ledger was dropped too: Ledger knows no lengths in advance, so the ring would have been decoration.
+![The same with something running](review/run2/ledger-today-running.png)
+
+[Light](review/run2/ledger-today-light.png) · [All four pages of 3](review/run2/ledger-pages.png) · Film: [the running workout takes the top](review/run2/films/ledger-panel-grows.png)
+
+| | Good at | Weak at |
+|---|---|---|
+| **1 Flow** | The next meal leads with four one-tap repeats. The day runs backwards below, like an account book | Weighing in is below the fold |
+| **2 Panel** | Everything you log, on one screen. Tap does it, hold or ⋯ shows more. What runs moves up and grows | The day's entries are one tap away |
+| **3 One area at a time** | Each area gets a whole screen for its way of logging | Feels like four small apps |
+
+**My pick: 2 Panel.** Ledger is opened for ten seconds, many times a day. Here nothing scrolls, everything has a fixed place, and the thumb learns it.
+
+### All the same, or each its own?
+
+My picks give each app its own shape: a line for the day, a tree for learning, a panel for logging. They stay one family through the same card, buttons, tab bar, modes and gestures. **If you'd rather have them built alike, choose 1 everywhere.** It costs nothing in the modes and is the safest to build.
 
 ## The four modes
 
 ### Practice session (skilltree)
-Opens from a Next up item or a tree node; the card grows. *On the screen:* skill and phase (quiet), the title, the notes, the links, and in the lower half the count with − and + as wide as the thumb needs, then Done. *Not on the screen:* size, rank, pin, park, journal, time. **There is no timer.** A boss shows its test as the title and "I tried it", then Passed or Not yet, a rank, a note.
-*The end:* the step's light goes on, runs along the line to what it opens, XP counts up. Then "This is open now" with the new steps, and Back.
-*Leaving:* swipe down or the button. The count stays, the hero on Next up says "Continue".
 
-### Workout mode (Ledger)
-One exercise per page. *Upper half:* name, last time, the sets as a row of marks. *Lower half:* weight and reps in big digits with steppers, then one button as wide as the screen: Log set 3. After logging, the rest time takes the whole width over the button and drains; −15, +15 and Skip are in it. Sideways to the next exercise. "2 of 4" opens the overview as a sheet: all exercises, all sets, jump, add, swap, notes, finish. Finishing asks about unticked sets only when there are any. The screen stays on.
-*Controls at once:* under 15 instead of 63.
+![A step, a counter, done, and a boss](review/run2/mode-practice.png)
+
+Films: [the card grows](review/run2/films/skilltree-practice-open.png) · [the reward](review/run2/films/skilltree-reward.png) · [a boss is passed](review/run2/films/skilltree-boss.png)
+
+The step's own light waits in the middle. When you're done it lights up, runs along the lines to what it opens, and the XP count up. The new steps are listed right there. A boss asks one question per screen. **There is no clock.** Size, rank, pin and journal are behind ⋯.
+
+### Workout (Ledger)
+
+![A set, rest, the whole workout, finishing, the summary](review/run2/mode-workout.png)
+
+Films: [it grows out of the row](review/run2/films/ledger-workout-open.png) · [a set is logged](review/run2/films/ledger-log-set.png)
+
+Reading is above, tapping is below. One exercise per page, swipe for the next. The rest time is as wide as the screen and drains. The list button at the bottom left opens the whole workout. The screen stays on (iOS 18.4 and later). 20 controls instead of 63.
 
 ### Plan my week (Weekly)
-Eight screens become **four, or two in the quick version**.
 
-| | Screen | Takes in | Replaces |
-|---|---|---|---|
-| 1 | Last week | result in one line, leftovers with Bring along or Let go, one sentence to remember (the other two questions fold out) | Look back, Reflect |
-| 2 | Goals | the only place for goals, last week's result next to each | Goals, and the goals part of Look back |
-| 3 | The week | seven days as columns, filled as they are; fixed times and repeating tasks are already in. A tray holds what still needs a day: leftovers, goal sessions, backlog. Tap one, tap a day | Fixed time, Recurring, Reach your goals, Fill your days |
-| 4 | Ready | how full each day is, what each goal gets, anything too much. Start the week | Balance |
+![Last week, goals, the week, ready](review/run2/mode-plan.png)
 
-**Quick:** 1 what's left over ("Bring all" in one tap), then 3 the week with goals taken from last week. Both versions start on the same first screen and can be switched at any point. The step line at the top can be tapped, forward too. Everything is optional, so every step can be left empty.
+Film: [from step to step](review/run2/films/weekly-plan-next.png)
 
-### Timer (Weekly focus and Ledger practice)
-One shared screen in `arsenal-ui`. The time in the largest digits, what it's for above, Pause in the thumb's reach, Stop next to it. The background fills slowly from the bottom while time passes: a calm sign that can be read from the other end of the room. After a few seconds the controls fade back; any touch brings them back. Weekly counts down or up, Ledger counts up. One honest line: "No sound while the phone is locked. The time keeps counting." Time comes from timestamps, so leaving, locking and reloading lose nothing.
+Four steps instead of eight, with goals asked once. The third step is the week itself: tap what needs a day, tap the day, or let it suggest days. The **quick version** has two steps: what's left over, then the week. You can switch at any time, and tap any step in the line at the top.
 
-## Interaction language
+### Timer (Weekly and Ledger)
 
-Details go to `INTERACTION.md` with the primitives.
+![Counting down, counting up, finishing](review/run2/mode-timer.png)
 
-| Movement | Always means | Visible alternative |
+Films: [it opens](review/run2/films/weekly-focus-open.png) · [pulled down, back into the card](review/run2/films/weekly-focus-back.png)
+
+One shared screen. The background rises with the time, so it can be read from across the room. After six seconds the buttons fade, any touch brings them back. It says plainly that there's no sound while the phone is locked.
+
+## One interaction language
+
+| Movement | Always means | Visible twin |
 |---|---|---|
-| Card grows to the full screen | I start doing this | the button that opened it |
-| Swipe down | back to where I was, nothing lost | ⌄ top left |
-| Swipe sideways on a page | the neighbour: next day, exercise, skill, area | dots or strip you can tap |
-| Swipe sideways on a row | what can be done with this row | hold, or ⋯ |
+| A card grows to the full screen | I start doing this | the button that opened it |
+| Pull down | back to where I was, nothing lost | ⌄ top left |
+| Swipe a page sideways | the neighbour: day, exercise, skill, area | dots or a strip |
+| Swipe a row sideways | what can be done with it. Never on a page that turns | hold, or ⋯ |
 | Hold | everything that can be done with it | ⋯ |
-| Sheet from below | a short question or a choice | – |
+| A sheet from below | a short question or choice | – |
 
-**Motion or View Transitions?** Motion. View Transitions (Safari 18 and later) photograph the page and play a film between two pictures: the page is frozen meanwhile, a finger can't steer it, and turning around halfway isn't possible. Swiping a mode down has to follow the finger and return to its card when let go. Motion is already in all three apps. For the growing card I don't use `layoutId`, though: it scales the card, so text and corners are stretched on the way, and it needs both ends in one tree, but modes live in a layer above the page. Instead the mode measures its source and opens a window (`clip-path`) from there. `layoutId` stays right for small things that move within one screen.
+The details, times and reasons are in [INTERACTION.md](INTERACTION.md).
 
 ## Structure
 
+The tab bar in the concepts works and shows an outline of each new tab.
+
+![Plan, Me, Train, and the list of concepts](review/run2/structure.png)
+
 ### Weekly
-Today: Today, Plan, Library, Stats, with four icons in the header.
+
+Now:
+```mermaid
+flowchart LR
+  T[Today] --> F([Focus timer]) & D([Close the day]) & S1[[Task sheet]]
+  P[Plan] --> R([Weekly ritual, 8 screens]) & G[Goals] & B[Busy times] & TP[[Templates]] & DV[One day]
+  L[Library] --> LB[Backlog] & LT[Tasks] & LR[Routines] & LC[Recurring]
+  ST[Stats]
+  H{{Header icons on every tab}} --> SE[Search] & SG[Settings]
+```
+Proposed:
 ```mermaid
 flowchart LR
   T[Today] ---|swipe| D[Other days]
@@ -119,10 +154,22 @@ flowchart LR
   S[Stats] --> LW[Weeks and reflections]
   T -.-> SG[Settings]
 ```
-Search moves into the Library, where things are looked for. Settings stays on Today only. The switch between list and timeline goes. Goals become a visible part of Plan instead of an entry in ⋯.
+Search moves into the Library, where things are looked for. Settings stays on Today only. Goals become a visible part of Plan instead of an entry in ⋯. The switch between list and timeline goes, because the Flow is both.
 
 ### skilltree
-Today: Next up, Skills, Goals, Status, and a gear on each.
+
+Now:
+```mermaid
+flowchart LR
+  N[Next up] --> NS[[Step sheet: Progress, Edit]]
+  S[Skills] --> SK[One skill: Tree, List, Info] --> NS
+  S --> I[Import]
+  G[Goals]
+  ST[Status: level, achievements, chronicle]
+  NS --> BA[[Boss attempt]]
+  H{{Gear on every tab}} --> SG[Settings]
+```
+Proposed:
 ```mermaid
 flowchart LR
   N[Next up] --> P([Practice]) --> U[What just opened]
@@ -130,10 +177,21 @@ flowchart LR
   S --> I[Import]
   Y[Me] --> G[Goals] & A[Level, achievements, chronicle] & SG[Settings]
 ```
-Goals and Status are both "how far am I?", and both are visited rarely: they become one tab, **Me**. **No centre +**: adding a skill is rare, and the main action, practising, always belongs to a step.
+Goals and Status both answer "how far am I?" and are visited rarely, so they become one tab, **Me**. **No + in the middle:** adding a skill is rare, and practising always belongs to a step.
 
 ### Ledger
-Today: Today, Workouts, Practice, Food, More.
+
+Now:
+```mermaid
+flowchart LR
+  T[Today] --> LS[[Log sheet]] & W([Workout])
+  WO[Workouts: routines, history] --> W
+  WO --> EX[Exercises]
+  P[Practice] --> PS[[Practice sheet with clock]]
+  F[Food] --> FS[[Food sheet, barcode]]
+  M[More] --> BO[Body] & IN[Insights] & SG[Settings]
+```
+Proposed:
 ```mermaid
 flowchart LR
   T[Today] --> W([Workout mode]) & Q([Practice timer])
@@ -146,9 +204,13 @@ flowchart LR
   O[Progress] --> BO[Body and photos] & IN[Insights, records]
   T -.-> SG[Settings]
 ```
-Workouts and Practice become **Train**: both are sessions with a start, an end and a history. "More" goes: Body and Insights become **Progress**, because looking at progress is the reason to log at all.
+Workouts and Practice become **Train**: both are sessions with a start, an end and a history. "More" goes: Body and Insights become **Progress**.
+
+Nothing is removed. Every feature keeps a place.
 
 ## Status bar in light
+
+![Nothing done, run 1, now](review/run2/status-bar.png)
 
 **What's fixed.** The apps are installed with `black-translucent`. iOS reads that once, when the icon is added; a later change in the page reaches only new installs. With it the clock is always white, in light too. Removing the icon and adding it again also deletes the app's data on the phone.
 **What's new.** Since iOS 26.1, developers report that iOS puts its own dark veil over that strip and the page can't remove it. That isn't in Apple's documentation, and I couldn't check it on a phone.
@@ -162,3 +224,95 @@ Workouts and Practice become **Train**: both are sessions with a start, an end a
 **A, built on the concept branches.** It's CSS only and falls away by itself where there's no strip. B can follow later at any time, because A disappears on its own there too.
 
 Sources: [WebKit 260508](https://bugs.webkit.org/show_bug.cgi?id=260508), [WebKit 313800](https://bugs.webkit.org/show_bug.cgi?id=313800), [Apple: web app settings](https://developer.apple.com/library/archive/documentation/AppleApplications/Reference/SafariWebContent/ConfiguringWebApplications/ConfiguringWebApplications.html), developer reports [1](https://github.com/RaclosDev/ascension-tracker/pull/167) [2](https://github.com/petterfranzen/flight-tracker/pull/209), [caniuse: View Transitions](https://caniuse.com/view-transitions), [caniuse: Wake Lock](https://caniuse.com/wake-lock) (works in installed apps since iOS 18.4).
+
+## Decisions I need from you
+
+1. **Weekly's Today: 1, 2 or 3?** I recommend 1 Flow.
+2. **skilltree's Next up?** I recommend 2 My tree, with 3 as the fallback.
+3. **Ledger's Today?** I recommend 2 Panel.
+4. **Or 1 for all three?** Only if you want them built alike.
+5. **The new tabs?** I recommend all three changes. They can be built separately from the screens.
+6. **The + in the middle for Weekly and Ledger, none in skilltree?** I recommend it. Tap adds the usual, hold offers more.
+7. **Planning in four steps?** I recommend it. Two things are new: the quick version, and "Suggest days", which spreads what's open over the days with the most room.
+8. **Status bar in light: keep A?** Please look at it on your phone first. If iOS puts its own veil there, A still fits. B looks better but means adding each icon again.
+9. **Weekly's branch `fix/quick-add-and-bugs`** should go into `main` before Weekly is built, as in run 1. It touches the same files.
+
+## Build plan
+
+One run per app. Each run starts from `design/arsenal-2`, removes `src/concepts/` at the end, and finishes with all tests, new tests for the changed flows, and a preview to check. Rough sizes come from how long the first two runs took me.
+
+**Order: Ledger, skilltree, Weekly.** Ledger gains the most and its data is ready. Weekly is the largest and waits for its open branch.
+
+### Ledger · M, about 2 to 3 hours
+
+| | What | Uses |
+|---|---|---|
+| 1 | Workout mode, instead of `/workout` | `Mode`, `Pager`, `Stepper size="l"`, `useWakeLock` |
+| 2 | Practice timer mode, instead of the clock in the sheet | `TimerScreen` |
+| 3 | Today | `NowHero` or the panel |
+| 4 | Tabs: Train, Food, Progress, + in the middle | `TabBar centre` |
+| 5 | The other screens in the new look: food, foods and meals, scanner, workout detail, exercises, routine editor, body, photos, insights, records, settings, lock | – |
+
+**Risks**
+- *Data:* no migration needed. The running workout, its sets and the timers are already stored. The page I'm on follows from the first open set.
+- *More than weight and reps:* time, distance, per side, warm-up sets and rounds need their own layout in the workout mode. The concept only shows weight and reps.
+- *Live use:* a workout may be running while the update arrives. It has to open in the new mode. A test for that comes first.
+- *Two things got longer* and should be fixed in the build: finishing with open sets (4 taps instead of 2), and practice "as last time" (goes into each activity's menu).
+
+### skilltree · M, about 2 to 3 hours
+
+| | What | Uses |
+|---|---|---|
+| 1 | Practice mode with boss and reward | `Mode`, the light from `game.css` |
+| 2 | Next up. For the tree: a layout for 1 to 10 skills first, tried with made-up plans | – |
+| 3 | Tabs: Next up, Skills, Me | `TabBar` |
+| 4 | The other screens in the new look: step and phase sheets, list, info, import, goals, status, settings | – |
+
+**Risks**
+- *Data:* small addition. "Practised last", "just opened" and a boss note in progress aren't stored today. They fit into the settings row without a new table, but backups have to accept and carry them.
+- *The rewards today play in the tree.* They must not play twice when the practice mode already showed them.
+- *The tree layout* is the only real unknown of the three runs. If it takes more than an hour, I'd stop and show you 3 instead.
+
+### Weekly · L, about 3 to 5 hours
+
+| | What | Uses |
+|---|---|---|
+| 1 | `fix/quick-add-and-bugs` into `main`, then into the branch | – |
+| 2 | Today with week strip and day pages | `NowHero`, `Timeline`, `Pager` |
+| 3 | Focus timer mode, instead of `/focus` | `TimerScreen` |
+| 4 | Planning in four steps, and quick | `StepProgress`, `Pager` |
+| 5 | Tabs: Plan with goals, Library with search, + in the middle | `TabBar centre` |
+| 6 | The other screens in the new look: task sheet, quick add, week board, busy times, routines, closing the day, stats, areas, settings, lock, welcome | – |
+
+**Risks**
+- *Data:* the planning step is stored as two numbers that stand for today's eight screens. A plan left in the middle must land on the right one of four steps. That needs a small rule, tested, but no new table.
+- *Nothing may get lost in the shorter planning:* fixed times and repeating tasks move behind one button on the week screen.
+- *Dragging* between days and times stays in Plan. Today's pages turn sideways, so rows there lose their swipe and use hold and ⋯ instead. That changes a habit.
+- *Live use:* you plan on this every week. I'd ship it between two planning days.
+
+## What didn't reach a 2
+
+- **Resume in all four modes: 1.** Leaving and coming back works exactly. Closing the app forgets it, because the demo data lives in memory only.
+- **My tree: 1 for touch and edge cases.** Buds get close on a small phone, and the layout is drawn for three skills.
+- **Dial: 1 for edge cases.** Crowded days overlap.
+- **Cards: 1 for steps and gut feeling.** It hides the day.
+- **skilltree Flow: 1 for composition, reach and gut feeling.** Closest to a list, with its buttons high up.
+- **Ledger's pages: 1 for gut feeling.** Four small apps.
+
+All scores, the rounds and the counts are in [review/REVIEW-2.md](review/REVIEW-2.md). What pictures can't show: the feel under a finger, SF Pro, the real status bar, and whether the screen stays on.
+
+## Where everything goes
+
+Every feature of today's screens has a place in each concept. Rare ones are only planned here, not built, such as Weekly's area filter. The parts that aren't obvious:
+
+| | 1 Flow | 2 Overview | 3 One at a time |
+|---|---|---|---|
+| **Weekly** | Notices: one line above the hero. Goals: under the day. Area filter: ⋯. Other days: swipe or week strip | Notices: the inbox icon. No time: a row under the dial. Goals: at the bottom | Notices and "any day": pages. Whole day: pull up. Goals: last page |
+| **skilltree** | A ready boss becomes the hero. Keep it fresh: folded at the end. Park and pin: ⋯ or hold | Level: the root. Park and pin: ⋯. A skill: ⋯ on its step | Keep it fresh: the last page. Level: the top line |
+| **Ledger** | Other workouts: ⋯. Entries: tap to change. Afterwards: + → Practice | Everything else: hold or ⋯ on each field. Entries: the line at the bottom | Other workouts: above Start. Photo: on the weight page |
+
+## More to read
+
+- [UX-AUDIT.md](UX-AUDIT.md): the jobs, the counted steps, why the screens read as lists
+- [INTERACTION.md](INTERACTION.md): gestures, movement, coming back
+- [QUESTIONS.md](QUESTIONS.md): every choice I made without asking

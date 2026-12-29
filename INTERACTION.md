@@ -40,6 +40,10 @@ A mode never opens on a mode, a sheet never on a sheet.
 | Marks, bars, rings | fade or fill | 120 to 200 ms |
 | Timer background | rises with the time | constant |
 
+**Words never cross.** When one text replaces another, the old one leaves in 100 ms, then the new one comes (80 ms later, 200 ms long).
+
+**The page behind a growing mode stands still.** If starting something also changes that page, it changes once it's covered (500 ms), so the mode grows out of what was tapped.
+
 Nothing bounces. Only skilltree's reward may go further: light, a line that draws itself, numbers that count.
 
 **Reduce Motion:** modes and sheets cross-fade in 120 ms, pages jump, the timer background stands still between seconds, skilltree's light is simply on.

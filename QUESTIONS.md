@@ -17,3 +17,21 @@
 15. **Counters from 10,000 show as 11.9k inside a node.** Before, they showed "…".
 16. **One test was changed**, in skilltree: `light, dark and system theme` compared the old background colours and now expects the new ones.
 17. **Sheets open in 320 ms and close in 200, in all three apps.** Before, each app had its own spring, which took about half a second to settle. Dragging a sheet is unchanged.
+
+## Run 2
+
+18. **The same three ways for all three apps**: Flow, Overview, One at a time. That makes them easy to compare, and one can be chosen for the whole set. Run 1's direction B is in Weekly's list as "As it is now".
+19. **skilltree's third way is a page per skill.** First it was a card per step, but that was the Flow's hero without the rest.
+20. **A dial for Ledger was dropped.** Ledger doesn't know lengths in advance, so the ring would only be decoration.
+21. **Modes open with a moving window (`clip-path`)**, not with Motion's `layoutId` and not with View Transitions. The reasons are in `INTERACTION.md`.
+22. **The clock in the demo stands at Tuesday, 15:20.** Otherwise the screens would look different at night. Running timers tick for real.
+23. **"Suggest days" in the planning is new.** It spreads what's open over the days with the most room. It only suggests, and one tap takes it back.
+24. **No + in skilltree.** Adding a skill is rare, and practising always belongs to a step.
+25. **Status bar: option A is built.** It also shows on the real screens of the concept branches, as the brief allows. The other options are in `CONCEPTS.md`.
+26. **In Ledger only one practice timer runs at a time.** Starting a second one opens the first. A workout can run next to it and goes above it.
+27. **"Finished" counts as saved in the workout mode.** Closing the summary saves too, so nothing gets lost by swiping it away.
+28. **After a step is done, Next up shows what it opened**, before pinned steps. That's the path you're on.
+29. **In skilltree's tree the nearest bud gets the tap.** Buds stand closer than a fingertip on a small phone.
+30. **Weekly's Cards have Done as the main button, not Start.** Most tasks are ticked off without a timer.
+31. **The flaky test in skilltree:** it clicked Finish while a sheet was still closing and a delete still being saved. Under load the message could take longer than the test waits. Tests now run without animations, and this one waits for the delete. Before: 20 of 280 runs failed under heavy load. After: 0 of 280.
+32. **Each app has one test in `src/concepts/`.** It checks that the concepts import nothing from the app and don't touch a database or the network. It goes away with the folder.

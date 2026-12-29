@@ -3,13 +3,15 @@
 The design system shared by three personal apps: Weekly, skilltree and Ledger. Colours, type, spacing, icons and React components. It contains no app code and no data.
 
 - `DESIGN.md`: principles, values and why they are what they are
+- `INTERACTION.md`: gestures, movement, modes, leaving and coming back
+- `CONCEPTS.md`: the design concepts to choose from (run 2)
 - `npm run dev`: every token and component in every state, on http://localhost:5198 (`?theme=light`, `?app=ledger`)
 - `npm run check`: types, lint, tests and the contrast of every colour pair
 
 ## Use it
 
 ```sh
-npm i github:MasterAzaroth/arsenal-ui#v0.2.0
+npm i github:MasterAzaroth/arsenal-ui#v0.3.0
 ```
 
 ```css
