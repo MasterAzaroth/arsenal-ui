@@ -163,7 +163,7 @@ At most four of these per screen, plus one display number. The typical screen us
 - **Rows:** 52 with one line, 64 with two. Divider lines start at the text, not at the edge.
 - **Radii:** 8 chip, 12 button and input, 14 group, 22 sheet, round for small marks.
 - **Hairlines:** 0.5 px on sharp screens, 1 px elsewhere.
-- **Motion:** 120 ms for pressing and switching, 200 ms for changes, 320 ms for sheets. Quick start and soft end when something enters, the reverse when it leaves. Things that follow the finger settle with one spring that never overshoots. With "Reduce Motion" everything changes at once.
+- **Motion:** 120 ms for pressing and switching, 200 ms for changes, 320 ms for sheets. Quick start and soft end when something enters, the reverse when it leaves. Things that follow the finger settle with one spring that never overshoots. With "Reduce Motion" nothing moves; only short fades remain.
 - **Pressed:** buttons and chips dim to 70 % and shrink to 98 %. Rows only take the third surface: a full-width row that shrinks would tear the group apart.
 
 ## Icons
@@ -220,7 +220,7 @@ True black, and light that comes from the steps themselves. It appears in four p
 
 ## Checks
 
-`npm run contrast` tests every colour pair. `tools/audit.mjs` measures the real apps: text sizes, contrast, touch areas, left edges, where the accent is used. `tools/shoot.mjs` and `tools/moments.mjs` take the pictures, in Safari's engine and with made-up data. `review/REVIEW.md` has the scores.
+`npm run contrast` tests every colour pair. `tools/audit.mjs` measures the real apps: text sizes, contrast, touch areas, left edges, where the accent is used. `tools/motion.mjs` films a tick, a set and a sheet and measures how long they take. `tools/shoot.mjs` and `tools/moments.mjs` take the pictures, in Safari's engine and with made-up data. `review/REVIEW.md` has the scores.
 
 ## Never
 

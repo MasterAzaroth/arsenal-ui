@@ -13,6 +13,7 @@
 11. **Buttons inside cards became rows in Ledger.** "Start a workout", "Log practice" and "Weigh in" are now full-width rows with an icon. Same names, same actions, larger targets. The generic food emoji are gone; emoji a person chose stay.
 12. **"Finish" and "Skip" are quiet buttons.** The main action during a workout is ticking a set, so only the ticks are mint.
 13. **skilltree's level bar became the number and ring of the family.** Same values. "Next up" has no date above it, because the list isn't about a day.
-14. **The tree got more room.** Rows are 120 instead of 112 high, the edges have a margin, and lines end under a label instead of running through it. The view opens at the same place, moved by up to 64 px if that keeps the zoom buttons off the steps.
+14. **The tree got more room.** Rows are 120 instead of 112 high, the edges have a margin, and lines end under a label instead of running through it. The view opens at the same place, moved by up to 96 px if that keeps the zoom buttons off the steps.
 15. **Counters from 10,000 show as 11.9k inside a node.** Before, they showed "…".
 16. **One test was changed**, in skilltree: `light, dark and system theme` compared the old background colours and now expects the new ones.
+17. **Sheets open in 320 ms and close in 200, in all three apps.** Before, each app had its own spring, which took about half a second to settle. Dragging a sheet is unchanged.
