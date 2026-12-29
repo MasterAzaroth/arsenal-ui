@@ -65,6 +65,18 @@ describe('Mode', () => {
     act(() => forget('step:'));
     expect(screen.getByRole('button', { name: '11 of 30' })).toBeInTheDocument();
   });
+  it('grows back when it is called back while it is still closing', async () => {
+    render(<Practice />);
+    const open = screen.getByRole('button', { name: 'Practise' });
+    await userEvent.click(open);
+    const body = document.querySelector<HTMLElement>('.ui-mode-body')!;
+    await waitFor(() => expect(body.style.opacity).toBe('1'));
+    fireEvent.click(screen.getByRole('button', { name: 'Close, keep my place' }));
+    await waitFor(() => expect(Number(body.style.opacity)).toBeLessThan(1));
+    fireEvent.click(open);
+    await waitFor(() => expect(document.querySelector<HTMLElement>('.ui-mode-body')!.style.opacity).toBe('1'));
+    expect(screen.getByRole('dialog', { name: 'Practice' })).toBeVisible();
+  });
   it('closes with Escape and gives the focus back', async () => {
     render(<Practice />);
     const open = screen.getByRole('button', { name: 'Practise' });

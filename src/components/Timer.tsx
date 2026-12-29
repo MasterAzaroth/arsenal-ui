@@ -8,8 +8,9 @@ const CALM_AFTER = 6000;
  * A timer that fills the screen, for the inside of a `Mode`. The background rises slowly while time passes, so it can be read from across the room.
  * With `total` it counts down (and on into overtime), otherwise up; `usual` then says when the background is full.
  */
-export function TimerScreen({ title, context, clock, total, usual, onToggle, onDone, doneLabel, onAdd, onClose, trail, children }: {
-  title: string; context?: ReactNode; clock: Clock; total?: number; usual?: number; onToggle: () => void; onDone: () => void; doneLabel: string; onAdd?: () => void; onClose: () => void; trail?: ReactNode; children?: ReactNode;
+export function TimerScreen({ title, context, clock, total, usual, onToggle, onDone, doneLabel, onAdd, onClose, trail, line, note = 'No sound while the phone is locked. The time keeps counting.', children }: {
+  title: ReactNode; context?: ReactNode; clock: Clock; total?: number; usual?: number; onToggle: () => void; onDone: () => void; doneLabel: string; onAdd?: () => void; onClose: () => void; trail?: ReactNode;
+  /** Instead of “of 3:00” below the time, while it runs. */ line?: ReactNode; /** The small line below the buttons. */ note?: ReactNode; children?: ReactNode;
 }) {
   const running = clock.since !== null, now = useNow(running ? 250 : null);
   useWakeLock(running);
@@ -33,7 +34,7 @@ export function TimerScreen({ title, context, clock, total, usual, onToggle, onD
       <div className="ui-timer-middle">
         <h2 className="ui-timer-title">{title}</h2>
         <p role="timer" className="ui-timer-time" data-long={text.length > 5 || undefined} data-over={over || undefined}>{text}</p>
-        <p className="ui-timer-line">{!running ? 'Paused' : over ? `${clockText(total!)} are over` : total !== undefined ? `of ${clockText(total)}` : usual ? `Usually ${clockText(usual)}` : 'Counting up'}</p>
+        <p className="ui-timer-line">{!running ? 'Paused' : line !== undefined ? line : over ? `${clockText(total!)} are over` : total !== undefined ? `of ${clockText(total)}` : usual ? `Usually ${clockText(usual)}` : 'Counting up'}</p>
         {children}
       </div>
       <div className="ui-timer-controls">
@@ -42,7 +43,7 @@ export function TimerScreen({ title, context, clock, total, usual, onToggle, onD
           <IconButton className="ui-timer-main" variant="filled" icon={running ? 'pause' : 'play'} label={running ? 'Pause' : 'Resume'} onClick={onToggle} />
           <Button className="ui-timer-side" onClick={onDone}>{doneLabel}</Button>
         </div>
-        <p className="ui-timer-note">No sound while the phone is locked. The time keeps counting.</p>
+        {note && <p className="ui-timer-note">{note}</p>}
       </div>
     </div>
   );

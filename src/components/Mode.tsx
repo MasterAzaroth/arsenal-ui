@@ -28,6 +28,9 @@ function holeOf(el: HTMLElement | null): Hole {
   return { top: r.top, right: innerWidth - r.right, bottom: innerHeight - r.bottom, left: r.left, radius: Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 14, r.height / 2) };
 }
 
+const apart = (a: Hole, b: Hole) => Math.abs(a.top - b.top) + Math.abs(a.left - b.left) + Math.abs(a.bottom - b.bottom) + Math.abs(a.right - b.right);
+const towards = (a: Hole, b: Hole, by: number): Hole => ({ top: a.top + (b.top - a.top) * by, right: a.right + (b.right - a.right) * by, bottom: a.bottom + (b.bottom - a.bottom) * by, left: a.left + (b.left - a.left) * by, radius: b.radius });
+
 /**
  * A full screen for one activity. It grows out of the card that was tapped and shrinks back into it.
  * Pull it down or use the button to leave; what's inside keeps its place with `useResume`.
@@ -43,7 +46,7 @@ export function Mode({ open, onClose, source, label, colour, children }: {
 function ModePanel({ onClose, source, label, colour, children }: { onClose: () => void; source?: string; label: string; colour?: string; children: ReactNode }) {
   const still = useReducedMotion() ?? false;
   const [present, remove] = usePresence();
-  const panel = useRef<HTMLDivElement>(null), ghost = useRef<HTMLDivElement>(null), hole = useRef<Hole>(null!);
+  const panel = useRef<HTMLDivElement>(null), ghost = useRef<HTMLDivElement>(null), hole = useRef<Hole>(null!), goal = useRef<Hole>(null!);
   /** 0: lies in the card. 1: fills the screen. */
   const grown = useMotionValue(0), y = useMotionValue(0);
   const close = useRef(onClose);
@@ -52,7 +55,9 @@ function ModePanel({ onClose, source, label, colour, children }: { onClose: () =
   /** A still copy of the card, so its words fade while the window opens instead of vanishing. */
   const copyCard = useCallback(() => {
     const card = findSource(source), box = ghost.current;
-    hole.current = holeOf(card);
+    goal.current = holeOf(card);
+    // Far from the card the target can change at once. Near it the window glides over, so nothing jumps.
+    if (!hole.current || grown.get() === 0 || grown.get() > 0.9) hole.current = goal.current;
     if (!box) return;
     box.replaceChildren();
     if (!card) return;
@@ -61,7 +66,7 @@ function ModePanel({ onClose, source, label, colour, children }: { onClose: () =
     for (const el of [copy, ...copy.querySelectorAll('[id]')]) el.removeAttribute('id');
     Object.assign(copy.style, { position: 'absolute', top: `${r.top}px`, left: `${r.left}px`, width: `${r.width}px`, height: `${r.height}px`, margin: '0', visibility: 'visible' });
     box.append(copy);
-  }, [source]);
+  }, [source, grown]);
 
   useLayoutEffect(() => {
     copyCard();
@@ -70,15 +75,28 @@ function ModePanel({ onClose, source, label, colour, children }: { onClose: () =
     return () => run.stop();
   }, [copyCard, grown, still]);
 
+  const leaving = useRef(false);
   useEffect(() => {
-    if (present) return;
+    if (present) {
+      if (!leaving.current) return;
+      // Called back while it was still shrinking, for example by an undo.
+      leaving.current = false;
+      const run = animate(grown, 1, timing.spring as object);
+      return () => run.stop();
+    }
+    leaving.current = true;
     if (still) { const t = setTimeout(remove, timing.fast); return () => clearTimeout(t); }
     copyCard();
     const runs = [animate(grown, 0, timing.spring as object), animate(y, 0, timing.spring as object)];
-    // The last pixels take a spring long; by then nothing can be seen moving.
-    const stop = grown.on('change', v => { if (v < 0.004) { stop(); remove(); } });
+    const stop = grown.on('change', v => {
+      // What just ended may move its card, and the page behind may need a moment for that.
+      if (apart(holeOf(findSource(source)), goal.current) > 2) copyCard();
+      hole.current = towards(hole.current, goal.current, 0.3);
+      // The last pixels take a spring long; by then nothing can be seen moving.
+      if (v < 0.004) { stop(); remove(); }
+    });
     return () => { runs.forEach(r => r.stop()); stop(); };
-  }, [present, still, remove, copyCard, grown, y]);
+  }, [present, still, remove, copyCard, source, grown, y]);
 
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null, page = document.documentElement;
@@ -135,7 +153,7 @@ function ModePanel({ onClose, source, label, colour, children }: { onClose: () =
   return (
     <motion.div className="ui-mode-layer" animate={{ opacity: present || !still ? 1 : 0 }} initial={{ opacity: still ? 0 : 1 }} transition={{ duration: timing.fast / 1000 }}>
       <motion.div className="ui-scrim" style={{ opacity: dim }} />
-      <motion.div ref={panel} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1} className="ui-mode" style={{ clipPath, y, scale, '--tone': colour ?? 'var(--accent-mark)' } as unknown as CSSProperties}
+      <motion.div ref={panel} role="dialog" aria-modal={present} aria-label={label} tabIndex={-1} className="ui-mode" style={{ clipPath, y, scale, '--tone': colour ?? 'var(--accent-mark)' } as unknown as CSSProperties}
         onKeyDown={e => { if (e.key === 'Escape' && !e.defaultPrevented) { e.stopPropagation(); onClose(); } keepFocus(e, panel.current); }}>
         <motion.div className="ui-mode-card" style={{ opacity: card }} aria-hidden="true" inert><div ref={ghost} /></motion.div>
         <motion.div className="ui-mode-body" style={{ opacity: inside, y: rise }}>{children}</motion.div>

@@ -28,6 +28,7 @@ declare const ICONS: {
     dumbbell: LucideIcon;
     edit: LucideIcon;
     filter: LucideIcon;
+    flame: LucideIcon;
     flip: LucideIcon;
     fog: LucideIcon;
     fork: LucideIcon;
@@ -62,6 +63,7 @@ declare const ICONS: {
     plus: LucideIcon;
     repeat: LucideIcon;
     save: LucideIcon;
+    ruler: LucideIcon;
     scale: LucideIcon;
     search: LucideIcon;
     share: LucideIcon;

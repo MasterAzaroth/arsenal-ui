@@ -69,7 +69,7 @@ Both work in Safari today (View Transitions since iOS 18). Motion was chosen bec
 2. **The page stays alive.** During a View Transition nothing can be tapped. With a mode that opens and closes many times a day that's felt.
 3. **It's already there.** All three apps use Motion.
 
-And why the mode doesn't use Motion's `layoutId`: that scales the card, so text and corners are stretched on the way, and both ends must live in the same tree, while modes live in a layer above everything. `Mode` measures the card (`data-mode-source`) when opening **and again when closing**, and moves a `clip-path` between the two. If the card is gone by then, because the step is done, the mode sinks to the bottom edge. Use `layoutId` for small marks within one screen, such as a selection that slides.
+And why the mode doesn't use Motion's `layoutId`: that scales the card, so text and corners are stretched on the way, and both ends must live in the same tree, while modes live in a layer above everything. `Mode` measures the card (`data-mode-source`) when opening **and again when closing**, and moves a `clip-path` between the two. If the card moves meanwhile, because what just ended changes the page behind, the window glides after it. If the card is gone by then, because the step is done, the mode sinks to the bottom edge. Use `layoutId` for small marks within one screen, such as a selection that slides.
 
 ## Status bar
 

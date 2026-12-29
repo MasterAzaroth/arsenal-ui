@@ -1,4 +1,4 @@
-import { animate, AnimatePresence, motion, useDragControls, useMotionValue } from 'motion/react';
+import { animate, AnimatePresence, motion, useDragControls, useIsPresent, useMotionValue } from 'motion/react';
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { motion as timing } from '../tokens.ts';
@@ -20,12 +20,13 @@ export function Sheet({ open, onClose, title, children, detent = 'large' }: { op
 
 function SheetPanel({ onClose, title, children, detent }: { onClose: () => void; title: string; children: ReactNode; detent: Detent }) {
   const [size, setSize] = useState<Detent>(detent);
-  const drag = useDragControls(), y = useMotionValue(0), panel = useRef<HTMLDivElement>(null), id = useId();
+  const drag = useDragControls(), y = useMotionValue(0), panel = useRef<HTMLDivElement>(null), id = useId(), present = useIsPresent();
   useEffect(() => {
-    const before = document.activeElement as HTMLElement | null;
+    const before = document.activeElement as HTMLElement | null, page = document.documentElement, overflow = page.style.overflow;
     panel.current?.focus({ preventScroll: true });
-    document.documentElement.style.overflow = 'hidden';
-    return () => { document.documentElement.style.overflow = ''; before?.focus?.({ preventScroll: true }); };
+    page.style.overflow = 'hidden';
+    // Above a mode the page stays still after the sheet is gone.
+    return () => { page.style.overflow = overflow; before?.focus?.({ preventScroll: true }); };
   }, []);
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Escape') { e.stopPropagation(); onClose(); }
@@ -39,7 +40,7 @@ function SheetPanel({ onClose, title, children, detent }: { onClose: () => void;
   return (
     <div className="fixed inset-0 z-40 flex items-end justify-center">
       <motion.div className="ui-scrim" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: enter }} exit={{ opacity: 0, transition: leave }} onClick={onClose} />
-      <motion.div ref={panel} role="dialog" aria-modal="true" aria-labelledby={id} tabIndex={-1} className="ui-sheet" onKeyDown={onKeyDown}
+      <motion.div ref={panel} role="dialog" aria-modal={present} aria-labelledby={id} tabIndex={-1} className="ui-sheet" onKeyDown={onKeyDown}
         style={{ y, outline: 'none', maxHeight: size === 'large' ? 'calc(100% - var(--safe-t) - 24px)' : '50%', height: size === 'large' && detent === 'medium' ? 'calc(100% - var(--safe-t) - 24px)' : undefined }}
         initial={{ y: '100%' }} animate={{ y: 0, transition: enter }} exit={{ y: '100%', transition: leave }}
         drag="y" dragControls={drag} dragListener={false} dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0.04, bottom: 0.9 }}
