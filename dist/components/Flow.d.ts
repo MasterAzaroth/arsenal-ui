@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import type { SheetAction } from './Overlays.tsx';
 /**
  * The one thing that matters now. It's the only box on its screen, because it's the thing that grows into a mode:
  * pass the mode's key as `source`. `onPress` opens it from anywhere on the card; `actions` are the buttons.
@@ -23,7 +24,7 @@ export declare const Timeline: ({ children, label }: {
 /**
  * One entry. `mark` replaces the small dot (a checkbox, an icon). `state`: past is quiet, next stands out, open is a dashed place for something that isn't there yet.
  */
-export declare function TimelineItem({ time, title, sub, trail, mark, colour, state, onPress, source, last }: {
+export declare function TimelineItem({ time, title, sub, trail, mark, colour, state, onPress, menu, name, source, last }: {
     time?: ReactNode;
     title: ReactNode;
     sub?: ReactNode;
@@ -34,6 +35,9 @@ export declare function TimelineItem({ time, title, sub, trail, mark, colour, st
     onPress?: () => void;
     source?: string;
     last?: boolean;
+    /** What holding it offers. The same must be reachable by tapping. `name` is the menu's title. */
+    menu?: SheetAction[];
+    name?: string;
 }): import("react").JSX.Element;
 /** Where now is. */
 export declare const TimelineNow: ({ time }: {

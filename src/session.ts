@@ -57,6 +57,8 @@ const watch = (w: () => void) => { watchers.add(w); return () => { watchers.dele
 export function useResume<T>(key: string, initial: T | (() => T)): [T, (next: T | ((now: T) => T)) => void] {
   const [first] = useState(initial);
   const read = useCallback(() => (kept.has(key) ? (kept.get(key) as T) : first), [key, first]);
+  // Opening it is enough to have something to come back to: a clock that started must not start again.
+  useEffect(() => { if (!kept.has(key)) { kept.set(key, first); changed(); } }, [key, first]);
   const value = useSyncExternalStore(watch, read);
   const set = useCallback((next: T | ((now: T) => T)) => {
     kept.set(key, typeof next === 'function' ? (next as (now: T) => T)(read()) : next);

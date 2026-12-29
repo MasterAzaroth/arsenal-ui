@@ -79,6 +79,12 @@ var watch = (w) => {
 function useResume(key, initial) {
 	const [first] = useState(initial);
 	const read = useCallback(() => kept.has(key) ? kept.get(key) : first, [key, first]);
+	useEffect(() => {
+		if (!kept.has(key)) {
+			kept.set(key, first);
+			changed();
+		}
+	}, [key, first]);
 	return [useSyncExternalStore(watch, read), useCallback((next) => {
 		kept.set(key, typeof next === "function" ? next(read()) : next);
 		changed();
@@ -3660,130 +3666,6 @@ function PagerDots({ index, onIndex, names, colours }) {
 		}, i))
 	});
 }
-// src/components/Flow.tsx
-/**
-* The one thing that matters now. It's the only box on its screen, because it's the thing that grows into a mode:
-* pass the mode's key as `source`. `onPress` opens it from anywhere on the card; `actions` are the buttons.
-*/
-function NowHero({ eyebrow, title, meta, colour, trail, source, onPress, pressLabel, actions, children }) {
-	return /* @__PURE__ */ jsxs("section", {
-		className: "ui-now",
-		"data-mode-source": source,
-		style: { "--tone": colour ?? "var(--accent-mark)" },
-		"aria-label": "Now",
-		children: [
-			/* @__PURE__ */ jsxs("div", {
-				className: "ui-now-head",
-				children: [eyebrow && /* @__PURE__ */ jsx("p", {
-					className: "ui-now-eyebrow",
-					children: eyebrow
-				}), trail && /* @__PURE__ */ jsx("div", {
-					className: "ui-now-trail",
-					children: trail
-				})]
-			}),
-			/* @__PURE__ */ jsx("h2", {
-				className: "ui-now-title",
-				children: onPress ? /* @__PURE__ */ jsx("button", {
-					type: "button",
-					className: "ui-now-open",
-					"aria-label": pressLabel,
-					onClick: onPress,
-					children: title
-				}) : title
-			}),
-			meta && /* @__PURE__ */ jsx("p", {
-				className: "ui-now-meta",
-				children: meta
-			}),
-			children,
-			actions && /* @__PURE__ */ jsx("div", {
-				className: "ui-now-actions",
-				children: actions
-			})
-		]
-	});
-}
-/** Things in order, on one line. Time or a mark on the left, no boxes. */
-var Timeline = ({ children, label }) => /* @__PURE__ */ jsx("ol", {
-	className: "ui-line",
-	"aria-label": label,
-	children
-});
-/**
-* One entry. `mark` replaces the small dot (a checkbox, an icon). `state`: past is quiet, next stands out, open is a dashed place for something that isn't there yet.
-*/
-function TimelineItem({ time, title, sub, trail, mark, colour, state = "plain", onPress, source, last }) {
-	const text = /* @__PURE__ */ jsxs(Fragment, { children: [/* @__PURE__ */ jsx("span", {
-		className: "ui-line-title",
-		children: title
-	}), sub && /* @__PURE__ */ jsx("span", {
-		className: "ui-line-sub",
-		children: sub
-	})] });
-	return /* @__PURE__ */ jsxs("li", {
-		className: "ui-line-item",
-		"data-state": state,
-		"data-last": last || void 0,
-		"data-mode-source": source,
-		style: { "--tone": colour },
-		children: [
-			/* @__PURE__ */ jsx("span", {
-				className: "ui-line-time",
-				children: time
-			}),
-			/* @__PURE__ */ jsx("span", {
-				className: "ui-line-mark",
-				children: mark ?? /* @__PURE__ */ jsx("span", { className: "ui-line-dot" })
-			}),
-			onPress ? /* @__PURE__ */ jsx("button", {
-				type: "button",
-				className: "ui-line-text",
-				onClick: onPress,
-				children: text
-			}) : /* @__PURE__ */ jsx("span", {
-				className: "ui-line-text",
-				children: text
-			}),
-			trail && /* @__PURE__ */ jsx("span", {
-				className: "ui-line-trail",
-				children: trail
-			})
-		]
-	});
-}
-/** Where now is. */
-var TimelineNow = ({ time }) => /* @__PURE__ */ jsxs("li", {
-	className: "ui-line-now",
-	"aria-label": `Now, ${time}`,
-	children: [/* @__PURE__ */ jsx("span", { children: time }), /* @__PURE__ */ jsx("i", {})]
-});
-/** Nothing planned: how long, in words. `size` 0 to 3 makes longer gaps look longer. */
-var TimelineGap = ({ children, size = 1 }) => /* @__PURE__ */ jsxs("li", {
-	className: "ui-line-gap",
-	"data-size": size,
-	children: [
-		/* @__PURE__ */ jsx("span", {}),
-		/* @__PURE__ */ jsx("i", {}),
-		/* @__PURE__ */ jsx("span", { children })
-	]
-});
-/** Where I am in a guided flow. Every step can be tapped, forward too. */
-function StepProgress({ steps, current, onStep }) {
-	return /* @__PURE__ */ jsx("nav", {
-		className: "ui-steps",
-		"aria-label": "Steps",
-		children: steps.map((name, i) => /* @__PURE__ */ jsxs("button", {
-			type: "button",
-			className: "ui-step",
-			"data-state": i < current ? "past" : i === current ? "now" : "ahead",
-			"aria-current": i === current ? "step" : void 0,
-			"aria-label": `Step ${i + 1} of ${steps.length}: ${name}`,
-			onClick: () => onStep(i),
-			children: [/* @__PURE__ */ jsx("i", {}), /* @__PURE__ */ jsx("span", { children: name })]
-		}, name))
-	});
-}
 // src/components/Hold.tsx
 var HOLD_MS = 450;
 /**
@@ -3846,6 +3728,135 @@ function HoldMenu({ title, actions, children, className = "" }) {
 		title,
 		actions
 	})] });
+}
+// src/components/Flow.tsx
+/**
+* The one thing that matters now. It's the only box on its screen, because it's the thing that grows into a mode:
+* pass the mode's key as `source`. `onPress` opens it from anywhere on the card; `actions` are the buttons.
+*/
+function NowHero({ eyebrow, title, meta, colour, trail, source, onPress, pressLabel, actions, children }) {
+	return /* @__PURE__ */ jsxs("section", {
+		className: "ui-now",
+		"data-mode-source": source,
+		style: { "--tone": colour ?? "var(--accent-mark)" },
+		"aria-label": "Now",
+		children: [
+			/* @__PURE__ */ jsxs("div", {
+				className: "ui-now-head",
+				children: [eyebrow && /* @__PURE__ */ jsx("p", {
+					className: "ui-now-eyebrow",
+					children: eyebrow
+				}), trail && /* @__PURE__ */ jsx("div", {
+					className: "ui-now-trail",
+					children: trail
+				})]
+			}),
+			/* @__PURE__ */ jsx("h2", {
+				className: "ui-now-title",
+				children: onPress ? /* @__PURE__ */ jsx("button", {
+					type: "button",
+					className: "ui-now-open",
+					"aria-label": pressLabel,
+					onClick: onPress,
+					children: title
+				}) : title
+			}),
+			meta && /* @__PURE__ */ jsx("p", {
+				className: "ui-now-meta",
+				children: meta
+			}),
+			children,
+			actions && /* @__PURE__ */ jsx("div", {
+				className: "ui-now-actions",
+				children: actions
+			})
+		]
+	});
+}
+/** Things in order, on one line. Time or a mark on the left, no boxes. */
+var Timeline = ({ children, label }) => /* @__PURE__ */ jsx("ol", {
+	className: "ui-line",
+	"aria-label": label,
+	children
+});
+/**
+* One entry. `mark` replaces the small dot (a checkbox, an icon). `state`: past is quiet, next stands out, open is a dashed place for something that isn't there yet.
+*/
+function TimelineItem({ time, title, sub, trail, mark, colour, state = "plain", onPress, menu, name, source, last }) {
+	const text = /* @__PURE__ */ jsxs(Fragment, { children: [/* @__PURE__ */ jsx("span", {
+		className: "ui-line-title",
+		children: title
+	}), sub && /* @__PURE__ */ jsx("span", {
+		className: "ui-line-sub",
+		children: sub
+	})] });
+	const body = onPress ? /* @__PURE__ */ jsx("button", {
+		type: "button",
+		className: "ui-line-text",
+		onClick: onPress,
+		children: text
+	}) : /* @__PURE__ */ jsx("span", {
+		className: "ui-line-text",
+		children: text
+	});
+	return /* @__PURE__ */ jsxs("li", {
+		className: "ui-line-item",
+		"data-state": state,
+		"data-last": last || void 0,
+		"data-mode-source": source,
+		style: { "--tone": colour },
+		children: [
+			/* @__PURE__ */ jsx("span", {
+				className: "ui-line-time",
+				children: time
+			}),
+			/* @__PURE__ */ jsx("span", {
+				className: "ui-line-mark",
+				children: mark ?? /* @__PURE__ */ jsx("span", { className: "ui-line-dot" })
+			}),
+			menu ? /* @__PURE__ */ jsx(HoldMenu, {
+				title: name ?? "",
+				actions: menu,
+				children: body
+			}) : body,
+			trail && /* @__PURE__ */ jsx("span", {
+				className: "ui-line-trail",
+				children: trail
+			})
+		]
+	});
+}
+/** Where now is. */
+var TimelineNow = ({ time }) => /* @__PURE__ */ jsxs("li", {
+	className: "ui-line-now",
+	"aria-label": `Now, ${time}`,
+	children: [/* @__PURE__ */ jsx("span", { children: time }), /* @__PURE__ */ jsx("i", {})]
+});
+/** Nothing planned: how long, in words. `size` 0 to 3 makes longer gaps look longer. */
+var TimelineGap = ({ children, size = 1 }) => /* @__PURE__ */ jsxs("li", {
+	className: "ui-line-gap",
+	"data-size": size,
+	children: [
+		/* @__PURE__ */ jsx("span", {}),
+		/* @__PURE__ */ jsx("i", {}),
+		/* @__PURE__ */ jsx("span", { children })
+	]
+});
+/** Where I am in a guided flow. Every step can be tapped, forward too. */
+function StepProgress({ steps, current, onStep }) {
+	return /* @__PURE__ */ jsx("nav", {
+		className: "ui-steps",
+		"aria-label": "Steps",
+		children: steps.map((name, i) => /* @__PURE__ */ jsxs("button", {
+			type: "button",
+			className: "ui-step",
+			"data-state": i < current ? "past" : i === current ? "now" : "ahead",
+			"aria-current": i === current ? "step" : void 0,
+			"aria-label": `Step ${i + 1} of ${steps.length}: ${name}`,
+			onClick: () => onStep(i),
+			children: [/* @__PURE__ */ jsx("i", {}), /* @__PURE__ */ jsx("span", { children: name })]
+		}, name))
+	});
 }
 // src/components/Timer.tsx
 var CALM_AFTER = 6e3;

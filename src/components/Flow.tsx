@@ -1,4 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
+import { HoldMenu } from './Hold.tsx';
+import type { SheetAction } from './Overlays.tsx';
 
 /**
  * The one thing that matters now. It's the only box on its screen, because it's the thing that grows into a mode:
@@ -27,15 +29,18 @@ export const Timeline = ({ children, label }: { children: ReactNode; label: stri
 /**
  * One entry. `mark` replaces the small dot (a checkbox, an icon). `state`: past is quiet, next stands out, open is a dashed place for something that isn't there yet.
  */
-export function TimelineItem({ time, title, sub, trail, mark, colour, state = 'plain', onPress, source, last }: {
+export function TimelineItem({ time, title, sub, trail, mark, colour, state = 'plain', onPress, menu, name, source, last }: {
   time?: ReactNode; title: ReactNode; sub?: ReactNode; trail?: ReactNode; mark?: ReactNode; colour?: string; state?: 'plain' | 'past' | 'next' | 'open'; onPress?: () => void; source?: string; last?: boolean;
+  /** What holding it offers. The same must be reachable by tapping. `name` is the menu's title. */
+  menu?: SheetAction[]; name?: string;
 }) {
   const text = <><span className="ui-line-title">{title}</span>{sub && <span className="ui-line-sub">{sub}</span>}</>;
+  const body = onPress ? <button type="button" className="ui-line-text" onClick={onPress}>{text}</button> : <span className="ui-line-text">{text}</span>;
   return (
     <li className="ui-line-item" data-state={state} data-last={last || undefined} data-mode-source={source} style={{ '--tone': colour } as CSSProperties}>
       <span className="ui-line-time">{time}</span>
       <span className="ui-line-mark">{mark ?? <span className="ui-line-dot" />}</span>
-      {onPress ? <button type="button" className="ui-line-text" onClick={onPress}>{text}</button> : <span className="ui-line-text">{text}</span>}
+      {menu ? <HoldMenu title={name ?? ''} actions={menu}>{body}</HoldMenu> : body}
       {trail && <span className="ui-line-trail">{trail}</span>}
     </li>
   );
