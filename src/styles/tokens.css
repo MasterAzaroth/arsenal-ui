@@ -13,6 +13,7 @@
     --text-tertiary: oklch(0.64 0.01 290);
     --scrim: oklch(0 0 0 / 0.6);
     --status-bar: transparent;
+    --wash: 28%;
     --success: oklch(0.78 0.11 150);
     --success-tint: oklch(0.78 0.11 150 / 0.14);
     --warning: oklch(0.78 0.11 80);
@@ -66,6 +67,7 @@
       --text-tertiary: oklch(0.52 0.01 290);
       --scrim: oklch(0 0 0 / 0.32);
       --status-bar: oklch(0.18 0.01 290);
+      --wash: 14%;
       --success: oklch(0.5 0.13 150);
       --success-tint: oklch(0.5 0.13 150 / 0.1);
       --warning: oklch(0.5 0.13 80);
@@ -118,6 +120,7 @@
     --text-tertiary: oklch(0.52 0.01 290);
     --scrim: oklch(0 0 0 / 0.32);
     --status-bar: oklch(0.18 0.01 290);
+    --wash: 14%;
     --success: oklch(0.5 0.13 150);
     --success-tint: oklch(0.5 0.13 150 / 0.1);
     --warning: oklch(0.5 0.13 80);
@@ -286,6 +289,10 @@
   --text-caption2: 0.6875rem;
   --text-caption2--line-height: 0.8125rem;
   --text-caption2--font-weight: 400;
+  --text-display-xl: 6rem;
+  --text-display-xl--line-height: 6rem;
+  --text-display-xl--font-weight: 600;
+  --text-display-xl--letter-spacing: -0.02em;
   --text-display-l: 4rem;
   --text-display-l--line-height: 4.25rem;
   --text-display-l--font-weight: 600;

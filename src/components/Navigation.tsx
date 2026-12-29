@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ComponentPropsWithoutRef, type ElementType, type ReactNode } from 'react';
+import { Children, useEffect, useRef, useState, type ComponentPropsWithoutRef, type ElementType, type ReactNode } from 'react';
 import { Icon, type IconName } from './Icon.tsx';
 
 /**
@@ -43,8 +43,15 @@ export function LargeHeader({ title, eyebrow, trail, lead, inline = false, below
   );
 }
 
-/** The bar at the bottom. `action` is the one thing this app is opened for; docked here it never covers content. */
-export function TabBar({ children, action, label = 'Main' }: { children: ReactNode; action?: ReactNode; label?: string }) {
+/**
+ * The bar at the bottom. `action` is the one thing this app is opened for; docked here it never covers content.
+ * `centre` puts it between the tabs instead of at the end. Use an even number of tabs then.
+ */
+export function TabBar({ children, action, centre = false, label = 'Main' }: { children: ReactNode; action?: ReactNode; centre?: boolean; label?: string }) {
+  if (centre && action) {
+    const tabs = Children.toArray(children), half = Math.ceil(tabs.length / 2);
+    return <nav className="ui-tabs" aria-label={label}>{tabs.slice(0, half)}<div className="ui-tab-centre">{action}</div>{tabs.slice(half)}</nav>;
+  }
   return (
     <nav className="ui-tabs" aria-label={label}>
       {children}

@@ -15,10 +15,14 @@ export declare function LargeHeader({ title, eyebrow, trail, lead, inline, below
     /** Room kept free next to the large title for the buttons, in px. */
     trailWidth?: number;
 }): import("react").JSX.Element;
-/** The bar at the bottom. `action` is the one thing this app is opened for; docked here it never covers content. */
-export declare function TabBar({ children, action, label }: {
+/**
+ * The bar at the bottom. `action` is the one thing this app is opened for; docked here it never covers content.
+ * `centre` puts it between the tabs instead of at the end. Use an even number of tabs then.
+ */
+export declare function TabBar({ children, action, centre, label }: {
     children: ReactNode;
     action?: ReactNode;
+    centre?: boolean;
     label?: string;
 }): import("react").JSX.Element;
 type TabProps<T extends ElementType> = {

@@ -1,0 +1,72 @@
+# Interaction
+
+How things move and what a finger does, the same in Weekly, skilltree and Ledger. The look is in `DESIGN.md`.
+
+## Where things are
+
+| Layer | Moves | For |
+|---|---|---|
+| **Page** | tabs switch at once, no slide: they are places, not neighbours | the main screens |
+| **Mode** | grows out of what I tapped, shrinks back into it | doing one thing for minutes |
+| **Sheet** | rises from the bottom, over a page or a mode | a question, a choice, a short form |
+| **Message** | one line above the tab bar, with Undo | what just happened |
+
+A mode never opens on a mode, a sheet never on a sheet.
+
+## Gestures
+
+| Finger | Means | Visible twin | Part |
+|---|---|---|---|
+| Tap a card | open it, start doing it | – | `NowHero`, `Mode` |
+| **Down** in a mode or sheet | back to where I was. Nothing is lost, nothing is asked | ⌄ top left, Cancel | `Mode`, `Sheet` |
+| **Sideways on a page** | the neighbour | dots, strip, arrows ← → | `Pager` |
+| **Sideways on a row** | actions for this row | ⋯ or hold | `SwipeRow` |
+| **Hold** | everything I can do with this | ⋯ | `HoldMenu` |
+
+- **A page that turns sideways has no rows that swipe.** One direction, one meaning.
+- **Every gesture has a twin that can be seen and tapped.** Gestures are shortcuts, never the only way.
+- Down counts when it is clearly down (more than 1.2 times the sideways part, after 8 px). It closes after 22 % of the height or a flick of 600 px/s; otherwise the mode slides back.
+- Inside a part that scrolls, down scrolls. The bar and everything that doesn't scroll still close.
+- A hold takes 450 ms and gives up as soon as the finger moves 8 px.
+
+## Movement
+
+| What | How | Time |
+|---|---|---|
+| Card to mode and back | a window opens from the card's edges; the card's words fade out in the first half while the mode's content fades in | spring 420 / 42, about 0.4 s |
+| Following a finger | 1:1, then the same spring | – |
+| Sheet | from below | 320 ms in, 200 ms out |
+| Page to page | the phone's own scrolling with snap points | the phone's |
+| Marks, bars, rings | fade or fill | 120 to 200 ms |
+| Timer background | rises with the time | constant |
+
+Nothing bounces. Only skilltree's reward may go further: light, a line that draws itself, numbers that count.
+
+**Reduce Motion:** modes and sheets cross-fade in 120 ms, pages jump, the timer background stands still between seconds, skilltree's light is simply on.
+
+## Reach
+
+- The main action of a mode lies in the lower half, at least 48 px tall, 64 px where it's tapped in a hurry (workout).
+- The upper half is for reading. What's up there and can be tapped (close, ⋯) also has a gesture or is needed rarely.
+- Never two primary buttons.
+
+## Leaving and coming back
+
+- Leaving a mode never asks and never ends anything. Ending has its own button.
+- `useResume(key, start)` keeps a mode's state (page, step, numbers, running clock) when it closes. `useKept(key)` tells the main screen to say **Continue** instead of Start. `forget(key)` ends the session.
+- In the concepts this lives in memory. In the real apps it belongs in the database that already holds timers, workouts and the planning step.
+- Clocks are timestamps (`Clock`), so a locked phone, another app or a reload loses no second.
+
+## Motion, not View Transitions
+
+Both work in Safari today (View Transitions since iOS 18). Motion was chosen because
+
+1. **A finger has to steer it.** A View Transition plays a film between two photographs of the page. It can't be dragged, and it can't turn around halfway.
+2. **The page stays alive.** During a View Transition nothing can be tapped. With a mode that opens and closes many times a day that's felt.
+3. **It's already there.** All three apps use Motion.
+
+And why the mode doesn't use Motion's `layoutId`: that scales the card, so text and corners are stretched on the way, and both ends must live in the same tree, while modes live in a layer above everything. `Mode` measures the card (`data-mode-source`) when opening **and again when closing**, and moves a `clip-path` between the two. If the card is gone by then, because the step is done, the mode sinks to the bottom edge. Use `layoutId` for small marks within one screen, such as a selection that slides.
+
+## Status bar
+
+iOS gives an installed app with `black-translucent` a white clock in both themes. In light the page is a sheet on a dark strip, with round top corners (14 px). It's in `base.css`, needs no markup and disappears where there's no strip. The options behind it are in `CONCEPTS.md`.

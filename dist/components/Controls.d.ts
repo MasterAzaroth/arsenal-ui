@@ -51,7 +51,8 @@ export declare function Check({ checked, onChange, label, colour, disabled, size
     disabled?: boolean; /** 28 where it's tapped in a hurry. */
     size?: 24 | 28;
 }): import("react").JSX.Element;
-export declare function Stepper({ value, onChange, label, unit, step, min, max }: {
+/** `size="l"`: big digits with wide buttons below, for modes, where it's read at arm's length and tapped without looking. */
+export declare function Stepper({ value, onChange, label, unit, step, min, max, size }: {
     value: number;
     onChange: (value: number) => void;
     label: string;
@@ -59,6 +60,7 @@ export declare function Stepper({ value, onChange, label, unit, step, min, max }
     step?: number;
     min?: number;
     max?: number;
+    size?: 'm' | 'l';
 }): import("react").JSX.Element;
 interface FieldProps {
     label?: string;

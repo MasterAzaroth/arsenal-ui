@@ -6,12 +6,20 @@
     font-family: var(--font-text);
     -webkit-text-size-adjust: 100%;
     -webkit-tap-highlight-color: transparent;
-    --safe-t: max(env(safe-area-inset-top, 0px), 12px);
+    --strip: env(safe-area-inset-top, 0px);
+    --safe-t: max(var(--strip), 12px);
     --safe-b: env(safe-area-inset-bottom, 0px);
     --tab-bar: 52px;
   }
   body { font-size: 1.0625rem; line-height: 1.375rem; -webkit-font-smoothing: antialiased; touch-action: manipulation; }
-  body::before { content: ""; position: fixed; z-index: 35; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); background: var(--status-bar); pointer-events: none; }
+  /* Installed apps get a white clock from iOS in both themes. In light the page therefore lies like a sheet on a dark strip, with round top corners.
+     Where iOS leaves no strip (in the browser, or with another status bar style) both are 0 px high. */
+  body::before, body::after { content: ""; position: fixed; z-index: 35; pointer-events: none; }
+  body::before { inset: 0 0 auto; height: var(--strip); background: var(--status-bar); }
+  body::after {
+    inset: var(--strip) 0 auto; height: min(14px, var(--strip));
+    background: radial-gradient(circle at 100% 100%, transparent 13.5px, var(--status-bar) 14px) 0 0 / 14px 14px no-repeat, radial-gradient(circle at 0 100%, transparent 13.5px, var(--status-bar) 14px) 100% 0 / 14px 14px no-repeat;
+  }
   :focus-visible { outline: 2px solid var(--lilac-mark); outline-offset: 2px; }
   ::selection { background: var(--accent-tint); }
   @media (prefers-reduced-motion: reduce) {

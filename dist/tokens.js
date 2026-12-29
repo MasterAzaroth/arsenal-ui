@@ -124,6 +124,7 @@ var colours = {
 		"text-tertiary": ok(.64, .01, 290),
 		"scrim": ok(0, 0, 0, .6),
 		"status-bar": "transparent",
+		"wash": "28%",
 		"success": ok(.78, .11, 150),
 		"success-tint": ok(.78, .11, 150, .14),
 		"warning": ok(.78, .11, 80),
@@ -144,6 +145,7 @@ var colours = {
 		"text-tertiary": ok(.52, .01, 290),
 		"scrim": ok(0, 0, 0, .32),
 		"status-bar": ok(.18, .01, 290),
+		"wash": "14%",
 		"success": ok(.5, .13, 150),
 		"success-tint": ok(.5, .13, 150, .1),
 		"warning": ok(.5, .13, 80),
@@ -226,6 +228,12 @@ var type = {
 		11,
 		13,
 		400
+	],
+	/** Only for a timer that fills the screen. */
+	"display-xl": [
+		96,
+		96,
+		600
 	],
 	"display-l": [
 		64,

@@ -1,11 +1,13 @@
 import { StrictMode, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { ToastHost } from '../../src/index.ts';
 import { DirectionA, DirectionB, DirectionC } from './Directions.tsx';
+import { ModeParts } from './Modes.tsx';
 import { Specimen } from './Specimen.tsx';
 import './styles.css';
 
 const params = new URLSearchParams(location.search), theme = params.get('theme'), view = params.get('view') ?? 'specimen', app = params.get('app');
 if (theme) document.documentElement.dataset.theme = theme;
 if (app) document.documentElement.dataset.app = app;
-const views: Record<string, ReactNode> = { specimen: <Specimen />, a: <DirectionA />, b: <DirectionB />, 'b-accent-ring': <DirectionB accentRing />, c: <DirectionC /> };
-createRoot(document.getElementById('root')!).render(<StrictMode>{views[view]}</StrictMode>);
+const views: Record<string, ReactNode> = { specimen: <><Specimen /><ModeParts /></>, modes: <ModeParts />, a: <DirectionA />, b: <DirectionB />, 'b-accent-ring': <DirectionB accentRing />, c: <DirectionC /> };
+createRoot(document.getElementById('root')!).render(<StrictMode>{views[view]}{view === 'modes' && <ToastHost />}</StrictMode>);

@@ -1,7 +1,7 @@
 import { ACCENT_HUES, APPS, AREA_COLOURS, ICON_STROKE, SOFT, accent, colours, fonts, iconSizes, motion, radius, soften, space, type } from "./tokens.js";
-import { createContext, createElement, forwardRef, useCallback, useContext, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { Children, createContext, createElement, forwardRef, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
-import { AnimatePresence, animate, motion as motion$1, useDragControls, useMotionValue, useTransform } from "motion/react";
+import { AnimatePresence, animate, motion as motion$1, useDragControls, useMotionValue, usePresence, useReducedMotion, useTransform } from "motion/react";
 import { createPortal } from "react-dom";
 // src/numbers.ts
 /** "72,5" and "72.5" both mean 72.5. `null`: empty. `undefined`: not a number (yet). */
@@ -19,6 +19,99 @@ var plain = new Intl.NumberFormat("en-US", {
 });
 /** 1234.5 → "1,234.5", or "1234.5" while editing. */
 var formatNumber = (value, group = true) => (group ? grouped : plain).format(value).replace("-", "−");
+// src/session.ts
+/** What a mode has to remember, and the sums behind gestures and timers. No drawing here, so all of it can be tested. */
+var startClock = (now) => ({
+	since: now,
+	before: 0
+});
+var elapsed = (c, now) => c.before + (c.since === null ? 0 : Math.max(0, now - c.since));
+var pauseClock = (c, now) => ({
+	since: null,
+	before: elapsed(c, now)
+});
+var resumeClock = (c, now) => c.since === null ? {
+	since: now,
+	before: c.before
+} : c;
+/** Below zero once the time is over. */
+var remaining = (c, total, now) => total - elapsed(c, now);
+/** 4:05 or 1:04:05. A countdown shows started seconds, so it begins with the full time and ends at 0:00. */
+function clockText(ms, up = true) {
+	const all = up ? Math.floor(Math.max(0, ms) / 1e3) : Math.ceil(Math.max(0, ms) / 1e3);
+	const h = Math.floor(all / 3600), m = Math.floor(all % 3600 / 60), s = String(all % 60).padStart(2, "0");
+	return h ? `${h}:${String(m).padStart(2, "0")}:${s}` : `${m}:${s}`;
+}
+/** The current time, again every `every` ms. null stands still. It catches up at once when the app comes back. */
+function useNow(every = 1e3) {
+	const [now, setNow] = useState(() => Date.now());
+	useEffect(() => {
+		if (every === null) return;
+		const tick = () => setNow(Date.now());
+		const id = setInterval(tick, every);
+		document.addEventListener("visibilitychange", tick);
+		return () => {
+			clearInterval(id);
+			document.removeEventListener("visibilitychange", tick);
+		};
+	}, [every]);
+	return now;
+}
+/** Which page a sideways scroll shows. */
+var pageAt = (left, step, count) => step > 0 && count > 0 ? Math.min(count - 1, Math.max(0, Math.round(left / step))) : 0;
+/** Does letting go close it? A long way down, or a short quick flick. `speed` in px per second. */
+var closes = (offset, speed, height) => offset > height * .22 || offset > 24 && speed > 600;
+/** What a finger is doing after the first few pixels. Down has to be clearly down, so a slanted swipe still turns the page. */
+function intent(dx, dy, slack = 8) {
+	if (Math.hypot(dx, dy) < slack) return "none";
+	return dy > 0 && dy > Math.abs(dx) * 1.2 ? "down" : "other";
+}
+var kept = /* @__PURE__ */ new Map();
+var watchers = /* @__PURE__ */ new Set();
+var changed = () => watchers.forEach((w) => w());
+var watch = (w) => {
+	watchers.add(w);
+	return () => {
+		watchers.delete(w);
+	};
+};
+/** Like useState, but it stays when the mode closes. Opening it again shows exactly what was there. Lives in memory. */
+function useResume(key, initial) {
+	const [first] = useState(initial);
+	const read = useCallback(() => kept.has(key) ? kept.get(key) : first, [key, first]);
+	return [useSyncExternalStore(watch, read), useCallback((next) => {
+		kept.set(key, typeof next === "function" ? next(read()) : next);
+		changed();
+	}, [key, read])];
+}
+/** Is there something to come back to? */
+var useKept = (key) => useSyncExternalStore(watch, () => kept.has(key));
+/** Forgets everything whose key starts with this. Call it when the session is really over. */
+function forget(prefix = "") {
+	for (const key of [...kept.keys()]) if (key.startsWith(prefix)) kept.delete(key);
+	changed();
+}
+/** Keeps the screen on while `on`. Installed apps on the iPhone can do this since iOS 18.4; elsewhere nothing happens. */
+function useWakeLock(on) {
+	useEffect(() => {
+		const screenLock = navigator.wakeLock;
+		if (!on || !screenLock) return;
+		let lock, over = false;
+		const ask = () => {
+			if (document.visibilityState === "visible") screenLock.request("screen").then((l) => {
+				if (over) l.release();
+				else lock = l;
+			}, () => void 0);
+		};
+		ask();
+		document.addEventListener("visibilitychange", ask);
+		return () => {
+			over = true;
+			document.removeEventListener("visibilitychange", ask);
+			lock?.release().catch(() => void 0);
+		};
+	}, [on]);
+}
 // node_modules/lucide-react/dist/esm/shared/src/utils/toKebabCase.mjs
 var toKebabCase = (value) => {
 	if (/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value)) return value;
@@ -2031,8 +2124,26 @@ function LargeHeader({ title, eyebrow, trail, lead, inline = false, below, trail
 		}), below]
 	})] });
 }
-/** The bar at the bottom. `action` is the one thing this app is opened for; docked here it never covers content. */
-function TabBar({ children, action, label = "Main" }) {
+/**
+* The bar at the bottom. `action` is the one thing this app is opened for; docked here it never covers content.
+* `centre` puts it between the tabs instead of at the end. Use an even number of tabs then.
+*/
+function TabBar({ children, action, centre = false, label = "Main" }) {
+	if (centre && action) {
+		const tabs = Children.toArray(children), half = Math.ceil(tabs.length / 2);
+		return /* @__PURE__ */ jsxs("nav", {
+			className: "ui-tabs",
+			"aria-label": label,
+			children: [
+				tabs.slice(0, half),
+				/* @__PURE__ */ jsx("div", {
+					className: "ui-tab-centre",
+					children: action
+				}),
+				tabs.slice(half)
+			]
+		});
+	}
 	return /* @__PURE__ */ jsxs("nav", {
 		className: "ui-tabs",
 		"aria-label": label,
@@ -2356,7 +2467,8 @@ function useNumberText(value, onChange) {
 		onBlur: () => setDraft(null)
 	};
 }
-function Stepper({ value, onChange, label, unit, step = 1, min = 0, max = 1e400 }) {
+/** `size="l"`: big digits with wide buttons below, for modes, where it's read at arm's length and tapped without looking. */
+function Stepper({ value, onChange, label, unit, step = 1, min = 0, max = 1e400, size = "m" }) {
 	const now = useRef(value), timer = useRef(0);
 	useEffect(() => {
 		now.current = value;
@@ -2397,12 +2509,17 @@ function Stepper({ value, onChange, label, unit, step = 1, min = 0, max = 1e400 
 		onPointerLeave: stop,
 		onPointerCancel: stop,
 		onContextMenu: (e) => e.preventDefault(),
-		children: /* @__PURE__ */ jsx(Icon, { name: icon })
+		children: /* @__PURE__ */ jsx(Icon, {
+			name: icon,
+			size: size === "l" ? 24 : 20
+		})
 	});
 	return /* @__PURE__ */ jsxs("div", {
 		className: "ui-stepper",
 		role: "group",
 		"aria-label": label,
+		"data-size": size,
+		"data-long": text.value.length > 4 || void 0,
 		children: [
 			side(-step, "minus", "less", value <= min),
 			/* @__PURE__ */ jsxs("label", {
@@ -3152,4 +3269,676 @@ var Wordmark = ({ app }) => /* @__PURE__ */ jsxs("span", {
 		" · part of Arsenal"
 	]
 });
-export { ACCENT_HUES, APPS, AREA_COLOURS, ActionSheet, Amount, Banner, BarChart, BigNumber, Button, Check, Chip, ChipRow, ConfirmDialog, Dot, EmptyState, FloatingAction, Group, ICON_NAMES, ICON_STROKE, Icon, IconButton, InlineError, LargeHeader, LineChart, NumberField, Progress, Ring, Row, SOFT, SearchField, Section, Segmented, Sheet, Sparkline, Stat, Stepper, SwipeRow, Tab, TabBar, TextField, ToastHost, Toggle, Toolbar, Wordmark, accent, colours, fonts, formatNumber, iconSizes, motion, parseNumber, radius, soften, space, ticks, toast, type };
+// src/components/Mode.tsx
+/** Keeps Tab inside a layer. */
+function keepFocus(e, layer) {
+	if (e.key !== "Tab" || !layer) return;
+	const all = [...layer.querySelectorAll("a[href], button:not(:disabled), input:not(:disabled), textarea, select, [tabindex=\"0\"]")].filter((el) => el.offsetParent !== null && !el.closest("[inert]"));
+	const first = all[0], last = all.at(-1), now = document.activeElement;
+	if (e.shiftKey && (now === first || now === layer)) {
+		e.preventDefault();
+		last?.focus();
+	} else if (!e.shiftKey && now === last) {
+		e.preventDefault();
+		first?.focus();
+	}
+}
+/** Where the mode grows from: the element marked `data-mode-source="<source>"`, looked up again on the way back. */
+function findSource(source) {
+	if (!source) return null;
+	return [...document.querySelectorAll(`[data-mode-source="${CSS.escape(source)}"]`)].find((el) => {
+		const r = el.getBoundingClientRect();
+		return r.width > 0 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth;
+	}) ?? null;
+}
+var NOWHERE = () => ({
+	top: innerHeight * .86,
+	right: 16,
+	bottom: 24,
+	left: 16,
+	radius: 22
+});
+function holeOf(el) {
+	if (!el) return NOWHERE();
+	const r = el.getBoundingClientRect();
+	return {
+		top: r.top,
+		right: innerWidth - r.right,
+		bottom: innerHeight - r.bottom,
+		left: r.left,
+		radius: Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 14, r.height / 2)
+	};
+}
+/**
+* A full screen for one activity. It grows out of the card that was tapped and shrinks back into it.
+* Pull it down or use the button to leave; what's inside keeps its place with `useResume`.
+*
+* Mark the card with `data-mode-source="some-key"` and pass the same key as `source`. Without a card on screen it rises from below.
+*/
+function Mode({ open, onClose, source, label, colour, children }) {
+	return createPortal(/* @__PURE__ */ jsx(AnimatePresence, { children: open && /* @__PURE__ */ jsx(ModePanel, {
+		onClose,
+		source,
+		label,
+		colour,
+		children
+	}, "mode") }), document.body);
+}
+function ModePanel({ onClose, source, label, colour, children }) {
+	const still = useReducedMotion() ?? false;
+	const [present, remove] = usePresence();
+	const panel = useRef(null), ghost = useRef(null), hole = useRef(null);
+	/** 0: lies in the card. 1: fills the screen. */
+	const grown = useMotionValue(0), y = useMotionValue(0);
+	const close = useRef(onClose);
+	useEffect(() => {
+		close.current = onClose;
+	}, [onClose]);
+	/** A still copy of the card, so its words fade while the window opens instead of vanishing. */
+	const copyCard = useCallback(() => {
+		const card = findSource(source), box = ghost.current;
+		hole.current = holeOf(card);
+		if (!box) return;
+		box.replaceChildren();
+		if (!card) return;
+		const copy = card.cloneNode(true), r = card.getBoundingClientRect();
+		copy.removeAttribute("data-mode-source");
+		for (const el of [copy, ...copy.querySelectorAll("[id]")]) el.removeAttribute("id");
+		Object.assign(copy.style, {
+			position: "absolute",
+			top: `${r.top}px`,
+			left: `${r.left}px`,
+			width: `${r.width}px`,
+			height: `${r.height}px`,
+			margin: "0",
+			visibility: "visible"
+		});
+		box.append(copy);
+	}, [source]);
+	useLayoutEffect(() => {
+		copyCard();
+		if (still) {
+			grown.set(1);
+			return;
+		}
+		const run = animate(grown, 1, motion.spring);
+		return () => run.stop();
+	}, [
+		copyCard,
+		grown,
+		still
+	]);
+	useEffect(() => {
+		if (present) return;
+		if (still) {
+			const t = setTimeout(remove, motion.fast);
+			return () => clearTimeout(t);
+		}
+		copyCard();
+		const runs = [animate(grown, 0, motion.spring), animate(y, 0, motion.spring)];
+		const stop = grown.on("change", (v) => {
+			if (v < .004) {
+				stop();
+				remove();
+			}
+		});
+		return () => {
+			runs.forEach((r) => r.stop());
+			stop();
+		};
+	}, [
+		present,
+		still,
+		remove,
+		copyCard,
+		grown,
+		y
+	]);
+	useEffect(() => {
+		const before = document.activeElement, page = document.documentElement;
+		const overflow = page.style.overflow;
+		panel.current?.focus({ preventScroll: true });
+		page.style.overflow = "hidden";
+		return () => {
+			page.style.overflow = overflow;
+			before?.focus?.({ preventScroll: true });
+		};
+	}, []);
+	useEffect(() => {
+		const el = panel.current;
+		if (!el) return;
+		let start = null, dragging = false, trail = [];
+		const down = (e) => {
+			if (e.button || e.target.closest("input, textarea, [data-no-drag]")) return;
+			start = {
+				x: e.clientX,
+				y: e.clientY,
+				id: e.pointerId
+			};
+			dragging = false;
+			trail = [];
+		};
+		const move = (e) => {
+			if (!start || e.pointerId !== start.id) return;
+			const dy = e.clientY - start.y;
+			if (!dragging) {
+				const what = intent(e.clientX - start.x, dy);
+				if (what === "none") return;
+				if (what === "other") {
+					start = null;
+					return;
+				}
+				dragging = true;
+				el.setPointerCapture(e.pointerId);
+			}
+			trail = [...trail.slice(-4), [e.timeStamp, dy]];
+			if (!still) y.set(Math.max(0, dy));
+		};
+		const up = (e) => {
+			if (!start || e.pointerId !== start.id) return;
+			const dy = e.clientY - start.y, [from, was] = trail[0] ?? [e.timeStamp, dy], time = e.timeStamp - from;
+			start = null;
+			if (!dragging) return;
+			dragging = false;
+			if (e.type === "pointerup" && closes(dy, time > 0 ? (dy - was) / time * 1e3 : 0, el.clientHeight)) close.current();
+			else animate(y, 0, motion.spring);
+		};
+		el.addEventListener("pointerdown", down);
+		el.addEventListener("pointermove", move);
+		el.addEventListener("pointerup", up);
+		el.addEventListener("pointercancel", up);
+		return () => {
+			el.removeEventListener("pointerdown", down);
+			el.removeEventListener("pointermove", move);
+			el.removeEventListener("pointerup", up);
+			el.removeEventListener("pointercancel", up);
+		};
+	}, [y, still]);
+	const clipPath = useTransform([grown, y], ([g, d]) => {
+		const p = 1 - Math.min(1, Math.max(0, g)), h = hole.current ?? NOWHERE(), round = p * h.radius + (1 - p) * Math.min(36, d / 3);
+		return `inset(${p * h.top}px ${p * h.right}px ${p * h.bottom}px ${p * h.left}px round ${round}px)`;
+	});
+	const scale = useTransform(y, (d) => 1 - Math.min(.14, d / 2400));
+	const inside = useTransform(grown, [.12, .6], [0, 1]), rise = useTransform(grown, [.12, 1], [24, 0]), card = useTransform(grown, [0, .55], [1, 0]);
+	const edge = useTransform(y, [0, 40], [0, 1]), round = useTransform(y, (d) => Math.min(36, d / 3));
+	const dim = useTransform([grown, y], ([g, d]) => g * (1 - Math.min(.7, d / 700)));
+	return /* @__PURE__ */ jsxs(motion$1.div, {
+		className: "ui-mode-layer",
+		animate: { opacity: present || !still ? 1 : 0 },
+		initial: { opacity: still ? 0 : 1 },
+		transition: { duration: motion.fast / 1e3 },
+		children: [/* @__PURE__ */ jsx(motion$1.div, {
+			className: "ui-scrim",
+			style: { opacity: dim }
+		}), /* @__PURE__ */ jsxs(motion$1.div, {
+			ref: panel,
+			role: "dialog",
+			"aria-modal": "true",
+			"aria-label": label,
+			tabIndex: -1,
+			className: "ui-mode",
+			style: {
+				clipPath,
+				y,
+				scale,
+				"--tone": colour ?? "var(--accent-mark)"
+			},
+			onKeyDown: (e) => {
+				if (e.key === "Escape" && !e.defaultPrevented) {
+					e.stopPropagation();
+					onClose();
+				}
+				keepFocus(e, panel.current);
+			},
+			children: [
+				/* @__PURE__ */ jsx(motion$1.div, {
+					className: "ui-mode-card",
+					style: { opacity: card },
+					"aria-hidden": "true",
+					inert: true,
+					children: /* @__PURE__ */ jsx("div", { ref: ghost })
+				}),
+				/* @__PURE__ */ jsx(motion$1.div, {
+					className: "ui-mode-body",
+					style: {
+						opacity: inside,
+						y: rise
+					},
+					children
+				}),
+				/* @__PURE__ */ jsx(motion$1.div, {
+					className: "ui-mode-edge",
+					style: {
+						opacity: edge,
+						borderRadius: round
+					},
+					"aria-hidden": "true"
+				})
+			]
+		})]
+	});
+}
+/** The top of a mode: the way out on the left, where I am in the middle, at most one thing on the right. */
+function ModeBar({ children, onClose, closeLabel = "Close, keep my place", trail }) {
+	return /* @__PURE__ */ jsxs("header", {
+		className: "ui-mode-bar",
+		children: [
+			/* @__PURE__ */ jsx(IconButton, {
+				icon: "down",
+				label: closeLabel,
+				onClick: onClose
+			}),
+			/* @__PURE__ */ jsx("div", {
+				className: "ui-mode-where",
+				children
+			}),
+			/* @__PURE__ */ jsx("div", {
+				className: "ui-mode-trail",
+				children: trail
+			})
+		]
+	});
+}
+// src/components/Pager.tsx
+/**
+* Neighbours side by side: days, exercises, skills. The scrolling is the phone's own, so it follows the finger and can be caught halfway.
+* `peek` lets that many px of the neighbours show. Put `PagerDots` or a strip next to it: a swipe always has a visible twin.
+*/
+function Pager({ index, onIndex, label, peek = 0, gap = 0, className = "", children }) {
+	const box = useRef(null), still = useReducedMotion() ?? false;
+	const pages = Children.toArray(children), count = pages.length;
+	/** Where a tap is taking us. Pages on the way there aren't reported. */
+	const target = useRef(null), shown = useRef(index), first = useRef(true);
+	const step = useCallback(() => {
+		const el = box.current;
+		return el ? el.clientWidth - 2 * peek + gap : 0;
+	}, [peek, gap]);
+	useLayoutEffect(() => {
+		const el = box.current;
+		if (!el) return;
+		if (first.current) {
+			first.current = false;
+			el.scrollLeft = index * step();
+			shown.current = index;
+			return;
+		}
+		if (index === shown.current) return;
+		shown.current = index;
+		target.current = index;
+		el.scrollTo?.({
+			left: index * step(),
+			behavior: still ? "auto" : "smooth"
+		});
+		const late = setTimeout(() => {
+			target.current = null;
+		}, 900);
+		return () => clearTimeout(late);
+	}, [
+		index,
+		step,
+		still
+	]);
+	useEffect(() => {
+		const el = box.current;
+		if (!el || typeof ResizeObserver === "undefined") return;
+		const watch = new ResizeObserver(() => {
+			el.scrollLeft = shown.current * step();
+		});
+		watch.observe(el);
+		return () => watch.disconnect();
+	}, [step]);
+	const onScroll = () => {
+		const el = box.current;
+		if (!el) return;
+		if (target.current !== null) {
+			if (Math.abs(el.scrollLeft - target.current * step()) < 2) target.current = null;
+			return;
+		}
+		const now = pageAt(el.scrollLeft, step(), count);
+		if (now !== shown.current) {
+			shown.current = now;
+			onIndex(now);
+		}
+	};
+	const onKeyDown = (e) => {
+		const by = {
+			ArrowRight: 1,
+			ArrowLeft: -1
+		}[e.key];
+		if (!by || e.target.closest("input, textarea, [role=radiogroup], [role=slider]")) return;
+		const to = Math.min(count - 1, Math.max(0, index + by));
+		if (to !== index) {
+			e.preventDefault();
+			onIndex(to);
+		}
+	};
+	/** Tapping the edge of a neighbour brings it in. */
+	const onClick = (e) => {
+		if (!peek || !box.current || e.target.closest(".ui-page:not([inert])")) return;
+		const x = e.clientX - box.current.getBoundingClientRect().left;
+		const to = x < peek + gap ? index - 1 : x > box.current.clientWidth - peek - gap ? index + 1 : index;
+		if (to >= 0 && to < count && to !== index) onIndex(to);
+	};
+	return /* @__PURE__ */ jsx("div", {
+		ref: box,
+		role: "group",
+		"aria-roledescription": "pages",
+		"aria-label": label,
+		className: `ui-pager ${className}`,
+		style: {
+			"--peek": `${peek}px`,
+			"--gap": `${gap}px`
+		},
+		onScroll,
+		onKeyDown,
+		onClick,
+		onPointerDown: () => {
+			target.current = null;
+		},
+		children: pages.map((page, i) => /* @__PURE__ */ jsx("div", {
+			className: "ui-page",
+			inert: i !== index,
+			"aria-label": `${i + 1} of ${count}`,
+			role: "group",
+			children: page
+		}, i))
+	});
+}
+/** One dot per page. Each can be tapped. `names` are read aloud. */
+function PagerDots({ index, onIndex, names, colours }) {
+	return /* @__PURE__ */ jsx("div", {
+		className: "ui-dots",
+		role: "group",
+		"aria-label": "Pages",
+		children: names.map((name, i) => /* @__PURE__ */ jsx("button", {
+			type: "button",
+			className: "ui-page-dot",
+			"aria-label": name,
+			"aria-current": i === index ? "page" : void 0,
+			onClick: () => onIndex(i),
+			style: colours?.[i] ? { "--dot": colours[i] } : void 0
+		}, i))
+	});
+}
+// src/components/Flow.tsx
+/**
+* The one thing that matters now. It's the only box on its screen, because it's the thing that grows into a mode:
+* pass the mode's key as `source`. `onPress` opens it from anywhere on the card; `actions` are the buttons.
+*/
+function NowHero({ eyebrow, title, meta, colour, trail, source, onPress, pressLabel, actions, children }) {
+	return /* @__PURE__ */ jsxs("section", {
+		className: "ui-now",
+		"data-mode-source": source,
+		style: { "--tone": colour ?? "var(--accent-mark)" },
+		"aria-label": "Now",
+		children: [
+			/* @__PURE__ */ jsxs("div", {
+				className: "ui-now-head",
+				children: [eyebrow && /* @__PURE__ */ jsx("p", {
+					className: "ui-now-eyebrow",
+					children: eyebrow
+				}), trail && /* @__PURE__ */ jsx("div", {
+					className: "ui-now-trail",
+					children: trail
+				})]
+			}),
+			/* @__PURE__ */ jsx("h2", {
+				className: "ui-now-title",
+				children: onPress ? /* @__PURE__ */ jsx("button", {
+					type: "button",
+					className: "ui-now-open",
+					"aria-label": pressLabel,
+					onClick: onPress,
+					children: title
+				}) : title
+			}),
+			meta && /* @__PURE__ */ jsx("p", {
+				className: "ui-now-meta",
+				children: meta
+			}),
+			children,
+			actions && /* @__PURE__ */ jsx("div", {
+				className: "ui-now-actions",
+				children: actions
+			})
+		]
+	});
+}
+/** Things in order, on one line. Time or a mark on the left, no boxes. */
+var Timeline = ({ children, label }) => /* @__PURE__ */ jsx("ol", {
+	className: "ui-line",
+	"aria-label": label,
+	children
+});
+/**
+* One entry. `mark` replaces the small dot (a checkbox, an icon). `state`: past is quiet, next stands out, open is a dashed place for something that isn't there yet.
+*/
+function TimelineItem({ time, title, sub, trail, mark, colour, state = "plain", onPress, source, last }) {
+	const text = /* @__PURE__ */ jsxs(Fragment, { children: [/* @__PURE__ */ jsx("span", {
+		className: "ui-line-title",
+		children: title
+	}), sub && /* @__PURE__ */ jsx("span", {
+		className: "ui-line-sub",
+		children: sub
+	})] });
+	return /* @__PURE__ */ jsxs("li", {
+		className: "ui-line-item",
+		"data-state": state,
+		"data-last": last || void 0,
+		"data-mode-source": source,
+		style: { "--tone": colour },
+		children: [
+			/* @__PURE__ */ jsx("span", {
+				className: "ui-line-time",
+				children: time
+			}),
+			/* @__PURE__ */ jsx("span", {
+				className: "ui-line-mark",
+				children: mark ?? /* @__PURE__ */ jsx("span", { className: "ui-line-dot" })
+			}),
+			onPress ? /* @__PURE__ */ jsx("button", {
+				type: "button",
+				className: "ui-line-text",
+				onClick: onPress,
+				children: text
+			}) : /* @__PURE__ */ jsx("span", {
+				className: "ui-line-text",
+				children: text
+			}),
+			trail && /* @__PURE__ */ jsx("span", {
+				className: "ui-line-trail",
+				children: trail
+			})
+		]
+	});
+}
+/** Where now is. */
+var TimelineNow = ({ time }) => /* @__PURE__ */ jsxs("li", {
+	className: "ui-line-now",
+	"aria-label": `Now, ${time}`,
+	children: [/* @__PURE__ */ jsx("span", { children: time }), /* @__PURE__ */ jsx("i", {})]
+});
+/** Nothing planned: how long, in words. `size` 0 to 3 makes longer gaps look longer. */
+var TimelineGap = ({ children, size = 1 }) => /* @__PURE__ */ jsxs("li", {
+	className: "ui-line-gap",
+	"data-size": size,
+	children: [
+		/* @__PURE__ */ jsx("span", {}),
+		/* @__PURE__ */ jsx("i", {}),
+		/* @__PURE__ */ jsx("span", { children })
+	]
+});
+/** Where I am in a guided flow. Every step can be tapped, forward too. */
+function StepProgress({ steps, current, onStep }) {
+	return /* @__PURE__ */ jsx("nav", {
+		className: "ui-steps",
+		"aria-label": "Steps",
+		children: steps.map((name, i) => /* @__PURE__ */ jsxs("button", {
+			type: "button",
+			className: "ui-step",
+			"data-state": i < current ? "past" : i === current ? "now" : "ahead",
+			"aria-current": i === current ? "step" : void 0,
+			"aria-label": `Step ${i + 1} of ${steps.length}: ${name}`,
+			onClick: () => onStep(i),
+			children: [/* @__PURE__ */ jsx("i", {}), /* @__PURE__ */ jsx("span", { children: name })]
+		}, name))
+	});
+}
+// src/components/Hold.tsx
+var HOLD_MS = 450;
+/**
+* Hold it to see everything that can be done with it. The same menu must also have a visible button (⋯) somewhere, because nobody can see a hold.
+* A right click opens it too.
+*/
+function HoldMenu({ title, actions, children, className = "" }) {
+	const [open, setOpen] = useState(false), [held, setHeld] = useState(false);
+	const timer = useRef(0), start = useRef({
+		x: 0,
+		y: 0
+	}), swallow = useRef(false);
+	const stop = () => {
+		window.clearTimeout(timer.current);
+		setHeld(false);
+	};
+	useEffect(() => () => window.clearTimeout(timer.current), []);
+	return /* @__PURE__ */ jsxs(Fragment, { children: [/* @__PURE__ */ jsx("div", {
+		className: `ui-hold ${className}`,
+		"data-held": held || void 0,
+		onPointerDown: (e) => {
+			if (e.button) return;
+			swallow.current = false;
+			start.current = {
+				x: e.clientX,
+				y: e.clientY
+			};
+			setHeld(true);
+			window.clearTimeout(timer.current);
+			timer.current = window.setTimeout(() => {
+				swallow.current = true;
+				setHeld(false);
+				setOpen(true);
+			}, 450);
+		},
+		onPointerMove: (e) => {
+			if (Math.hypot(e.clientX - start.current.x, e.clientY - start.current.y) > 8) stop();
+		},
+		onPointerUp: stop,
+		onPointerCancel: stop,
+		onPointerLeave: stop,
+		onContextMenu: (e) => {
+			e.preventDefault();
+			if (!swallow.current) {
+				stop();
+				setOpen(true);
+			}
+		},
+		onClickCapture: (e) => {
+			if (swallow.current) {
+				swallow.current = false;
+				e.preventDefault();
+				e.stopPropagation();
+			}
+		},
+		children
+	}), /* @__PURE__ */ jsx(ActionSheet, {
+		open,
+		onClose: () => setOpen(false),
+		title,
+		actions
+	})] });
+}
+// src/components/Timer.tsx
+var CALM_AFTER = 6e3;
+/**
+* A timer that fills the screen, for the inside of a `Mode`. The background rises slowly while time passes, so it can be read from across the room.
+* With `total` it counts down (and on into overtime), otherwise up; `usual` then says when the background is full.
+*/
+function TimerScreen({ title, context, clock, total, usual, onToggle, onDone, doneLabel, onAdd, onClose, trail, children }) {
+	const running = clock.since !== null, now = useNow(running ? 250 : null);
+	useWakeLock(running);
+	const done = elapsed(clock, Math.max(now, clock.since ?? 0)), left = total === void 0 ? 0 : total - done, over = total !== void 0 && left <= 0;
+	const text = total === void 0 ? clockText(done) : over ? `+${clockText(-left)}` : clockText(left, false);
+	const full = total ?? usual, part = full ? Math.min(1, done / full) : 0;
+	const [touched, setTouched] = useState(0), [calm, setCalm] = useState(false);
+	useEffect(() => {
+		if (!running) return;
+		const t = setTimeout(() => setCalm(true), CALM_AFTER);
+		return () => {
+			clearTimeout(t);
+			setCalm(false);
+		};
+	}, [running, touched]);
+	const wake = () => {
+		setCalm(false);
+		setTouched((n) => n + 1);
+	};
+	return /* @__PURE__ */ jsxs("div", {
+		className: "ui-timer",
+		"data-calm": calm || void 0,
+		"data-running": running || void 0,
+		onPointerDown: wake,
+		onFocus: wake,
+		children: [
+			/* @__PURE__ */ jsx("div", {
+				className: "ui-timer-fill",
+				style: { "--part": part },
+				"aria-hidden": "true"
+			}),
+			/* @__PURE__ */ jsx(ModeBar, {
+				onClose,
+				trail,
+				children: context
+			}),
+			/* @__PURE__ */ jsxs("div", {
+				className: "ui-timer-middle",
+				children: [
+					/* @__PURE__ */ jsx("h2", {
+						className: "ui-timer-title",
+						children: title
+					}),
+					/* @__PURE__ */ jsx("p", {
+						role: "timer",
+						className: "ui-timer-time",
+						"data-long": text.length > 5 || void 0,
+						"data-over": over || void 0,
+						children: text
+					}),
+					/* @__PURE__ */ jsx("p", {
+						className: "ui-timer-line",
+						children: !running ? "Paused" : over ? `${clockText(total)} are over` : total !== void 0 ? `of ${clockText(total)}` : usual ? `Usually ${clockText(usual)}` : "Counting up"
+					}),
+					children
+				]
+			}),
+			/* @__PURE__ */ jsxs("div", {
+				className: "ui-timer-controls",
+				children: [/* @__PURE__ */ jsxs("div", {
+					className: "ui-timer-buttons",
+					children: [
+						onAdd ? /* @__PURE__ */ jsx(Button, {
+							className: "ui-timer-side",
+							onClick: onAdd,
+							children: "+5 min"
+						}) : /* @__PURE__ */ jsx("span", { className: "ui-timer-side" }),
+						/* @__PURE__ */ jsx(IconButton, {
+							className: "ui-timer-main",
+							variant: "filled",
+							icon: running ? "pause" : "play",
+							label: running ? "Pause" : "Resume",
+							onClick: onToggle
+						}),
+						/* @__PURE__ */ jsx(Button, {
+							className: "ui-timer-side",
+							onClick: onDone,
+							children: doneLabel
+						})
+					]
+				}), /* @__PURE__ */ jsx("p", {
+					className: "ui-timer-note",
+					children: "No sound while the phone is locked. The time keeps counting."
+				})]
+			})
+		]
+	});
+}
+export { ACCENT_HUES, APPS, AREA_COLOURS, ActionSheet, Amount, Banner, BarChart, BigNumber, Button, Check, Chip, ChipRow, ConfirmDialog, Dot, EmptyState, FloatingAction, Group, HOLD_MS, HoldMenu, ICON_NAMES, ICON_STROKE, Icon, IconButton, InlineError, LargeHeader, LineChart, Mode, ModeBar, NowHero, NumberField, Pager, PagerDots, Progress, Ring, Row, SOFT, SearchField, Section, Segmented, Sheet, Sparkline, Stat, StepProgress, Stepper, SwipeRow, Tab, TabBar, TextField, Timeline, TimelineGap, TimelineItem, TimelineNow, TimerScreen, ToastHost, Toggle, Toolbar, Wordmark, accent, clockText, closes, colours, elapsed, fonts, forget, formatNumber, iconSizes, intent, keepFocus, motion, pageAt, parseNumber, pauseClock, radius, remaining, resumeClock, soften, space, startClock, ticks, toast, type, useKept, useNow, useResume, useWakeLock };

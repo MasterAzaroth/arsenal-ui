@@ -1,5 +1,6 @@
 export * from './tokens.ts';
 export * from './numbers.ts';
+export * from './session.ts';
 export * from './components/Icon.tsx';
 export * from './components/Number.tsx';
 export * from './components/Navigation.tsx';
@@ -8,3 +9,8 @@ export * from './components/Controls.tsx';
 export * from './components/Overlays.tsx';
 export * from './components/Data.tsx';
 export * from './components/Feedback.tsx';
+export * from './components/Mode.tsx';
+export * from './components/Pager.tsx';
+export * from './components/Flow.tsx';
+export * from './components/Hold.tsx';
+export * from './components/Timer.tsx';

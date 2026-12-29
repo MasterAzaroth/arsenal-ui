@@ -13,6 +13,7 @@
     --text-tertiary: oklch(0.64 0.01 290);
     --scrim: oklch(0 0 0 / 0.6);
     --status-bar: transparent;
+    --wash: 28%;
     --success: oklch(0.78 0.11 150);
     --success-tint: oklch(0.78 0.11 150 / 0.14);
     --warning: oklch(0.78 0.11 80);
@@ -66,6 +67,7 @@
       --text-tertiary: oklch(0.52 0.01 290);
       --scrim: oklch(0 0 0 / 0.32);
       --status-bar: oklch(0.18 0.01 290);
+      --wash: 14%;
       --success: oklch(0.5 0.13 150);
       --success-tint: oklch(0.5 0.13 150 / 0.1);
       --warning: oklch(0.5 0.13 80);
@@ -118,6 +120,7 @@
     --text-tertiary: oklch(0.52 0.01 290);
     --scrim: oklch(0 0 0 / 0.32);
     --status-bar: oklch(0.18 0.01 290);
+    --wash: 14%;
     --success: oklch(0.5 0.13 150);
     --success-tint: oklch(0.5 0.13 150 / 0.1);
     --warning: oklch(0.5 0.13 80);
@@ -286,6 +289,10 @@
   --text-caption2: 0.6875rem;
   --text-caption2--line-height: 0.8125rem;
   --text-caption2--font-weight: 400;
+  --text-display-xl: 6rem;
+  --text-display-xl--line-height: 6rem;
+  --text-display-xl--font-weight: 600;
+  --text-display-xl--letter-spacing: -0.02em;
   --text-display-l: 4rem;
   --text-display-l--line-height: 4.25rem;
   --text-display-l--font-weight: 600;
@@ -315,12 +322,20 @@
     font-family: var(--font-text);
     -webkit-text-size-adjust: 100%;
     -webkit-tap-highlight-color: transparent;
-    --safe-t: max(env(safe-area-inset-top, 0px), 12px);
+    --strip: env(safe-area-inset-top, 0px);
+    --safe-t: max(var(--strip), 12px);
     --safe-b: env(safe-area-inset-bottom, 0px);
     --tab-bar: 52px;
   }
   body { font-size: 1.0625rem; line-height: 1.375rem; -webkit-font-smoothing: antialiased; touch-action: manipulation; }
-  body::before { content: ""; position: fixed; z-index: 35; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); background: var(--status-bar); pointer-events: none; }
+  /* Installed apps get a white clock from iOS in both themes. In light the page therefore lies like a sheet on a dark strip, with round top corners.
+     Where iOS leaves no strip (in the browser, or with another status bar style) both are 0 px high. */
+  body::before, body::after { content: ""; position: fixed; z-index: 35; pointer-events: none; }
+  body::before { inset: 0 0 auto; height: var(--strip); background: var(--status-bar); }
+  body::after {
+    inset: var(--strip) 0 auto; height: min(14px, var(--strip));
+    background: radial-gradient(circle at 100% 100%, transparent 13.5px, var(--status-bar) 14px) 0 0 / 14px 14px no-repeat, radial-gradient(circle at 0 100%, transparent 13.5px, var(--status-bar) 14px) 100% 0 / 14px 14px no-repeat;
+  }
   :focus-visible { outline: 2px solid var(--lilac-mark); outline-offset: 2px; }
   ::selection { background: var(--accent-tint); }
   @media (prefers-reduced-motion: reduce) {
@@ -563,6 +578,118 @@
   .ui-banner[data-tone="warning"] { background: var(--warning-tint); border-color: transparent; }
   .ui-banner[data-tone="danger"] { background: var(--danger-tint); border-color: transparent; }
   .ui-wordmark { display: inline-flex; align-items: center; gap: 6px; font-size: 0.8125rem; line-height: 1.125rem; color: var(--text-tertiary); }
+
+  /* ---- modes ---- */
+
+  .ui-tab-centre { flex: 0 0 72px; display: grid; place-items: center; }
+  .ui-tab-centre .ui-icon-button { width: 48px; height: 48px; }
+
+  .ui-mode-layer { position: fixed; inset: 0; z-index: 33; }
+  /* Up and down belongs to the mode, sideways to a pager inside it. */
+  .ui-mode { position: absolute; inset: 0; overflow: clip; background: var(--bg); outline: none; touch-action: pan-x; transform-origin: 50% 0; will-change: transform, clip-path; user-select: none; -webkit-user-select: none; }
+  .ui-mode-card { position: absolute; inset: 0; z-index: 1; background: var(--surface-1); pointer-events: none; }
+  .ui-mode-body { position: relative; height: 100%; }
+  /* On black a pulled screen needs a line to be seen moving. */
+  .ui-mode-edge { position: absolute; inset: 0; z-index: 2; border: 1px solid var(--hairline-strong); pointer-events: none; }
+  .ui-mode-bar { flex: none; display: grid; grid-template-columns: 44px minmax(0, 1fr) minmax(44px, auto); align-items: center; gap: 8px; min-height: 44px; padding: var(--safe-t) 4px 0; }
+  .ui-mode-where { min-width: 0; display: flex; align-items: center; justify-content: center; gap: 6px; text-align: center; font-size: 0.8125rem; line-height: 1.125rem; color: var(--text-secondary); }
+  .ui-mode-trail { display: flex; justify-content: flex-end; }
+  /* A screen inside a mode: the bar on top, the content, and the controls at the bottom in reach of the thumb. */
+  .ui-mode-page { display: flex; flex-direction: column; height: 100%; padding-bottom: calc(16px + var(--safe-b)); }
+  /* Only what's longer than the screen scrolls, and pulling there scrolls instead of closing. */
+  .ui-mode-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-x pan-y; }
+
+  .ui-pager { display: flex; gap: var(--gap); height: 100%; padding: 0 var(--peek); overflow-x: auto; overflow-y: clip; scroll-snap-type: x mandatory; scroll-padding: 0 var(--peek); overscroll-behavior-x: contain; scrollbar-width: none; touch-action: pan-x; outline-offset: -2px; }
+  .ui-pager::-webkit-scrollbar { display: none; }
+  .ui-page { flex: 0 0 100%; min-width: 0; scroll-snap-align: center; scroll-snap-stop: always; }
+  .ui-dots { display: flex; justify-content: center; }
+  .ui-page-dot { position: relative; width: 20px; height: 44px; }
+  .ui-page-dot::before { content: ""; position: absolute; inset: 19px 7px; border-radius: 50%; background: var(--text-tertiary); opacity: 0.6; transition: opacity var(--base) var(--enter), transform var(--base) var(--enter); }
+  .ui-page-dot[aria-current] { width: 28px; }
+  .ui-page-dot[aria-current]::before { inset: 19px 5px; border-radius: 999px; background: var(--dot, var(--text-primary)); opacity: 1; }
+
+  .ui-now { position: relative; margin: 0 16px; padding: 20px; border-radius: var(--r-sheet); background: var(--surface-1); }
+  .ui-now::after { content: ""; position: absolute; inset: 0; border: var(--hairline-width) solid var(--hairline); border-radius: inherit; pointer-events: none; }
+  .ui-now-head { display: flex; align-items: center; min-height: 20px; }
+  .ui-now-eyebrow { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; font-size: 0.8125rem; line-height: 1.125rem; color: var(--text-secondary); }
+  .ui-now-trail { position: relative; z-index: 1; margin: -12px -12px -12px 0; }
+  .ui-now-title { margin-top: 4px; font-size: 1.75rem; line-height: 2.125rem; font-weight: 700; letter-spacing: -0.01em; text-wrap: balance; overflow-wrap: anywhere; }
+  .ui-now-open { text-align: left; font: inherit; letter-spacing: inherit; }
+  /* The whole card opens it, and its other buttons lie on top. */
+  .ui-now-open::before { content: ""; position: absolute; inset: 0; border-radius: var(--r-sheet); }
+  .ui-now-meta { margin-top: 4px; font-size: 1.0625rem; line-height: 1.375rem; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+  .ui-now-actions { position: relative; z-index: 1; display: flex; gap: 8px; margin-top: 20px; }
+  .ui-now-actions > .ui-button { flex: 1; }
+
+  .ui-line { --time: 44px; padding: 0 16px; }
+  .ui-line-item, .ui-line-now, .ui-line-gap { position: relative; display: grid; grid-template-columns: var(--time) 24px minmax(0, 1fr) auto; column-gap: 12px; }
+  .ui-line-item { min-height: 56px; padding: 8px 0; align-items: start; }
+  .ui-line-item::before, .ui-line-gap > i { content: ""; position: absolute; left: calc(var(--time) + 23.5px); top: 0; bottom: 0; width: 1px; background: var(--hairline-strong); }
+  .ui-line-item:first-child::before { top: 20px; }
+  .ui-line-item[data-last]::before { bottom: auto; height: 20px; }
+  .ui-line-item[data-last]:first-child::before { display: none; }
+  .ui-line-time { padding-top: 2px; text-align: right; font-size: 0.8125rem; line-height: 1.375rem; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+  .ui-line-mark { position: relative; z-index: 1; display: grid; place-items: center; min-height: 24px; }
+  .ui-line-mark > .ui-check, .ui-line-dot { box-shadow: 0 0 0 4px var(--bg); background-color: var(--bg); }
+  .ui-line-mark > .ui-check[aria-checked="true"] { background-color: var(--check, var(--accent-mark)); }
+  .ui-line-dot { width: 9px; height: 9px; border-radius: 50%; background-color: var(--tone, var(--text-tertiary)); }
+  .ui-line-text { display: block; min-width: 0; min-height: 40px; text-align: left; }
+  button.ui-line-text { position: relative; margin: -8px 0; padding: 8px 0; transition: opacity var(--fast) var(--enter); }
+  button.ui-line-text:active { opacity: 0.6; }
+  .ui-line-title { display: block; line-height: 1.5rem; overflow-wrap: anywhere; }
+  .ui-line-sub { display: flex; align-items: center; gap: 6px; font-size: 0.8125rem; line-height: 1.125rem; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+  .ui-line-trail { align-self: center; }
+  .ui-line-item[data-state="past"] .ui-line-title { color: var(--text-secondary); }
+  .ui-line-item[data-state="next"] .ui-line-title { font-weight: 600; }
+  .ui-line-item[data-state="open"] .ui-line-title { color: var(--text-secondary); }
+  .ui-line-item[data-state="open"] .ui-line-dot { background-color: var(--bg); border: 1.5px dashed var(--text-tertiary); width: 13px; height: 13px; }
+  .ui-line-now { align-items: center; height: 24px; }
+  .ui-line-now > span { text-align: right; font-size: 0.8125rem; line-height: 1.125rem; font-weight: 600; color: var(--accent-ink); font-variant-numeric: tabular-nums; }
+  .ui-line-now > i { grid-column: 2 / -1; height: 2px; margin-left: 7px; border-radius: 1px; background: var(--accent-mark); }
+  .ui-line-now > i::before { content: ""; position: absolute; left: calc(var(--time) + 19px); top: 7px; width: 10px; height: 10px; border-radius: 50%; background: var(--accent-mark); }
+  .ui-line-gap { min-height: 28px; align-items: center; }
+  .ui-line-gap[data-size="0"] { min-height: 12px; }
+  .ui-line-gap[data-size="2"] { min-height: 44px; }
+  .ui-line-gap[data-size="3"] { min-height: 64px; }
+  .ui-line-gap > i { background: none; border-left: 1px dashed var(--hairline-strong); }
+  .ui-line-gap > span:last-child { grid-column: 3; font-size: 0.8125rem; line-height: 1.125rem; color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
+
+  .ui-steps { display: flex; gap: 6px; padding: 0 16px; }
+  .ui-step { flex: 1; min-width: 0; min-height: 44px; display: flex; flex-direction: column; justify-content: center; gap: 6px; text-align: left; font-size: 0.8125rem; line-height: 1.125rem; color: var(--text-tertiary); }
+  .ui-step > i { height: 3px; border-radius: 2px; background: var(--surface-3); transition: background var(--base) var(--enter); }
+  .ui-step > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ui-step[data-state="past"] > i { background: var(--text-tertiary); }
+  .ui-step[data-state="now"] > i { background: var(--accent-mark); }
+  .ui-step[data-state="now"] { color: var(--text-primary); font-weight: 600; }
+  .ui-step:active { opacity: 0.6; }
+
+  .ui-hold { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; transition: transform var(--base) var(--enter); }
+  .ui-hold[data-held] { transform: scale(0.98); }
+
+  .ui-stepper[data-size="l"] { display: grid; grid-template: "value value" auto "less more" 64px / 1fr 1fr; gap: 8px; height: auto; background: none; }
+  .ui-stepper[data-size="l"] .ui-stepper-value { grid-area: value; flex-direction: column; align-items: center; gap: 0; }
+  .ui-stepper[data-size="l"] .ui-stepper-input { width: 100%; max-width: 172px; font-size: 4rem; line-height: 4.25rem; letter-spacing: -0.02em; field-sizing: fixed; }
+  .ui-stepper[data-size="l"][data-long] .ui-stepper-input { font-size: 3rem; }
+  .ui-stepper[data-size="l"] .ui-unit { font-size: 1.0625rem; line-height: 1.375rem; }
+  .ui-stepper[data-size="l"] .ui-stepper-button { width: 100%; height: 64px; background: var(--surface-3); color: var(--text-primary); }
+
+  .ui-timer { position: relative; display: flex; flex-direction: column; height: 100%; padding-bottom: calc(16px + var(--safe-b)); }
+  .ui-timer-fill { position: absolute; inset: 0; background: color-mix(in oklab, var(--tone) var(--wash), var(--bg)); transform-origin: 50% 100%; transform: scaleY(var(--part)); transition: transform 1s linear; }
+  .ui-timer > :not(.ui-timer-fill) { position: relative; }
+  .ui-timer-middle { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 0 24px; text-align: center; }
+  .ui-timer-title { font-size: 1.375rem; line-height: 1.75rem; font-weight: 600; text-wrap: balance; }
+  .ui-timer-time { font-size: 6rem; line-height: 6rem; font-weight: 600; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; transition: color var(--base) var(--enter); }
+  .ui-timer-time[data-long] { font-size: 4rem; line-height: 6rem; }
+  .ui-timer:not([data-running]) .ui-timer-time { color: var(--text-secondary); }
+  .ui-timer-line { font-size: 1.0625rem; line-height: 1.375rem; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+  .ui-timer-controls { flex: none; padding: 0 24px; }
+  .ui-timer-buttons { display: grid; grid-template-columns: 1fr 88px 1fr; align-items: center; gap: 16px; }
+  .ui-timer-main.ui-icon-button { width: 88px; height: 88px; }
+  .ui-timer .ui-timer-side { background: color-mix(in oklab, var(--text-primary) 12%, transparent); padding: 0 8px; }
+  .ui-timer span.ui-timer-side { background: none; }
+  .ui-timer-note { margin-top: 24px; text-align: center; font-size: 0.8125rem; line-height: 1.125rem; color: var(--text-secondary); text-wrap: balance; }
+  .ui-timer :is(.ui-mode-bar, .ui-timer-controls, .ui-timer-line, .ui-timer-extra) { transition: opacity 800ms var(--enter); }
+  .ui-timer[data-calm] :is(.ui-mode-bar, .ui-timer-controls, .ui-timer-line, .ui-timer-extra) { opacity: 0.3; }
 }
 
 /* The utility classes the components use. */

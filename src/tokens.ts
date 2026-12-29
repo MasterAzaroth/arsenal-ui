@@ -55,6 +55,8 @@ export const colours = {
     'text-tertiary': ok(0.64, 0.01, 290),
     'scrim': ok(0, 0, 0, 0.6),
     'status-bar': 'transparent',
+    // How much of an area's colour a large background takes on.
+    'wash': '28%',
     'success': ok(0.78, 0.11, 150),
     'success-tint': ok(0.78, 0.11, 150, 0.14),
     'warning': ok(0.78, 0.11, 80),
@@ -76,6 +78,7 @@ export const colours = {
     'scrim': ok(0, 0, 0, 0.32),
     // An installed web app always gets a white clock from iOS, so light needs something dark behind it.
     'status-bar': ok(0.18, 0.01, 290),
+    'wash': '14%',
     'success': ok(0.5, 0.13, 150),
     'success-tint': ok(0.5, 0.13, 150, 0.1),
     'warning': ok(0.5, 0.13, 80),
@@ -120,6 +123,8 @@ export const type = {
   'footnote': [13, 18, 400],
   'caption1': [12, 16, 400],
   'caption2': [11, 13, 400],
+  /** Only for a timer that fills the screen. */
+  'display-xl': [96, 96, 600],
   'display-l': [64, 68, 600],
   'display-m': [48, 52, 600],
 } as const;

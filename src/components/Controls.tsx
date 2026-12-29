@@ -84,7 +84,8 @@ function useNumberText(value: number | null, onChange: (value: number | null) =>
   };
 }
 
-export function Stepper({ value, onChange, label, unit, step = 1, min = 0, max = Infinity }: { value: number; onChange: (value: number) => void; label: string; unit?: string; step?: number; min?: number; max?: number }) {
+/** `size="l"`: big digits with wide buttons below, for modes, where it's read at arm's length and tapped without looking. */
+export function Stepper({ value, onChange, label, unit, step = 1, min = 0, max = Infinity, size = 'm' }: { value: number; onChange: (value: number) => void; label: string; unit?: string; step?: number; min?: number; max?: number; size?: 'm' | 'l' }) {
   const now = useRef(value), timer = useRef(0);
   useEffect(() => { now.current = value; }, [value]);
   useEffect(() => () => window.clearTimeout(timer.current), []);
@@ -96,11 +97,11 @@ export function Stepper({ value, onChange, label, unit, step = 1, min = 0, max =
   const text = useNumberText(value, v => { if (v !== null) { now.current = clamp(v); onChange(now.current); } });
   const side = (by: number, icon: IconName, name: string, off: boolean) => (
     <button type="button" className="ui-stepper-button" aria-label={`${label}: ${name}`} disabled={off} onClick={() => move(by)} onPointerDown={() => hold(by)} onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop} onContextMenu={e => e.preventDefault()}>
-      <Icon name={icon} />
+      <Icon name={icon} size={size === 'l' ? 24 : 20} />
     </button>
   );
   return (
-    <div className="ui-stepper" role="group" aria-label={label}>
+    <div className="ui-stepper" role="group" aria-label={label} data-size={size} data-long={text.value.length > 4 || undefined}>
       {side(-step, 'minus', 'less', value <= min)}
       <label className="ui-stepper-value"><input className="ui-stepper-input" inputMode="decimal" autoComplete="off" aria-label={unit ? `${label} in ${unit}` : label} size={Math.max(1, text.value.length)} {...text} />{unit && <span className="ui-unit" style={{ marginLeft: 0 }}>{unit}</span>}</label>
       {side(step, 'plus', 'more', value >= max)}

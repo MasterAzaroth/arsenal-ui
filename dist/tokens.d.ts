@@ -44,6 +44,7 @@ export declare const colours: {
         readonly 'text-tertiary': string;
         readonly scrim: string;
         readonly 'status-bar': "transparent";
+        readonly wash: "28%";
         readonly success: string;
         readonly 'success-tint': string;
         readonly warning: string;
@@ -71,6 +72,7 @@ export declare const colours: {
         readonly 'text-tertiary': string;
         readonly scrim: string;
         readonly 'status-bar': string;
+        readonly wash: "14%";
         readonly success: string;
         readonly 'success-tint': string;
         readonly warning: string;
@@ -106,6 +108,8 @@ export declare const type: {
     readonly footnote: readonly [13, 18, 400];
     readonly caption1: readonly [12, 16, 400];
     readonly caption2: readonly [11, 13, 400];
+    /** Only for a timer that fills the screen. */
+    readonly 'display-xl': readonly [96, 96, 600];
     readonly 'display-l': readonly [64, 68, 600];
     readonly 'display-m': readonly [48, 52, 600];
 };
