@@ -154,7 +154,12 @@ function ModePanel({ onClose, source, label, colour, children }: { onClose: () =
     <motion.div className="ui-mode-layer" animate={{ opacity: present || !still ? 1 : 0 }} initial={{ opacity: still ? 0 : 1 }} transition={{ duration: timing.fast / 1000 }}>
       <motion.div className="ui-scrim" style={{ opacity: dim }} />
       <motion.div ref={panel} role="dialog" aria-modal={present} aria-label={label} tabIndex={-1} className="ui-mode" style={{ clipPath, y, scale, '--tone': colour ?? 'var(--accent-mark)' } as unknown as CSSProperties}
-        onKeyDown={e => { if (e.key === 'Escape' && !e.defaultPrevented) { e.stopPropagation(); onClose(); } keepFocus(e, panel.current); }}>
+        onKeyDown={e => {
+          // React also brings keys here that were pressed in a sheet over the session. They belong to the sheet.
+          if ((e.target as Element).closest('dialog, [role="dialog"], [role="alertdialog"]') !== panel.current) return;
+          if (e.key === 'Escape' && !e.defaultPrevented) { e.stopPropagation(); onClose(); }
+          keepFocus(e, panel.current);
+        }}>
         <motion.div className="ui-mode-card" style={{ opacity: card }} aria-hidden="true" inert><div ref={ghost} /></motion.div>
         <motion.div className="ui-mode-body" style={{ opacity: inside, y: rise }}>{children}</motion.div>
         <motion.div className="ui-mode-edge" style={{ opacity: edge, borderRadius: round }} aria-hidden="true" />

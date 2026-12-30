@@ -19,7 +19,7 @@ export interface SheetAction {
     destructive?: boolean;
     disabled?: boolean;
 }
-/** A short list of things to do with one item. */
+/** A short list of things to do with one item. As tall as it is: a menu whose end is cut off looks broken. */
 export declare function ActionSheet({ open, onClose, title, actions }: {
     open: boolean;
     onClose: () => void;

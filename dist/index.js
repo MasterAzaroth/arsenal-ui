@@ -118,6 +118,117 @@ function useWakeLock(on) {
 		};
 	}, [on]);
 }
+// src/camera.ts
+var widthOf = (b) => b.right - b.left;
+var heightOf = (b) => b.bottom - b.top;
+var between = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
+/** The view that shows a point of the world in the middle of the frame. */
+var lookAt = (x, y, z, frame) => ({
+	x: (frame.left + frame.right) / 2 - x * z,
+	y: (frame.top + frame.bottom) / 2 - y * z,
+	z
+});
+/** The view that shows a whole box, as large as `max` allows. */
+function fitView(box, frame, max = 1e400) {
+	const z = Math.min(max, widthOf(frame) / widthOf(box), heightOf(frame) / heightOf(box));
+	return lookAt((box.left + box.right) / 2, (box.top + box.bottom) / 2, z, frame);
+}
+/** Zooms so that what lies under a point of the screen stays there. */
+var zoomAbout = (v, sx, sy, z) => ({
+	x: sx - (sx - v.x) / v.z * z,
+	y: sy - (sy - v.y) / v.z * z,
+	z
+});
+/** Where x and y may be at this zoom. Something smaller than the frame sits in its middle. */
+function ranges({ box }, z, frame) {
+	const axis = (a, b, from, to) => {
+		const spare = to - from - (b - a) * z;
+		return spare >= 0 ? [from + spare / 2 - a * z, from + spare / 2 - a * z] : [to - b * z, from - a * z];
+	};
+	return {
+		x: axis(box.left, box.right, frame.left, frame.right),
+		y: axis(box.top, box.bottom, frame.top, frame.bottom)
+	};
+}
+function keepInside(v, limits, frame) {
+	const middle = {
+		x: (frame.left + frame.right) / 2,
+		y: (frame.top + frame.bottom) / 2
+	};
+	const at = zoomAbout(v, middle.x, middle.y, between(v.z, limits.min, limits.max)), r = ranges(limits, at.z, frame);
+	return {
+		x: between(at.x, ...r.x),
+		y: between(at.y, ...r.y),
+		z: at.z
+	};
+}
+/** Past the edge everything follows more and more slowly, like a rubber band. `size`: of the frame, in px. */
+function rubber(value, [lo, hi], size) {
+	const past = value < lo ? lo - value : value > hi ? value - hi : 0;
+	if (!past) return value;
+	const give = (1 - 1 / (past * .55 / size + 1)) * size;
+	return value < lo ? lo - give : hi + give;
+}
+/** The way back: where the finger has to be for the band to stand here. */
+function unrubber(value, [lo, hi], size) {
+	const give = value < lo ? lo - value : value > hi ? value - hi : 0;
+	if (!give) return value;
+	const past = (1 / (1 - Math.min(.98, give / size)) - 1) * size / .55;
+	return value < lo ? lo - past : hi + past;
+}
+/** The same for the zoom. */
+var rubberZoom = (z, min, max) => z < min ? min * (z / min) ** .35 : z > max ? max * (z / max) ** .35 : z;
+/** One frame of rolling on after letting go. Past the edge a spring pulls it back. `speed` in px per ms. */
+function roll({ at, speed }, [lo, hi], ms) {
+	const edge = at < lo ? lo : at > hi ? hi : null;
+	if (edge === null) {
+		const next = speed * .9965 ** ms;
+		return {
+			at: at + (speed + next) / 2 * ms,
+			speed: next
+		};
+	}
+	let x = at - edge, v = speed;
+	for (let left = ms; left > 0; left -= 4) {
+		const dt = Math.min(4, left);
+		v += (-22e-5 * x - .03 * v) * dt;
+		x += v * dt;
+	}
+	return {
+		at: edge + x,
+		speed: v
+	};
+}
+/** Stands still, inside its range. */
+var atRest = ({ at, speed }, [lo, hi]) => Math.abs(speed) < .012 && at > lo - .4 && at < hi + .4;
+/**
+* The way from one view to another: out, across and in again, so it never feels like a jump (van Wijk and Nuij, 2003).
+* `at(0)` is the start and `at(1)` the goal, both exactly. `ms` is longer the further it goes, within reason.
+*/
+function flight(from, to, frame) {
+	const RHO = 1.3, size = Math.max(1, Math.min(widthOf(frame), heightOf(frame)));
+	const cx = (frame.left + frame.right) / 2, cy = (frame.top + frame.bottom) / 2;
+	const point = (v) => [(cx - v.x) / v.z, (cy - v.y) / v.z];
+	const [x0, y0] = point(from), [x1, y1] = point(to), w0 = size / from.z, w1 = size / to.z, far = Math.hypot(x1 - x0, y1 - y0);
+	const near = far < 1e-6 * w0 || far < 1e-6;
+	const b = (w, sign) => (w1 * w1 - w0 * w0 + sign * RHO ** 4 * far * far) / (2 * w * RHO * RHO * far);
+	const r = (n) => Math.log(Math.sqrt(n * n + 1) - n);
+	const r0 = near ? 0 : r(b(w0, 1)), length = near ? Math.abs(Math.log(w1 / w0)) / RHO : (r(b(w1, -1)) - r0) / RHO;
+	const at = (t) => {
+		if (t <= 0) return from;
+		if (t >= 1) return to;
+		const s = t * length;
+		if (near) return lookAt(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, size / (w0 * Math.exp(Math.sign(w1 - w0) * RHO * s)), frame);
+		const along = w0 / (RHO * RHO * far) * (Math.cosh(r0) * Math.tanh(RHO * s + r0) - Math.sinh(r0));
+		return lookAt(x0 + along * (x1 - x0), y0 + along * (y1 - y0), size / (w0 * Math.cosh(r0) / Math.cosh(RHO * s + r0)), frame);
+	};
+	return {
+		ms: between(260 + length * 170, 300, 900),
+		at
+	};
+}
+/** Starts and lands softly. */
+var soft = (t) => t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
 // node_modules/lucide-react/dist/esm/shared/src/utils/toKebabCase.mjs
 var toKebabCase = (value) => {
 	if (/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value)) return value;
@@ -292,7 +403,7 @@ function createLucideIcon(iconDataOrName, iconNode = [], aliases = []) {
 	return Component;
 }
 // node_modules/lucide-react/dist/esm/icons/archive.mjs
-var __iconData$77 = {
+var __iconData$79 = {
 	name: "archive",
 	size: 24,
 	node: [
@@ -314,10 +425,10 @@ var __iconData$77 = {
 		}]
 	]
 };
-__iconData$77.node;
-var Archive = createLucideIcon(__iconData$77);
+__iconData$79.node;
+var Archive = createLucideIcon(__iconData$79);
 // node_modules/lucide-react/dist/esm/icons/arrow-left-right.mjs
-var __iconData$76 = {
+var __iconData$78 = {
 	name: "arrow-left-right",
 	size: 24,
 	node: [
@@ -339,10 +450,10 @@ var __iconData$76 = {
 		}]
 	]
 };
-__iconData$76.node;
-var ArrowLeftRight = createLucideIcon(__iconData$76);
+__iconData$78.node;
+var ArrowLeftRight = createLucideIcon(__iconData$78);
 // node_modules/lucide-react/dist/esm/icons/arrow-right.mjs
-var __iconData$75 = {
+var __iconData$77 = {
 	name: "arrow-right",
 	size: 24,
 	node: [["path", {
@@ -353,10 +464,10 @@ var __iconData$75 = {
 		key: "xquz4c"
 	}]]
 };
-__iconData$75.node;
-var ArrowRight = createLucideIcon(__iconData$75);
+__iconData$77.node;
+var ArrowRight = createLucideIcon(__iconData$77);
 // node_modules/lucide-react/dist/esm/icons/arrow-up.mjs
-var __iconData$74 = {
+var __iconData$76 = {
 	name: "arrow-up",
 	size: 24,
 	node: [["path", {
@@ -367,10 +478,10 @@ var __iconData$74 = {
 		key: "x0mq9r"
 	}]]
 };
-__iconData$74.node;
-var ArrowUp = createLucideIcon(__iconData$74);
+__iconData$76.node;
+var ArrowUp = createLucideIcon(__iconData$76);
 // node_modules/lucide-react/dist/esm/icons/ban.mjs
-var __iconData$73 = {
+var __iconData$75 = {
 	name: "ban",
 	size: 24,
 	node: [["circle", {
@@ -383,10 +494,10 @@ var __iconData$73 = {
 		key: "196cmz"
 	}]]
 };
-__iconData$73.node;
-var Ban = createLucideIcon(__iconData$73);
+__iconData$75.node;
+var Ban = createLucideIcon(__iconData$75);
 // node_modules/lucide-react/dist/esm/icons/barcode.mjs
-var __iconData$72 = {
+var __iconData$74 = {
 	name: "barcode",
 	size: 24,
 	node: [
@@ -412,10 +523,10 @@ var __iconData$72 = {
 		}]
 	]
 };
-__iconData$72.node;
-var Barcode = createLucideIcon(__iconData$72);
+__iconData$74.node;
+var Barcode = createLucideIcon(__iconData$74);
 // node_modules/lucide-react/dist/esm/icons/book-open.mjs
-var __iconData$71 = {
+var __iconData$73 = {
 	name: "book-open",
 	size: 24,
 	node: [["path", {
@@ -426,10 +537,10 @@ var __iconData$71 = {
 		key: "1hjely"
 	}]]
 };
-__iconData$71.node;
-var BookOpen = createLucideIcon(__iconData$71);
+__iconData$73.node;
+var BookOpen = createLucideIcon(__iconData$73);
 // node_modules/lucide-react/dist/esm/icons/calendar-days.mjs
-var __iconData$70 = {
+var __iconData$72 = {
 	name: "calendar-days",
 	size: 24,
 	node: [
@@ -479,10 +590,10 @@ var __iconData$70 = {
 		}]
 	]
 };
-__iconData$70.node;
-var CalendarDays = createLucideIcon(__iconData$70);
+__iconData$72.node;
+var CalendarDays = createLucideIcon(__iconData$72);
 // node_modules/lucide-react/dist/esm/icons/calendar.mjs
-var __iconData$69 = {
+var __iconData$71 = {
 	name: "calendar",
 	size: 24,
 	node: [
@@ -508,10 +619,10 @@ var __iconData$69 = {
 		}]
 	]
 };
-__iconData$69.node;
-var Calendar = createLucideIcon(__iconData$69);
+__iconData$71.node;
+var Calendar = createLucideIcon(__iconData$71);
 // node_modules/lucide-react/dist/esm/icons/camera.mjs
-var __iconData$68 = {
+var __iconData$70 = {
 	name: "camera",
 	size: 24,
 	node: [["path", {
@@ -524,10 +635,10 @@ var __iconData$68 = {
 		key: "1vg3eu"
 	}]]
 };
-__iconData$68.node;
-var Camera = createLucideIcon(__iconData$68);
+__iconData$70.node;
+var Camera = createLucideIcon(__iconData$70);
 // node_modules/lucide-react/dist/esm/icons/chart-column.mjs
-var __iconData$67 = {
+var __iconData$69 = {
 	name: "chart-column",
 	size: 24,
 	node: [
@@ -550,10 +661,10 @@ var __iconData$67 = {
 	],
 	aliases: ["bar-chart-3"]
 };
-__iconData$67.node;
-var ChartColumn = createLucideIcon(__iconData$67);
+__iconData$69.node;
+var ChartColumn = createLucideIcon(__iconData$69);
 // node_modules/lucide-react/dist/esm/icons/chart-gantt.mjs
-var __iconData$66 = {
+var __iconData$68 = {
 	name: "chart-gantt",
 	size: 24,
 	node: [
@@ -575,10 +686,10 @@ var __iconData$66 = {
 		}]
 	]
 };
-__iconData$66.node;
-var ChartGantt = createLucideIcon(__iconData$66);
+__iconData$68.node;
+var ChartGantt = createLucideIcon(__iconData$68);
 // node_modules/lucide-react/dist/esm/icons/check.mjs
-var __iconData$65 = {
+var __iconData$67 = {
 	name: "check",
 	size: 24,
 	node: [["path", {
@@ -586,10 +697,10 @@ var __iconData$65 = {
 		key: "1gmf2c"
 	}]]
 };
-__iconData$65.node;
-var Check$1 = createLucideIcon(__iconData$65);
+__iconData$67.node;
+var Check$1 = createLucideIcon(__iconData$67);
 // node_modules/lucide-react/dist/esm/icons/chevron-down.mjs
-var __iconData$64 = {
+var __iconData$66 = {
 	name: "chevron-down",
 	size: 24,
 	node: [["path", {
@@ -597,10 +708,10 @@ var __iconData$64 = {
 		key: "qrunsl"
 	}]]
 };
-__iconData$64.node;
-var ChevronDown = createLucideIcon(__iconData$64);
+__iconData$66.node;
+var ChevronDown = createLucideIcon(__iconData$66);
 // node_modules/lucide-react/dist/esm/icons/chevron-left.mjs
-var __iconData$63 = {
+var __iconData$65 = {
 	name: "chevron-left",
 	size: 24,
 	node: [["path", {
@@ -608,10 +719,10 @@ var __iconData$63 = {
 		key: "1wnfg3"
 	}]]
 };
-__iconData$63.node;
-var ChevronLeft = createLucideIcon(__iconData$63);
+__iconData$65.node;
+var ChevronLeft = createLucideIcon(__iconData$65);
 // node_modules/lucide-react/dist/esm/icons/chevron-right.mjs
-var __iconData$62 = {
+var __iconData$64 = {
 	name: "chevron-right",
 	size: 24,
 	node: [["path", {
@@ -619,10 +730,10 @@ var __iconData$62 = {
 		key: "mthhwq"
 	}]]
 };
-__iconData$62.node;
-var ChevronRight = createLucideIcon(__iconData$62);
+__iconData$64.node;
+var ChevronRight = createLucideIcon(__iconData$64);
 // node_modules/lucide-react/dist/esm/icons/chevron-up.mjs
-var __iconData$61 = {
+var __iconData$63 = {
 	name: "chevron-up",
 	size: 24,
 	node: [["path", {
@@ -630,10 +741,10 @@ var __iconData$61 = {
 		key: "153udz"
 	}]]
 };
-__iconData$61.node;
-var ChevronUp = createLucideIcon(__iconData$61);
+__iconData$63.node;
+var ChevronUp = createLucideIcon(__iconData$63);
 // node_modules/lucide-react/dist/esm/icons/circle-check.mjs
-var __iconData$60 = {
+var __iconData$62 = {
 	name: "circle-check",
 	size: 24,
 	node: [["circle", {
@@ -647,10 +758,10 @@ var __iconData$60 = {
 	}]],
 	aliases: ["check-circle-2"]
 };
-__iconData$60.node;
-var CircleCheck = createLucideIcon(__iconData$60);
+__iconData$62.node;
+var CircleCheck = createLucideIcon(__iconData$62);
 // node_modules/lucide-react/dist/esm/icons/circle.mjs
-var __iconData$59 = {
+var __iconData$61 = {
 	name: "circle",
 	size: 24,
 	node: [["circle", {
@@ -660,10 +771,10 @@ var __iconData$59 = {
 		key: "1mglay"
 	}]]
 };
-__iconData$59.node;
-var Circle = createLucideIcon(__iconData$59);
+__iconData$61.node;
+var Circle = createLucideIcon(__iconData$61);
 // node_modules/lucide-react/dist/esm/icons/clipboard-paste.mjs
-var __iconData$58 = {
+var __iconData$60 = {
 	name: "clipboard-paste",
 	size: 24,
 	node: [
@@ -693,10 +804,10 @@ var __iconData$58 = {
 		}]
 	]
 };
-__iconData$58.node;
-var ClipboardPaste = createLucideIcon(__iconData$58);
+__iconData$60.node;
+var ClipboardPaste = createLucideIcon(__iconData$60);
 // node_modules/lucide-react/dist/esm/icons/clock.mjs
-var __iconData$57 = {
+var __iconData$59 = {
 	name: "clock",
 	size: 24,
 	node: [["circle", {
@@ -709,10 +820,10 @@ var __iconData$57 = {
 		key: "mmk7yg"
 	}]]
 };
-__iconData$57.node;
-var Clock = createLucideIcon(__iconData$57);
+__iconData$59.node;
+var Clock = createLucideIcon(__iconData$59);
 // node_modules/lucide-react/dist/esm/icons/cloud-fog.mjs
-var __iconData$56 = {
+var __iconData$58 = {
 	name: "cloud-fog",
 	size: 24,
 	node: [
@@ -730,10 +841,10 @@ var __iconData$56 = {
 		}]
 	]
 };
-__iconData$56.node;
-var CloudFog = createLucideIcon(__iconData$56);
+__iconData$58.node;
+var CloudFog = createLucideIcon(__iconData$58);
 // node_modules/lucide-react/dist/esm/icons/copy.mjs
-var __iconData$55 = {
+var __iconData$57 = {
 	name: "copy",
 	size: 24,
 	node: [["rect", {
@@ -749,10 +860,10 @@ var __iconData$55 = {
 		key: "zix9uf"
 	}]]
 };
-__iconData$55.node;
-var Copy = createLucideIcon(__iconData$55);
+__iconData$57.node;
+var Copy = createLucideIcon(__iconData$57);
 // node_modules/lucide-react/dist/esm/icons/crown.mjs
-var __iconData$54 = {
+var __iconData$56 = {
 	name: "crown",
 	size: 24,
 	node: [["path", {
@@ -763,10 +874,10 @@ var __iconData$54 = {
 		key: "11awu3"
 	}]]
 };
-__iconData$54.node;
-var Crown = createLucideIcon(__iconData$54);
+__iconData$56.node;
+var Crown = createLucideIcon(__iconData$56);
 // node_modules/lucide-react/dist/esm/icons/delete.mjs
-var __iconData$53 = {
+var __iconData$55 = {
 	name: "delete",
 	size: 24,
 	node: [
@@ -784,10 +895,10 @@ var __iconData$53 = {
 		}]
 	]
 };
-__iconData$53.node;
-var Delete = createLucideIcon(__iconData$53);
+__iconData$55.node;
+var Delete = createLucideIcon(__iconData$55);
 // node_modules/lucide-react/dist/esm/icons/download.mjs
-var __iconData$52 = {
+var __iconData$54 = {
 	name: "download",
 	size: 24,
 	node: [
@@ -805,10 +916,10 @@ var __iconData$52 = {
 		}]
 	]
 };
-__iconData$52.node;
-var Download = createLucideIcon(__iconData$52);
+__iconData$54.node;
+var Download = createLucideIcon(__iconData$54);
 // node_modules/lucide-react/dist/esm/icons/dumbbell.mjs
-var __iconData$51 = {
+var __iconData$53 = {
 	name: "dumbbell",
 	size: 24,
 	node: [
@@ -834,10 +945,10 @@ var __iconData$51 = {
 		}]
 	]
 };
-__iconData$51.node;
-var Dumbbell = createLucideIcon(__iconData$51);
+__iconData$53.node;
+var Dumbbell = createLucideIcon(__iconData$53);
 // node_modules/lucide-react/dist/esm/icons/ellipsis.mjs
-var __iconData$50 = {
+var __iconData$52 = {
 	name: "ellipsis",
 	size: 24,
 	node: [
@@ -862,10 +973,10 @@ var __iconData$50 = {
 	],
 	aliases: ["more-horizontal"]
 };
-__iconData$50.node;
-var Ellipsis = createLucideIcon(__iconData$50);
+__iconData$52.node;
+var Ellipsis = createLucideIcon(__iconData$52);
 // node_modules/lucide-react/dist/esm/icons/face-grinning.mjs
-var __iconData$49 = {
+var __iconData$51 = {
 	name: "face-grinning",
 	size: 24,
 	node: [
@@ -890,10 +1001,10 @@ var __iconData$49 = {
 	],
 	aliases: ["laugh"]
 };
-__iconData$49.node;
-var FaceGrinning = createLucideIcon(__iconData$49);
+__iconData$51.node;
+var FaceGrinning = createLucideIcon(__iconData$51);
 // node_modules/lucide-react/dist/esm/icons/face-expressionless.mjs
-var __iconData$48 = {
+var __iconData$50 = {
 	name: "face-expressionless",
 	size: 24,
 	node: [
@@ -918,10 +1029,10 @@ var __iconData$48 = {
 	],
 	aliases: ["annoyed"]
 };
-__iconData$48.node;
-var FaceExpressionless = createLucideIcon(__iconData$48);
+__iconData$50.node;
+var FaceExpressionless = createLucideIcon(__iconData$50);
 // node_modules/lucide-react/dist/esm/icons/face-neutral.mjs
-var __iconData$47 = {
+var __iconData$49 = {
 	name: "face-neutral",
 	size: 24,
 	node: [
@@ -946,10 +1057,10 @@ var __iconData$47 = {
 	],
 	aliases: ["meh"]
 };
-__iconData$47.node;
-var FaceNeutral = createLucideIcon(__iconData$47);
+__iconData$49.node;
+var FaceNeutral = createLucideIcon(__iconData$49);
 // node_modules/lucide-react/dist/esm/icons/face-slightly-frowning.mjs
-var __iconData$46 = {
+var __iconData$48 = {
 	name: "face-slightly-frowning",
 	size: 24,
 	node: [
@@ -974,10 +1085,10 @@ var __iconData$46 = {
 	],
 	aliases: ["frown"]
 };
-__iconData$46.node;
-var FaceSlightlyFrowning = createLucideIcon(__iconData$46);
+__iconData$48.node;
+var FaceSlightlyFrowning = createLucideIcon(__iconData$48);
 // node_modules/lucide-react/dist/esm/icons/face-slightly-smiling.mjs
-var __iconData$45 = {
+var __iconData$47 = {
 	name: "face-slightly-smiling",
 	size: 24,
 	node: [
@@ -1002,10 +1113,10 @@ var __iconData$45 = {
 	],
 	aliases: ["smile"]
 };
-__iconData$45.node;
-var FaceSlightlySmiling = createLucideIcon(__iconData$45);
+__iconData$47.node;
+var FaceSlightlySmiling = createLucideIcon(__iconData$47);
 // node_modules/lucide-react/dist/esm/icons/flame.mjs
-var __iconData$44 = {
+var __iconData$46 = {
 	name: "flame",
 	size: 24,
 	node: [["path", {
@@ -1013,10 +1124,10 @@ var __iconData$44 = {
 		key: "1slcih"
 	}]]
 };
-__iconData$44.node;
-var Flame = createLucideIcon(__iconData$44);
+__iconData$46.node;
+var Flame = createLucideIcon(__iconData$46);
 // node_modules/lucide-react/dist/esm/icons/git-fork.mjs
-var __iconData$43 = {
+var __iconData$45 = {
 	name: "git-fork",
 	size: 24,
 	node: [
@@ -1048,10 +1159,10 @@ var __iconData$43 = {
 		}]
 	]
 };
-__iconData$43.node;
-var GitFork = createLucideIcon(__iconData$43);
+__iconData$45.node;
+var GitFork = createLucideIcon(__iconData$45);
 // node_modules/lucide-react/dist/esm/icons/grip-vertical.mjs
-var __iconData$42 = {
+var __iconData$44 = {
 	name: "grip-vertical",
 	size: 24,
 	node: [
@@ -1093,10 +1204,10 @@ var __iconData$42 = {
 		}]
 	]
 };
-__iconData$42.node;
-var GripVertical = createLucideIcon(__iconData$42);
+__iconData$44.node;
+var GripVertical = createLucideIcon(__iconData$44);
 // node_modules/lucide-react/dist/esm/icons/guitar.mjs
-var __iconData$41 = {
+var __iconData$43 = {
 	name: "guitar",
 	size: 24,
 	node: [
@@ -1118,10 +1229,10 @@ var __iconData$41 = {
 		}]
 	]
 };
-__iconData$41.node;
-var Guitar = createLucideIcon(__iconData$41);
+__iconData$43.node;
+var Guitar = createLucideIcon(__iconData$43);
 // node_modules/lucide-react/dist/esm/icons/hexagon.mjs
-var __iconData$40 = {
+var __iconData$42 = {
 	name: "hexagon",
 	size: 24,
 	node: [["path", {
@@ -1129,10 +1240,10 @@ var __iconData$40 = {
 		key: "bp440h"
 	}]]
 };
-__iconData$40.node;
-var Hexagon = createLucideIcon(__iconData$40);
+__iconData$42.node;
+var Hexagon = createLucideIcon(__iconData$42);
 // node_modules/lucide-react/dist/esm/icons/inbox.mjs
-var __iconData$39 = {
+var __iconData$41 = {
 	name: "inbox",
 	size: 24,
 	node: [["polyline", {
@@ -1143,10 +1254,10 @@ var __iconData$39 = {
 		key: "1gpv7n"
 	}]]
 };
-__iconData$39.node;
-var Inbox = createLucideIcon(__iconData$39);
+__iconData$41.node;
+var Inbox = createLucideIcon(__iconData$41);
 // node_modules/lucide-react/dist/esm/icons/info.mjs
-var __iconData$38 = {
+var __iconData$40 = {
 	name: "info",
 	size: 24,
 	node: [
@@ -1166,10 +1277,10 @@ var __iconData$38 = {
 		}]
 	]
 };
-__iconData$38.node;
-var Info = createLucideIcon(__iconData$38);
+__iconData$40.node;
+var Info = createLucideIcon(__iconData$40);
 // node_modules/lucide-react/dist/esm/icons/layers.mjs
-var __iconData$37 = {
+var __iconData$39 = {
 	name: "layers",
 	size: 24,
 	node: [
@@ -1188,10 +1299,10 @@ var __iconData$37 = {
 	],
 	aliases: ["layers-3"]
 };
-__iconData$37.node;
-var Layers = createLucideIcon(__iconData$37);
+__iconData$39.node;
+var Layers = createLucideIcon(__iconData$39);
 // node_modules/lucide-react/dist/esm/icons/layout-template.mjs
-var __iconData$36 = {
+var __iconData$38 = {
 	name: "layout-template",
 	size: 24,
 	node: [
@@ -1221,10 +1332,10 @@ var __iconData$36 = {
 		}]
 	]
 };
-__iconData$36.node;
-var LayoutTemplate = createLucideIcon(__iconData$36);
+__iconData$38.node;
+var LayoutTemplate = createLucideIcon(__iconData$38);
 // node_modules/lucide-react/dist/esm/icons/link.mjs
-var __iconData$35 = {
+var __iconData$37 = {
 	name: "link",
 	size: 24,
 	node: [
@@ -1242,10 +1353,10 @@ var __iconData$35 = {
 		}]
 	]
 };
-__iconData$35.node;
-var Link = createLucideIcon(__iconData$35);
+__iconData$37.node;
+var Link = createLucideIcon(__iconData$37);
 // node_modules/lucide-react/dist/esm/icons/list-filter.mjs
-var __iconData$34 = {
+var __iconData$36 = {
 	name: "list-filter",
 	size: 24,
 	node: [
@@ -1263,10 +1374,10 @@ var __iconData$34 = {
 		}]
 	]
 };
-__iconData$34.node;
-var ListFilter = createLucideIcon(__iconData$34);
+__iconData$36.node;
+var ListFilter = createLucideIcon(__iconData$36);
 // node_modules/lucide-react/dist/esm/icons/list-indent-decrease.mjs
-var __iconData$33 = {
+var __iconData$35 = {
 	name: "list-indent-decrease",
 	size: 24,
 	node: [
@@ -1289,10 +1400,10 @@ var __iconData$33 = {
 	],
 	aliases: ["outdent", "indent-decrease"]
 };
-__iconData$33.node;
-var ListIndentDecrease = createLucideIcon(__iconData$33);
+__iconData$35.node;
+var ListIndentDecrease = createLucideIcon(__iconData$35);
 // node_modules/lucide-react/dist/esm/icons/list-indent-increase.mjs
-var __iconData$32 = {
+var __iconData$34 = {
 	name: "list-indent-increase",
 	size: 24,
 	node: [
@@ -1315,10 +1426,10 @@ var __iconData$32 = {
 	],
 	aliases: ["indent", "indent-increase"]
 };
-__iconData$32.node;
-var ListIndentIncrease = createLucideIcon(__iconData$32);
+__iconData$34.node;
+var ListIndentIncrease = createLucideIcon(__iconData$34);
 // node_modules/lucide-react/dist/esm/icons/list.mjs
-var __iconData$31 = {
+var __iconData$33 = {
 	name: "list",
 	size: 24,
 	node: [
@@ -1348,10 +1459,10 @@ var __iconData$31 = {
 		}]
 	]
 };
-__iconData$31.node;
-var List = createLucideIcon(__iconData$31);
+__iconData$33.node;
+var List = createLucideIcon(__iconData$33);
 // node_modules/lucide-react/dist/esm/icons/locate-fixed.mjs
-var __iconData$30 = {
+var __iconData$32 = {
 	name: "locate-fixed",
 	size: 24,
 	node: [
@@ -1397,10 +1508,10 @@ var __iconData$30 = {
 		}]
 	]
 };
-__iconData$30.node;
-var LocateFixed = createLucideIcon(__iconData$30);
+__iconData$32.node;
+var LocateFixed = createLucideIcon(__iconData$32);
 // node_modules/lucide-react/dist/esm/icons/lock.mjs
-var __iconData$29 = {
+var __iconData$31 = {
 	name: "lock",
 	size: 24,
 	node: [["rect", {
@@ -1416,10 +1527,31 @@ var __iconData$29 = {
 		key: "fwvmzm"
 	}]]
 };
-__iconData$29.node;
-var Lock = createLucideIcon(__iconData$29);
+__iconData$31.node;
+var Lock = createLucideIcon(__iconData$31);
+// node_modules/lucide-react/dist/esm/icons/map.mjs
+var __iconData$30 = {
+	name: "map",
+	size: 24,
+	node: [
+		["path", {
+			d: "M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z",
+			key: "169xi5"
+		}],
+		["path", {
+			d: "M15 5.764v15",
+			key: "1pn4in"
+		}],
+		["path", {
+			d: "M9 3.236v15",
+			key: "1uimfh"
+		}]
+	]
+};
+__iconData$30.node;
+var Map$1 = createLucideIcon(__iconData$30);
 // node_modules/lucide-react/dist/esm/icons/minus.mjs
-var __iconData$28 = {
+var __iconData$29 = {
 	name: "minus",
 	size: 24,
 	node: [["path", {
@@ -1427,10 +1559,10 @@ var __iconData$28 = {
 		key: "1ays0h"
 	}]]
 };
-__iconData$28.node;
-var Minus = createLucideIcon(__iconData$28);
+__iconData$29.node;
+var Minus = createLucideIcon(__iconData$29);
 // node_modules/lucide-react/dist/esm/icons/notebook-text.mjs
-var __iconData$27 = {
+var __iconData$28 = {
 	name: "notebook-text",
 	size: 24,
 	node: [
@@ -1472,10 +1604,10 @@ var __iconData$27 = {
 		}]
 	]
 };
-__iconData$27.node;
-var NotebookText = createLucideIcon(__iconData$27);
+__iconData$28.node;
+var NotebookText = createLucideIcon(__iconData$28);
 // node_modules/lucide-react/dist/esm/icons/pause.mjs
-var __iconData$26 = {
+var __iconData$27 = {
 	name: "pause",
 	size: 24,
 	node: [["rect", {
@@ -1494,10 +1626,10 @@ var __iconData$26 = {
 		key: "1wsw3u"
 	}]]
 };
-__iconData$26.node;
-var Pause = createLucideIcon(__iconData$26);
+__iconData$27.node;
+var Pause = createLucideIcon(__iconData$27);
 // node_modules/lucide-react/dist/esm/icons/pencil.mjs
-var __iconData$25 = {
+var __iconData$26 = {
 	name: "pencil",
 	size: 24,
 	node: [["path", {
@@ -1508,10 +1640,10 @@ var __iconData$25 = {
 		key: "1mk7zo"
 	}]]
 };
-__iconData$25.node;
-var Pencil = createLucideIcon(__iconData$25);
+__iconData$26.node;
+var Pencil = createLucideIcon(__iconData$26);
 // node_modules/lucide-react/dist/esm/icons/pin.mjs
-var __iconData$24 = {
+var __iconData$25 = {
 	name: "pin",
 	size: 24,
 	node: [["path", {
@@ -1522,10 +1654,10 @@ var __iconData$24 = {
 		key: "1nkz8b"
 	}]]
 };
-__iconData$24.node;
-var Pin = createLucideIcon(__iconData$24);
+__iconData$25.node;
+var Pin = createLucideIcon(__iconData$25);
 // node_modules/lucide-react/dist/esm/icons/play.mjs
-var __iconData$23 = {
+var __iconData$24 = {
 	name: "play",
 	size: 24,
 	node: [["path", {
@@ -1533,10 +1665,10 @@ var __iconData$23 = {
 		key: "10ikf1"
 	}]]
 };
-__iconData$23.node;
-var Play = createLucideIcon(__iconData$23);
+__iconData$24.node;
+var Play = createLucideIcon(__iconData$24);
 // node_modules/lucide-react/dist/esm/icons/plus.mjs
-var __iconData$22 = {
+var __iconData$23 = {
 	name: "plus",
 	size: 24,
 	node: [["path", {
@@ -1547,10 +1679,10 @@ var __iconData$22 = {
 		key: "s699le"
 	}]]
 };
-__iconData$22.node;
-var Plus = createLucideIcon(__iconData$22);
+__iconData$23.node;
+var Plus = createLucideIcon(__iconData$23);
 // node_modules/lucide-react/dist/esm/icons/repeat.mjs
-var __iconData$21 = {
+var __iconData$22 = {
 	name: "repeat",
 	size: 24,
 	node: [
@@ -1572,10 +1704,10 @@ var __iconData$21 = {
 		}]
 	]
 };
-__iconData$21.node;
-var Repeat = createLucideIcon(__iconData$21);
+__iconData$22.node;
+var Repeat = createLucideIcon(__iconData$22);
 // node_modules/lucide-react/dist/esm/icons/ruler.mjs
-var __iconData$20 = {
+var __iconData$21 = {
 	name: "ruler",
 	size: 24,
 	node: [
@@ -1601,10 +1733,10 @@ var __iconData$20 = {
 		}]
 	]
 };
-__iconData$20.node;
-var Ruler = createLucideIcon(__iconData$20);
+__iconData$21.node;
+var Ruler = createLucideIcon(__iconData$21);
 // node_modules/lucide-react/dist/esm/icons/scale.mjs
-var __iconData$19 = {
+var __iconData$20 = {
 	name: "scale",
 	size: 24,
 	node: [
@@ -1630,10 +1762,10 @@ var __iconData$19 = {
 		}]
 	]
 };
-__iconData$19.node;
-var Scale = createLucideIcon(__iconData$19);
+__iconData$20.node;
+var Scale = createLucideIcon(__iconData$20);
 // node_modules/lucide-react/dist/esm/icons/search.mjs
-var __iconData$18 = {
+var __iconData$19 = {
 	name: "search",
 	size: 24,
 	node: [["path", {
@@ -1646,10 +1778,10 @@ var __iconData$18 = {
 		key: "4ej97u"
 	}]]
 };
-__iconData$18.node;
-var Search = createLucideIcon(__iconData$18);
+__iconData$19.node;
+var Search = createLucideIcon(__iconData$19);
 // node_modules/lucide-react/dist/esm/icons/settings.mjs
-var __iconData$17 = {
+var __iconData$18 = {
 	name: "settings",
 	size: 24,
 	node: [["path", {
@@ -1662,10 +1794,10 @@ var __iconData$17 = {
 		key: "1v7zrd"
 	}]]
 };
-__iconData$17.node;
-var Settings = createLucideIcon(__iconData$17);
+__iconData$18.node;
+var Settings = createLucideIcon(__iconData$18);
 // node_modules/lucide-react/dist/esm/icons/share.mjs
-var __iconData$16 = {
+var __iconData$17 = {
 	name: "share",
 	size: 24,
 	node: [
@@ -1683,10 +1815,10 @@ var __iconData$16 = {
 		}]
 	]
 };
-__iconData$16.node;
-var Share = createLucideIcon(__iconData$16);
+__iconData$17.node;
+var Share = createLucideIcon(__iconData$17);
 // node_modules/lucide-react/dist/esm/icons/skip-forward.mjs
-var __iconData$15 = {
+var __iconData$16 = {
 	name: "skip-forward",
 	size: 24,
 	node: [["path", {
@@ -1697,10 +1829,10 @@ var __iconData$15 = {
 		key: "zs4d6"
 	}]]
 };
-__iconData$15.node;
-var SkipForward = createLucideIcon(__iconData$15);
+__iconData$16.node;
+var SkipForward = createLucideIcon(__iconData$16);
 // node_modules/lucide-react/dist/esm/icons/sparkles.mjs
-var __iconData$14 = {
+var __iconData$15 = {
 	name: "sparkles",
 	size: 24,
 	node: [
@@ -1725,10 +1857,10 @@ var __iconData$14 = {
 	],
 	aliases: ["stars"]
 };
-__iconData$14.node;
-var Sparkles = createLucideIcon(__iconData$14);
+__iconData$15.node;
+var Sparkles = createLucideIcon(__iconData$15);
 // node_modules/lucide-react/dist/esm/icons/split.mjs
-var __iconData$13 = {
+var __iconData$14 = {
 	name: "split",
 	size: 24,
 	node: [
@@ -1750,10 +1882,10 @@ var __iconData$13 = {
 		}]
 	]
 };
-__iconData$13.node;
-var Split = createLucideIcon(__iconData$13);
+__iconData$14.node;
+var Split = createLucideIcon(__iconData$14);
 // node_modules/lucide-react/dist/esm/icons/square.mjs
-var __iconData$12 = {
+var __iconData$13 = {
 	name: "square",
 	size: 24,
 	node: [["rect", {
@@ -1765,10 +1897,10 @@ var __iconData$12 = {
 		key: "afitv7"
 	}]]
 };
-__iconData$12.node;
-var Square = createLucideIcon(__iconData$12);
+__iconData$13.node;
+var Square = createLucideIcon(__iconData$13);
 // node_modules/lucide-react/dist/esm/icons/star.mjs
-var __iconData$11 = {
+var __iconData$12 = {
 	name: "star",
 	size: 24,
 	node: [["path", {
@@ -1776,10 +1908,10 @@ var __iconData$11 = {
 		key: "1ijqcx"
 	}]]
 };
-__iconData$11.node;
-var Star = createLucideIcon(__iconData$11);
+__iconData$12.node;
+var Star = createLucideIcon(__iconData$12);
 // node_modules/lucide-react/dist/esm/icons/switch-camera.mjs
-var __iconData$10 = {
+var __iconData$11 = {
 	name: "switch-camera",
 	size: 24,
 	node: [
@@ -1807,10 +1939,10 @@ var __iconData$10 = {
 		}]
 	]
 };
-__iconData$10.node;
-var SwitchCamera = createLucideIcon(__iconData$10);
+__iconData$11.node;
+var SwitchCamera = createLucideIcon(__iconData$11);
 // node_modules/lucide-react/dist/esm/icons/target.mjs
-var __iconData$9 = {
+var __iconData$10 = {
 	name: "target",
 	size: 24,
 	node: [
@@ -1834,10 +1966,10 @@ var __iconData$9 = {
 		}]
 	]
 };
-__iconData$9.node;
-var Target = createLucideIcon(__iconData$9);
+__iconData$10.node;
+var Target = createLucideIcon(__iconData$10);
 // node_modules/lucide-react/dist/esm/icons/trash.mjs
-var __iconData$8 = {
+var __iconData$9 = {
 	name: "trash",
 	size: 24,
 	node: [
@@ -1864,8 +1996,22 @@ var __iconData$8 = {
 	],
 	aliases: ["trash-2"]
 };
+__iconData$9.node;
+var Trash = createLucideIcon(__iconData$9);
+// node_modules/lucide-react/dist/esm/icons/tree-deciduous.mjs
+var __iconData$8 = {
+	name: "tree-deciduous",
+	size: 24,
+	node: [["path", {
+		d: "M8 19a4 4 0 0 1-2.24-7.32A3.5 3.5 0 0 1 9 6.03V6a3 3 0 1 1 6 0v.04a3.5 3.5 0 0 1 3.24 5.65A4 4 0 0 1 16 19Z",
+		key: "oadzkq"
+	}], ["path", {
+		d: "M12 19v3",
+		key: "npa21l"
+	}]]
+};
 __iconData$8.node;
-var Trash = createLucideIcon(__iconData$8);
+var TreeDeciduous = createLucideIcon(__iconData$8);
 // node_modules/lucide-react/dist/esm/icons/triangle-exclamation-point.mjs
 var __iconData$7 = {
 	name: "triangle-exclamation-point",
@@ -2072,6 +2218,7 @@ var ICONS = {
 	link: Link,
 	list: List,
 	lock: Lock,
+	map: Map$1,
 	minus: Minus,
 	more: Ellipsis,
 	mood1: FaceSlightlyFrowning,
@@ -2110,6 +2257,7 @@ var ICONS = {
 	timeline: ChartGantt,
 	today: CircleCheck,
 	trash: Trash,
+	tree: TreeDeciduous,
 	trophy: Trophy,
 	undo: Undo2,
 	up: ChevronUp,
@@ -2171,17 +2319,18 @@ function Stat({ label, value, unit, detail, size = "s" }) {
 * `inline` leaves the large title out, for screens that need the room.
 */
 function LargeHeader({ title, eyebrow, trail, lead, inline = false, below, trailWidth = 88 }) {
-	const large = useRef(null);
+	const large = useRef(null), bar = useRef(null);
 	const [gone, setGone] = useState(false);
 	useEffect(() => {
 		if (inline || !large.current || typeof IntersectionObserver === "undefined") return;
-		const bar = 44 + (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--safe-t")) || 0);
-		const watch = new IntersectionObserver(([entry]) => setGone(!!entry && !entry.isIntersecting && entry.boundingClientRect.top < bar), { rootMargin: `-${bar}px 0px 0px 0px` });
+		const edge = Math.round(parseFloat(getComputedStyle(bar.current).paddingTop) || 0) + 22;
+		const watch = new IntersectionObserver(([entry]) => setGone(!!entry && !entry.isIntersecting && entry.boundingClientRect.top < edge), { rootMargin: `-${edge}px 0px 0px 0px` });
 		watch.observe(large.current);
 		return () => watch.disconnect();
 	}, [inline]);
 	const shown = inline || gone;
 	return /* @__PURE__ */ jsxs(Fragment, { children: [/* @__PURE__ */ jsxs("header", {
+		ref: bar,
 		className: "ui-bar",
 		"data-solid": shown,
 		children: [
@@ -2870,13 +3019,12 @@ function SheetPanel({ onClose, title, children, detent }) {
 		})]
 	});
 }
-/** A short list of things to do with one item. */
+/** A short list of things to do with one item. As tall as it is: a menu whose end is cut off looks broken. */
 function ActionSheet({ open, onClose, title, actions }) {
 	return /* @__PURE__ */ jsxs(Sheet, {
 		open,
 		onClose,
 		title,
-		detent: "medium",
 		children: [/* @__PURE__ */ jsx("div", {
 			className: "ui-group",
 			"data-leading": actions.some((a) => a.icon),
@@ -3600,6 +3748,7 @@ function ModePanel({ onClose, source, label, colour, children }) {
 				"--tone": colour ?? "var(--accent-mark)"
 			},
 			onKeyDown: (e) => {
+				if (e.target.closest("dialog, [role=\"dialog\"], [role=\"alertdialog\"]") !== panel.current) return;
 				if (e.key === "Escape" && !e.defaultPrevented) {
 					e.stopPropagation();
 					onClose();
@@ -3781,6 +3930,515 @@ function PagerDots({ index, onIndex, names, colours, states }) {
 			style: colours?.[i] ? { "--dot": colours[i] } : void 0
 		}, i))
 	});
+}
+// src/components/Camera.tsx
+/** Everything that moves by itself: flights, momentum, springs. */
+var Body = class {
+	view = {
+		x: 0,
+		y: 0,
+		z: 1
+	};
+	moving = false;
+	now;
+	still = false;
+	frameId = 0;
+	giveUp = null;
+	surface;
+	constructor(surface) {
+		this.surface = surface;
+	}
+	use(options, still) {
+		this.now = options;
+		this.still = still;
+	}
+	show(next) {
+		this.view = next;
+		this.now.draw(next);
+	}
+	stop = () => {
+		cancelAnimationFrame(this.frameId);
+		this.moving = false;
+		const g = this.giveUp;
+		this.giveUp = null;
+		g?.();
+	};
+	catching() {
+		this.moving = true;
+	}
+	rest() {
+		this.moving = false;
+		this.now.onRest?.(this.view);
+	}
+	jump = (next) => {
+		this.stop();
+		this.show(next);
+	};
+	fly = (to) => new Promise((done) => {
+		this.stop();
+		if (this.still) {
+			this.show(to);
+			this.rest();
+			done(true);
+			this.surface.current?.animate?.([{ opacity: 0 }, { opacity: 1 }], motion.fast);
+			return;
+		}
+		const way = flight(this.view, to, this.now.frame()), start = performance.now();
+		this.moving = true;
+		this.giveUp = () => done(false);
+		const step = (time) => {
+			const t = Math.min(1, Math.max(0, (time - start) / way.ms));
+			this.show(way.at(soft(t)));
+			if (t < 1) {
+				this.frameId = requestAnimationFrame(step);
+				return;
+			}
+			this.giveUp = null;
+			this.rest();
+			done(true);
+		};
+		this.frameId = requestAnimationFrame(step);
+	});
+	/** Rolls on after letting go, and springs back from beyond an edge. `mid`: the point a pinch was about. */
+	coast(vx, vy, mid) {
+		this.stop();
+		const { view } = this, l = this.now.limits(view), f = this.now.frame();
+		if (view.z < l.min || view.z > l.max) {
+			const z = Math.min(l.max, Math.max(l.min, view.z)), at = mid ?? {
+				x: (f.left + f.right) / 2,
+				y: (f.top + f.bottom) / 2
+			};
+			this.fly(keepInside(zoomAbout(view, at.x, at.y, z), l, f));
+			return;
+		}
+		const r = ranges(l, view.z, f);
+		if (this.still) {
+			this.show(keepInside(view, l, f));
+			this.rest();
+			return;
+		}
+		let x = {
+			at: view.x,
+			speed: vx
+		}, y = {
+			at: view.y,
+			speed: vy
+		}, last = performance.now();
+		this.moving = true;
+		const step = (time) => {
+			const ms = Math.min(48, Math.max(0, time - last));
+			last = time;
+			x = roll(x, r.x, ms);
+			y = roll(y, r.y, ms);
+			this.show({
+				...view,
+				x: x.at,
+				y: y.at
+			});
+			if (atRest(x, r.x) && atRest(y, r.y)) this.rest();
+			else this.frameId = requestAnimationFrame(step);
+		};
+		this.frameId = requestAnimationFrame(step);
+	}
+	zoomBy = (factor) => {
+		const { view } = this, l = this.now.limits(view), f = this.now.frame();
+		const to = zoomAbout(view, (f.left + f.right) / 2, (f.top + f.bottom) / 2, Math.min(l.max, Math.max(l.min, view.z * factor)));
+		this.fly(keepInside(to, this.now.limits(to), f));
+	};
+};
+/** Moves a view over a large drawing: drag, pinch, wheel, momentum, soft edges and flights. The surface needs `touch-action: none`. */
+function useCamera(surface, options) {
+	const reduced = useReducedMotion() ?? false;
+	const [camera] = useState(() => new Body(surface));
+	useLayoutEffect(() => camera.use(options, reduced));
+	useEffect(() => {
+		const el = surface.current;
+		if (!el) return;
+		const at = /* @__PURE__ */ new Map();
+		/** What a drag or pinch is measured from. */
+		let base = null;
+		let dragging = false, swallow = false, pinched = false, trail = [], tap = {
+			t: 0,
+			x: 0,
+			y: 0
+		}, wheelEnd;
+		const middle = () => {
+			const all = [...at.values()];
+			return {
+				x: all.reduce((s, p) => s + p.x, 0) / all.length,
+				y: all.reduce((s, p) => s + p.y, 0) / all.length,
+				apart: all.length > 1 ? Math.max(24, Math.hypot(all[0].x - all[1].x, all[0].y - all[1].y)) : 0
+			};
+		};
+		/** Starts measuring again whenever a finger is added or lifted. */
+		const rebase = () => {
+			if (!at.size) {
+				base = null;
+				return;
+			}
+			const { limits, frame } = camera.now, v = camera.view, r = ranges(limits(v), v.z, frame()), f = frame();
+			base = {
+				...middle(),
+				view: {
+					...v,
+					x: unrubber(v.x, r.x, widthOf(f)),
+					y: unrubber(v.y, r.y, heightOf(f))
+				}
+			};
+			trail = [];
+		};
+		/** Read once per touch: asking on every move would make the browser lay out the page every time. */
+		let corner = {
+			left: 0,
+			top: 0
+		};
+		const place = (e) => {
+			if (!at.size) corner = el.getBoundingClientRect();
+			return {
+				x: e.clientX - corner.left,
+				y: e.clientY - corner.top
+			};
+		};
+		const down = (e) => {
+			if (e.button || at.size > 1 || e.target.closest?.("[data-no-pan]")) return;
+			if (!at.size) {
+				swallow = camera.moving;
+				dragging = camera.moving;
+				pinched = false;
+			}
+			camera.stop();
+			at.set(e.pointerId, place(e));
+			if (at.size > 1) {
+				dragging = true;
+				pinched = true;
+				for (const id of at.keys()) el.setPointerCapture(id);
+			}
+			rebase();
+		};
+		const move = (e) => {
+			if (!base || !at.has(e.pointerId)) return;
+			at.set(e.pointerId, place(e));
+			const m = middle(), dx = m.x - base.x, dy = m.y - base.y;
+			if (!dragging) {
+				if (Math.hypot(dx, dy) < 7) return;
+				dragging = true;
+				el.setPointerCapture(e.pointerId);
+			}
+			swallow = true;
+			camera.catching();
+			trail = [...trail.filter((p) => e.timeStamp - p.t < 90), {
+				t: e.timeStamp,
+				...m
+			}];
+			const { limits, frame } = camera.now, f = frame(), l = limits(camera.view);
+			if (base.apart) {
+				const z = rubberZoom(base.view.z * (m.apart / base.apart), l.min, l.max);
+				camera.show({
+					x: m.x - (base.x - base.view.x) / base.view.z * z,
+					y: m.y - (base.y - base.view.y) / base.view.z * z,
+					z
+				});
+			} else {
+				const r = ranges(l, base.view.z, f);
+				camera.show({
+					z: base.view.z,
+					x: rubber(base.view.x + dx, r.x, widthOf(f)),
+					y: rubber(base.view.y + dy, r.y, heightOf(f))
+				});
+			}
+		};
+		const up = (e) => {
+			if (!at.delete(e.pointerId) || !base) return;
+			const from = base, m = {
+				x: from.x,
+				y: from.y
+			}, first = trail[0], last = trail.at(-1);
+			if (at.size) {
+				rebase();
+				return;
+			}
+			base = null;
+			if (!dragging) {
+				const p = place(e), again = e.timeStamp - tap.t < 320 && Math.hypot(p.x - tap.x, p.y - tap.y) < 28, bare = !e.target.closest?.("button, a, [role=\"button\"]");
+				tap = again || !bare ? {
+					t: 0,
+					x: 0,
+					y: 0
+				} : {
+					t: e.timeStamp,
+					...p
+				};
+				if (again && bare) {
+					const v = camera.view, l = camera.now.limits(v), to = zoomAbout(v, p.x, p.y, Math.min(l.max, v.z * 2.2));
+					camera.fly(keepInside(to, camera.now.limits(to), camera.now.frame()));
+				}
+				return;
+			}
+			dragging = false;
+			const ms = first && last ? last.t - first.t : 0, fresh = last && e.timeStamp - last.t < 60 && ms > 0 && !pinched;
+			const vx = fresh ? (last.x - first.x) / ms : 0, vy = fresh ? (last.y - first.y) / ms : 0;
+			if (!pinched && e.type === "pointerup") {
+				const f = camera.now.frame(), v = camera.view, r = ranges(camera.now.limits(v), v.z, f), pulled = from.view.x + ((last?.x ?? m.x) - from.x), wide = widthOf(f), sideways = Math.abs(vx) > Math.abs(vy);
+				const right = r.x[0] - pulled, left = pulled - r.x[1];
+				if ((right > wide * .22 || right > 24 && vx < -.5 && sideways) && camera.now.onSide?.("right")) return;
+				if ((left > wide * .22 || left > 24 && vx > .5 && sideways) && camera.now.onSide?.("left")) return;
+			}
+			camera.coast(vx, vy, m);
+		};
+		const wheel = (e) => {
+			e.preventDefault();
+			camera.stop();
+			const p = place(e), v = camera.view, l = camera.now.limits(v), f = camera.now.frame();
+			const to = e.ctrlKey ? zoomAbout(v, p.x, p.y, Math.min(l.max, Math.max(l.min, v.z * Math.exp(-e.deltaY * .01)))) : {
+				...v,
+				x: v.x - e.deltaX,
+				y: v.y - e.deltaY
+			};
+			camera.show(e.ctrlKey ? to : keepInside(to, l, f));
+			clearTimeout(wheelEnd);
+			wheelEnd = setTimeout(() => camera.coast(0, 0, p), 140);
+		};
+		const click = (e) => {
+			if (swallow) {
+				swallow = false;
+				e.preventDefault();
+				e.stopPropagation();
+			}
+		};
+		const no = (e) => e.preventDefault();
+		el.addEventListener("pointerdown", down);
+		el.addEventListener("pointermove", move);
+		el.addEventListener("pointerup", up);
+		el.addEventListener("pointercancel", up);
+		el.addEventListener("wheel", wheel, { passive: false });
+		el.addEventListener("click", click, true);
+		el.addEventListener("gesturestart", no);
+		return () => {
+			camera.stop();
+			clearTimeout(wheelEnd);
+			el.removeEventListener("pointerdown", down);
+			el.removeEventListener("pointermove", move);
+			el.removeEventListener("pointerup", up);
+			el.removeEventListener("pointercancel", up);
+			el.removeEventListener("wheel", wheel);
+			el.removeEventListener("click", click, true);
+			el.removeEventListener("gesturestart", no);
+		};
+	}, [surface, camera]);
+	return camera;
+}
+// src/components/PullUp.tsx
+var ORDER = [
+	"peek",
+	"half",
+	"full"
+];
+/** Which stop a panel comes to rest at: the nearest one to where the push would carry it. `speed` in px per ms, up is negative. */
+function stopFor(shown, speed, heights) {
+	const goal = shown - speed * 160;
+	return ORDER.reduce((best, s) => Math.abs(heights[s] - goal) < Math.abs(heights[best] - goal) ? s : best, "peek");
+}
+/**
+* A panel that is always there, over a map for example. At `peek` only its head shows; pulled up it stops halfway and at the top.
+* It never blocks the page behind it, except at the very top. The grabber is a button, for everyone who doesn't pull.
+*/
+function PullUp({ stop, onStop, head, children, label, onPeek, below = "calc(var(--tab-bar) + var(--safe-b))" }) {
+	const still = useReducedMotion() ?? false;
+	const panel = useRef(null), top = useRef(null), list = useRef(null), inner = useRef(null);
+	const [heights, setHeights] = useState({
+		peek: 0,
+		half: 0,
+		full: 0
+	});
+	/** How much of it shows, in px. */
+	const shown = useMotionValue(0);
+	const y = useTransform(shown, (s) => heights.full - s), dim = useTransform(shown, [heights.half, Math.max(heights.half + 1, heights.full)], [0, 1]);
+	const now = useRef({
+		stop,
+		onStop,
+		onPeek,
+		heights
+	});
+	useEffect(() => {
+		now.current = {
+			stop,
+			onStop,
+			onPeek,
+			heights
+		};
+	});
+	const measure = useCallback(() => {
+		const el = panel.current;
+		if (!el || !top.current) return;
+		const room = parseFloat(getComputedStyle(el).getPropertyValue("max-height")) || innerHeight * .8;
+		const peek = top.current.offsetHeight, all = peek + (inner.current?.offsetHeight ?? 0), full = Math.max(peek, Math.min(room, all)), half = Math.max(peek, Math.min(full, Math.round(room * .56)));
+		setHeights((h) => h.peek === peek && h.half === half && h.full === full ? h : {
+			peek,
+			half,
+			full
+		});
+	}, []);
+	useLayoutEffect(() => {
+		measure();
+		if (typeof ResizeObserver === "undefined") return;
+		const watch = new ResizeObserver(measure);
+		if (top.current) watch.observe(top.current);
+		if (inner.current) watch.observe(inner.current);
+		addEventListener("resize", measure);
+		return () => {
+			watch.disconnect();
+			removeEventListener("resize", measure);
+		};
+	}, [measure]);
+	useEffect(() => {
+		now.current.onPeek?.(heights.peek, heights.half);
+	}, [heights.peek, heights.half]);
+	const first = useRef(true);
+	useLayoutEffect(() => {
+		const to = heights[stop];
+		if (stop === "peek" && list.current) list.current.scrollTop = 0;
+		if (first.current || still) {
+			first.current = !heights.peek;
+			shown.set(to);
+			return;
+		}
+		const run = animate(shown, to, motion.spring);
+		return () => run.stop();
+	}, [
+		stop,
+		heights,
+		shown,
+		still
+	]);
+	useEffect(() => {
+		const el = panel.current;
+		if (!el) return;
+		let start = null, dragging = false, swallow = false, trail = [];
+		const down = (e) => {
+			swallow = false;
+			if (e.button || start || e.target.closest("input, textarea")) return;
+			start = {
+				id: e.pointerId,
+				x: e.clientX,
+				y: e.clientY,
+				from: shown.get(),
+				inList: !!list.current?.contains(e.target)
+			};
+			dragging = false;
+			trail = [];
+		};
+		const move = (e) => {
+			if (!start || e.pointerId !== start.id) return;
+			const dx = e.clientX - start.x, dy = e.clientY - start.y;
+			if (!dragging) {
+				if (Math.hypot(dx, dy) < 8) return;
+				const scrolls = now.current.stop === "full" && start.inList && (dy < 0 || (list.current?.scrollTop ?? 0) > 0);
+				if (Math.abs(dy) < Math.abs(dx) * 1.2 || scrolls) {
+					start = null;
+					return;
+				}
+				dragging = true;
+				swallow = true;
+				el.setPointerCapture(e.pointerId);
+			}
+			trail = [...trail.filter(([t]) => e.timeStamp - t < 90), [e.timeStamp, e.clientY]];
+			const h = now.current.heights, to = start.from - dy;
+			shown.set(to > h.full ? h.full + (to - h.full) * .15 : to < h.peek ? h.peek + (to - h.peek) * .25 : to);
+		};
+		const up = (e) => {
+			if (!start || e.pointerId !== start.id) return;
+			start = null;
+			if (!dragging) return;
+			dragging = false;
+			const [t0, y0] = trail[0] ?? [0, 0], [t1, y1] = trail.at(-1) ?? [0, 0], speed = t1 > t0 && e.timeStamp - t1 < 60 ? (y1 - y0) / (t1 - t0) : 0;
+			const { heights: h, stop: was, onStop: tell } = now.current, to = e.type === "pointerup" ? stopFor(shown.get(), speed, h) : was;
+			if (to === was) animate(shown, h[to], motion.spring);
+			else tell(to);
+		};
+		const click = (e) => {
+			if (swallow) {
+				swallow = false;
+				e.preventDefault();
+				e.stopPropagation();
+			}
+		};
+		let touch = null;
+		const touchStart = (e) => {
+			const t = e.touches[0];
+			touch = t ? {
+				x: t.clientX,
+				y: t.clientY
+			} : null;
+		};
+		const touchMove = (e) => {
+			const t = e.touches[0];
+			if (!touch || !t || now.current.stop !== "full" || !e.cancelable) return;
+			const dy = t.clientY - touch.y;
+			if (dy > 0 && dy > Math.abs(t.clientX - touch.x) && (list.current?.scrollTop ?? 0) <= 0) e.preventDefault();
+		};
+		el.addEventListener("pointerdown", down);
+		el.addEventListener("pointermove", move);
+		el.addEventListener("pointerup", up);
+		el.addEventListener("pointercancel", up);
+		el.addEventListener("click", click, true);
+		el.addEventListener("touchstart", touchStart, { passive: true });
+		el.addEventListener("touchmove", touchMove, { passive: false });
+		return () => {
+			el.removeEventListener("pointerdown", down);
+			el.removeEventListener("pointermove", move);
+			el.removeEventListener("pointerup", up);
+			el.removeEventListener("pointercancel", up);
+			el.removeEventListener("click", click, true);
+			el.removeEventListener("touchstart", touchStart);
+			el.removeEventListener("touchmove", touchMove);
+		};
+	}, [shown]);
+	const more = heights.full > heights.peek + 1;
+	const next = stop === "peek" ? "half" : stop === "half" && heights.full > heights.half + 1 ? "full" : "peek";
+	return /* @__PURE__ */ jsxs(Fragment, { children: [/* @__PURE__ */ jsx(motion$1.div, {
+		className: "ui-pull-dim",
+		style: {
+			opacity: dim,
+			pointerEvents: stop === "full" && heights.full > heights.half + 1 ? "auto" : "none"
+		},
+		onClick: () => onStop("peek")
+	}), /* @__PURE__ */ jsxs(motion$1.section, {
+		ref: panel,
+		"aria-label": label,
+		className: "ui-pull",
+		"data-stop": stop,
+		style: {
+			y,
+			height: heights.full || void 0,
+			"--pull-below": below
+		},
+		onKeyDown: (e) => {
+			if (e.key === "Escape" && stop !== "peek" && !e.defaultPrevented) {
+				e.stopPropagation();
+				onStop("peek");
+			}
+		},
+		children: [/* @__PURE__ */ jsxs("div", {
+			ref: top,
+			className: "ui-pull-head",
+			children: [more ? /* @__PURE__ */ jsx("button", {
+				type: "button",
+				className: "ui-pull-grab",
+				"aria-expanded": stop !== "peek",
+				"aria-label": next === "peek" ? `${label}: show less` : `${label}: show more`,
+				onClick: () => onStop(next),
+				children: /* @__PURE__ */ jsx("span", { className: "ui-grabber" })
+			}) : /* @__PURE__ */ jsx("div", { className: "ui-pull-grab" }), head]
+		}), /* @__PURE__ */ jsx("div", {
+			ref: list,
+			className: "ui-pull-list",
+			inert: stop === "peek",
+			children: /* @__PURE__ */ jsx("div", {
+				ref: inner,
+				children
+			})
+		})]
+	})] });
 }
 // src/components/Hold.tsx
 var HOLD_MS = 450;
@@ -4068,4 +4726,4 @@ function TimerScreen({ title, context, clock, total, usual, onToggle, onDone, do
 		]
 	});
 }
-export { ACCENT_HUES, APPS, AREA_COLOURS, ActionSheet, Amount, Banner, BarChart, BigNumber, Button, Check, Chip, ChipRow, ConfirmDialog, Dot, EmptyState, FloatingAction, Group, HOLD_MS, HoldMenu, ICON_NAMES, ICON_STROKE, Icon, IconButton, InlineError, LargeHeader, LineChart, Mode, ModeBar, NowHero, NumberField, Pager, PagerDots, Progress, Ring, Row, SOFT, SearchField, Section, Segmented, Sheet, Sparkline, Stat, StepProgress, Stepper, SwipeRow, Tab, TabBar, TextField, Timeline, TimelineGap, TimelineItem, TimelineNow, TimerScreen, ToastHost, Toggle, Toolbar, Wordmark, accent, clockText, closes, colours, elapsed, fonts, forget, formatNumber, iconSizes, intent, keepFocus, motion, pageAt, parseNumber, pauseClock, radius, remaining, resumeClock, soften, space, startClock, ticks, toast, type, useKept, useNow, useResume, useWakeLock };
+export { ACCENT_HUES, APPS, AREA_COLOURS, ActionSheet, Amount, Banner, BarChart, BigNumber, Button, Check, Chip, ChipRow, ConfirmDialog, Dot, EmptyState, FloatingAction, Group, HOLD_MS, HoldMenu, ICON_NAMES, ICON_STROKE, Icon, IconButton, InlineError, LargeHeader, LineChart, Mode, ModeBar, NowHero, NumberField, Pager, PagerDots, Progress, PullUp, Ring, Row, SOFT, SearchField, Section, Segmented, Sheet, Sparkline, Stat, StepProgress, Stepper, SwipeRow, Tab, TabBar, TextField, Timeline, TimelineGap, TimelineItem, TimelineNow, TimerScreen, ToastHost, Toggle, Toolbar, Wordmark, accent, atRest, clockText, closes, colours, elapsed, fitView, flight, fonts, forget, formatNumber, heightOf, iconSizes, intent, keepFocus, keepInside, lookAt, motion, pageAt, parseNumber, pauseClock, radius, ranges, remaining, resumeClock, roll, rubber, rubberZoom, soft, soften, space, startClock, stopFor, ticks, toast, type, unrubber, useCamera, useKept, useNow, useResume, useWakeLock, widthOf, zoomAbout };

@@ -10,6 +10,8 @@ How things move and what a finger does, the same in Weekly, skilltree and Ledger
 | **Mode** | grows out of what I tapped, shrinks back into it | doing one thing for minutes |
 | **Sheet** | rises from the bottom, over a page or a mode | a question, a choice, a short form |
 | **Message** | one line above the tab bar, with Undo | what just happened |
+| **Map** | moves under the finger, and flies to where something is | a whole that is larger than the screen |
+| **Panel** | always there, pulled up over the page it belongs to. The page stays in reach behind it | a list next to a map |
 
 A mode never opens on a mode, a sheet never on a sheet.
 
@@ -22,6 +24,8 @@ A mode never opens on a mode, a sheet never on a sheet.
 | **Sideways on a page** | the neighbour | dots, strip, arrows ← → | `Pager` |
 | **Sideways on a row** | actions for this row | ⋯ or hold | `SwipeRow` |
 | **Hold** | everything I can do with this | ⋯ | `HoldMenu` |
+| **Two fingers** on a map | closer, further away. What is between the fingers stays there | − and + on the map | `useCamera` |
+| **Up** on a panel | more of it: closed, half, whole | tap its handle | `PullUp` |
 
 - **A page that turns sideways has no rows that swipe.** One direction, one meaning.
 - **Every gesture has a twin that can be seen and tapped.** Gestures are shortcuts, never the only way.
@@ -39,6 +43,8 @@ A mode never opens on a mode, a sheet never on a sheet.
 | Page to page | the phone's own scrolling with snap points | the phone's |
 | Marks, bars, rings | fade or fill | 120 to 200 ms |
 | Timer background | rises with the time | constant |
+| Flight on a map | first a little out, then in, so I see where it goes. A finger stops it | 0.3 to 0.9 s, by distance |
+| Map let go | rolls on and comes to rest, springs back from its edges | up to 1 s |
 
 **Words never cross.** When one text replaces another, the old one leaves in 100 ms, then the new one comes (80 ms later, 200 ms long).
 

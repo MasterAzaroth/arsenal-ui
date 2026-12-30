@@ -11,19 +11,20 @@ export function LargeHeader({ title, eyebrow, trail, lead, inline = false, below
   /** Room kept free next to the large title for the buttons, in px. */
   trailWidth?: number;
 }) {
-  const large = useRef<HTMLDivElement>(null);
+  const large = useRef<HTMLDivElement>(null), bar = useRef<HTMLElement>(null);
   const [gone, setGone] = useState(false);
   useEffect(() => {
     if (inline || !large.current || typeof IntersectionObserver === 'undefined') return;
-    const bar = 44 + (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--safe-t')) || 0);
-    const watch = new IntersectionObserver(([entry]) => setGone(!!entry && !entry.isIntersecting && entry.boundingClientRect.top < bar), { rootMargin: `-${bar}px 0px 0px 0px` });
+    // It stands in the bar's own row, so it is gone once only half of that row is left for it. The strip above the bar is measured, because `env()` can't be read.
+    const edge = Math.round(parseFloat(getComputedStyle(bar.current!).paddingTop) || 0) + 22;
+    const watch = new IntersectionObserver(([entry]) => setGone(!!entry && !entry.isIntersecting && entry.boundingClientRect.top < edge), { rootMargin: `-${edge}px 0px 0px 0px` });
     watch.observe(large.current);
     return () => watch.disconnect();
   }, [inline]);
   const shown = inline || gone;
   return (
     <>
-      <header className="ui-bar" data-solid={shown}>
+      <header ref={bar} className="ui-bar" data-solid={shown}>
         <div className="ui-bar-lead">{lead}</div>
         {inline
           ? <h1 className="ui-bar-title" data-shown="true">{title}</h1>

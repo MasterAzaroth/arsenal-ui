@@ -57,10 +57,10 @@ function SheetPanel({ onClose, title, children, detent }: { onClose: () => void;
 }
 
 export interface SheetAction { label: string; icon?: IconName; onPress: () => void; destructive?: boolean; disabled?: boolean }
-/** A short list of things to do with one item. */
+/** A short list of things to do with one item. As tall as it is: a menu whose end is cut off looks broken. */
 export function ActionSheet({ open, onClose, title, actions }: { open: boolean; onClose: () => void; title: string; actions: SheetAction[] }) {
   return (
-    <Sheet open={open} onClose={onClose} title={title} detent="medium">
+    <Sheet open={open} onClose={onClose} title={title}>
       <div className="ui-group" data-leading={actions.some(a => a.icon)}>
         {actions.map(a => (
           <button key={a.label} type="button" className="ui-row" disabled={a.disabled} style={a.destructive ? { color: 'var(--danger)' } : undefined} onClick={() => { onClose(); a.onPress(); }}>

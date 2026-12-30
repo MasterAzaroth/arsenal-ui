@@ -43,6 +43,7 @@ declare const ICONS: {
     link: LucideIcon;
     list: LucideIcon;
     lock: LucideIcon;
+    map: LucideIcon;
     minus: LucideIcon;
     more: LucideIcon;
     mood1: LucideIcon;
@@ -81,6 +82,7 @@ declare const ICONS: {
     timeline: LucideIcon;
     today: LucideIcon;
     trash: LucideIcon;
+    tree: LucideIcon;
     trophy: LucideIcon;
     undo: LucideIcon;
     up: LucideIcon;

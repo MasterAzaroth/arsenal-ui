@@ -77,6 +77,14 @@ describe('Mode', () => {
     await waitFor(() => expect(document.querySelector<HTMLElement>('.ui-mode-body')!.style.opacity).toBe('1'));
     expect(screen.getByRole('dialog', { name: 'Practice' })).toBeVisible();
   });
+  it('stays open when Escape is pressed in a sheet over it', () => {
+    const close = vi.fn();
+    render(<Mode open onClose={close} label="Practice"><dialog open aria-label="Count"><input aria-label="Reached" /></dialog><button>Done</button></Mode>);
+    fireEvent.keyDown(screen.getByLabelText('Reached'), { key: 'Escape' });
+    expect(close).not.toHaveBeenCalled();
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Done' }), { key: 'Escape' });
+    expect(close).toHaveBeenCalledOnce();
+  });
   it('closes with Escape and gives the focus back', async () => {
     render(<Practice />);
     const open = screen.getByRole('button', { name: 'Practise' });

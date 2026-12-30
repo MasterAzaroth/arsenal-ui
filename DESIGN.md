@@ -176,7 +176,7 @@ Lucide, stroke 1.75 at 24 px, in 16, 20 and 24. At 16 px the stroke is 2 so it d
 
 ## Components
 
-Every state is on the specimen page (`npm run dev`).
+Every state is on the specimen page (`npm run dev`); the map and the panel that is pulled up over it have their own, `?view=map`.
 
 | Group | Component | States |
 |---|---|---|
@@ -195,6 +195,8 @@ Every state is on the specimen page (`npm run dev`).
 | | `TextField`, `NumberField`, `SearchField` | empty, filled, focus, error, disabled, with unit |
 | Layers | `Sheet` | medium, large, dragged |
 | | `ActionSheet`, `ConfirmDialog`, `ToastHost` | with destructive action, with Undo |
+| | `PullUp` | closed, half, whole, dragged |
+| Map | `useCamera` | dragged, pinched, rolling, flying, at its edge |
 | Data | `BigNumber`, `Stat` | three sizes, with unit and detail |
 | | `Ring`, `Progress` | empty, part, full, over the goal, several rings |
 | | `Sparkline`, `LineChart`, `BarChart` | latest value labelled, value under the finger, goal line |
