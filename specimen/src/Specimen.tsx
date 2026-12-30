@@ -1,7 +1,7 @@
 /** Every token and every component in every state. `?theme=light`, `?app=ledger`. */
 import { useState, type ReactNode } from 'react';
 import {
-  ACCENT_HUES, ActionSheet, Amount, APPS, AREA_COLOURS, Banner, BarChart, BigNumber, Button, Check, Chip, ChipRow, ConfirmDialog, Dot, EmptyState, Group, Icon, ICON_NAMES, IconButton, LargeHeader, LineChart,
+  ACCENT_HUES, ActionSheet, Amount, APPS, AREA_COLOURS, Banner, BarChart, BigNumber, Button, Check, Chip, ChipRow, ConfirmDialog, DayHours, DayLine, dayScale, Dock, Dot, EmptyState, Group, Icon, ICON_NAMES, IconButton, LargeHeader, LineChart,
   FloatingAction, NumberField, Progress, Ring, Row, SearchField, Section, Segmented, Sheet, Sparkline, Stat, Stepper, SwipeRow, Tab, TabBar, TextField, toast, ToastHost, Toggle, type, Wordmark, radius, space,
 } from '../../src/index.ts';
 
@@ -14,6 +14,9 @@ const Swatch = ({ name, colour, ring = true }: { name: string; colour: string; r
 );
 const noop = () => undefined;
 const long = 'Write down everything I still remember from last week’s grammar chapter about conditional forms and compare it with the book';
+const hour = (h: number) => h * 60, DAY = dayScale([{ start: hour(7), end: hour(23) }]), LATE = dayScale([{ start: 0, end: hour(2) }, { start: hour(10), end: hour(24) }]);
+const block = (id: string, from: number, to: number, colour: string, more = {}) => ({ id, start: hour(from), end: hour(to), colour: `var(--area-${colour})`, ...more });
+const MADE_UP = [block('a', 7.5, 8, 'teal', { look: 'done' }), block('b', 8.5, 10, 'violet', { look: 'missed' }), { id: 'c', start: hour(10), end: hour(15), look: 'busy' as const }, block('d', 15.5, 16.5, 'orange', { lit: true }), block('e', 18, 19.5, 'blue', { lane: 0, lanes: 2 }), block('f', 18, 19, 'pink', { lane: 1, lanes: 2 })];
 const WEEK = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 export function Specimen() {
@@ -104,6 +107,16 @@ export function Specimen() {
           <div className="mt-6 grid gap-4"><Progress label="Level" value={140} max={500} /><Progress label="Protein" value={95} max={150} colour="var(--area-blue)" /><Progress label="Nothing yet" value={0} max={1} /></div>
         </Part>
         <Part title="Charts"><LineChart label="Body weight" unit="kg" points={weights.map((value, i) => ({ value, label: `${20 + i} Dec` }))} /><div className="mt-8"><BarChart label="Practice" unit="min" goal={30} points={[25, 40, 0, 35, 20, 60, 35].map((value, i) => ({ value, label: WEEK[i]! }))} /></div><div className="mt-6 flex items-center gap-4"><Sparkline label="Weight, falling" values={weights} /><BigNumber value="72.4" unit="kg" /></div></Part>
+        <Part title="A day as a line">
+          <DayLine label="A day" size="l" scale={DAY} cuts={[hour(12), hour(17)]} blocks={MADE_UP} now={hour(13) + 40} /><DayHours scale={DAY} hours={[7, 12, 17, 23].map(hour)} />
+          <Note>Done, missed, busy, the next one, two at the same time. The needle is now, and what lies before it steps back.</Note>
+          <DayLine label="Too much" className="[--reserve:16px]" scale={DAY} cuts={[hour(12), hour(17)]} blocks={[block('a', 7, 14, 'green'), block('b', 14, 19, 'blue'), block('c', 19, 23, 'orange')]} over={90} />
+          <Note>Too much runs over the end. Below: where something would go, and a day that is over.</Note>
+          <DayLine label="Another day" scale={DAY} cuts={[hour(12), hour(17)]} blocks={[block('a', 9, 10, 'yellow'), { id: 'g', start: hour(17), end: hour(18), look: 'ghost' }]} />
+          <DayLine label="Yesterday" className="mt-3" scale={DAY} blocks={[block('a', 9, 12, 'red', { look: 'done' }), block('b', 19, 21, 'violet', { look: 'missed' })]} past />
+          <DayLine label="Up until two" className="mt-3" size="s" scale={LATE} blocks={[block('a', 0.5, 1.5, 'pink'), block('b', 20, 22, 'blue')]} now={hour(1)} /><DayHours scale={LATE} hours={[0, 10, 17, 24].map(hour)} />
+          <Note>Up until two: the night in between is folded.</Note>
+        </Part>
         <Part title="Feedback">
           <div className="grid gap-3"><Banner icon="clock" title="Overdue from yesterday" action={<Button size="m">Look</Button>}>2 tasks</Banner><Banner tone="warning" icon="alert" title="No backup yet">Export one now and then.</Banner><Banner tone="danger" icon="alert" title="Couldn’t save">The storage is full.</Banner></div>
           <EmptyState icon="target" title="No goals yet" action={<Button variant="primary" icon="plus">New goal</Button>}>A goal can need steps from several skills.</EmptyState>
@@ -112,7 +125,7 @@ export function Specimen() {
           <div className="mt-4 grid gap-4"><div className="ui-toast"><span className="flex-1">Skincare moved to tomorrow</span><button type="button">Undo</button></div>
             <div className="ui-sheet"><div className="ui-sheet-grab"><div className="ui-grabber" /><h2 className="ui-sheet-title">Set 3</h2></div><div className="ui-sheet-body"><Group leading><Row as="button" lead={<Icon name="copy" />} title="Repeat last set" /><Row as="button" lead={<Icon name="trash" />} title="Delete set" /></Group></div></div></div>
         </Part>
-        {APPS.map(a => <Part key={a} title={`Navigation: ${a}`}><div data-app={a} className="relative h-64 overflow-hidden rounded-group border border-hairline [transform:translateZ(0)]"><LargeHeader title={a === 'skilltree' ? 'Next up' : 'Today'} eyebrow="Tuesday, 29 December" trail={<><IconButton icon="search" label="Search" /><IconButton icon="gear" label="Settings" /></>} /><div className="px-4"><Button variant="primary" block>Main action</Button></div><FloatingAction label="Add" /><TabBar><Tab icon="today" label="Today" active /><Tab icon="plan" label="Plan" /><Tab icon="chart" label="Stats" /></TabBar></div></Part>)}
+        {APPS.map(a => <Part key={a} title={`Navigation: ${a}`}><div data-app={a} className="relative h-64 overflow-hidden rounded-group border border-hairline [transform:translateZ(0)]"><LargeHeader title={a === 'skilltree' ? 'Next up' : 'Today'} eyebrow="Tuesday, 29 December" trail={<><IconButton icon="search" label="Search" /><IconButton icon="gear" label="Settings" /></>} /><div className="px-4"><Button variant="primary" block>Main action</Button></div>{a === 'weekly' ? <Dock label="Week"><IconButton icon="chevronLeft" label="Previous week" /><Segmented label="View" value={seg} onChange={setSeg} options={[{ value: 'day', label: 'Lines' }, { value: 'week', label: 'Titles' }, { value: 'month', label: 'Hours' }]} /><IconButton icon="chevronRight" label="Next week" /></Dock> : <FloatingAction label="Add" />}<TabBar><Tab icon="today" label="Today" active /><Tab icon="plan" label="Plan" /><Tab icon="chart" label="Stats" /></TabBar></div></Part>)}
         <Part title="Wordmark"><Wordmark app="Weekly" /></Part>
       </div>
       <Sheet open={sheet === 'medium' || sheet === 'large'} detent={sheet === 'medium' ? 'medium' : 'large'} onClose={() => setSheet(null)} title="A sheet"><div className="grid gap-4"><TextField label="Name" /><Group>{WEEK.concat(WEEK).map((d, i) => <Row key={i} title={d} value={i} />)}</Group></div></Sheet>

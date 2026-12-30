@@ -229,6 +229,54 @@ function flight(from, to, frame) {
 }
 /** Starts and lands softly. */
 var soft = (t) => t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
+// src/dayline.ts
+/** So wide is a night that lies between two pieces, in minutes of the line. */
+var FOLD = 24;
+/**
+* The line from getting up to going to bed. Most days are one piece. Someone who is up until 02:00 has two on each date:
+* the end of the night before, then the day. The hours asleep in between are folded.
+*/
+function dayScale(pieces, fold = FOLD) {
+	const list = [...pieces].filter((p) => p.end > p.start).sort((a, b) => a.start - b.start);
+	if (list.length === 0) list.push({
+		start: 0,
+		end: 1440
+	});
+	const total = list.reduce((sum, p) => sum + p.end - p.start, 0) + fold * (list.length - 1);
+	const offsets = list.map((_, i) => list.slice(0, i).reduce((sum, p) => sum + p.end - p.start + fold, 0));
+	const at = (minute) => {
+		for (const [i, p] of list.entries()) {
+			if (minute < p.start) return i === 0 ? 0 : (offsets[i] - fold / 2) / total;
+			if (minute <= p.end) return (offsets[i] + minute - p.start) / total;
+		}
+		return 1;
+	};
+	const minuteAt = (place) => {
+		const x = Math.min(1, Math.max(0, place)) * total;
+		for (const [i, p] of list.entries()) {
+			if (x < offsets[i]) return p.start;
+			if (x <= offsets[i] + p.end - p.start) return p.start + x - offsets[i];
+		}
+		return list.at(-1).end;
+	};
+	return {
+		pieces: list,
+		at,
+		minuteAt
+	};
+}
+/** Stretches cut where a part of the day begins. */
+var cutAt = (stretches, cuts) => stretches.flatMap((s) => {
+	const inside = [
+		s.start,
+		...cuts.filter((c) => c > s.start && c < s.end),
+		s.end
+	];
+	return inside.slice(1).map((end, i) => ({
+		start: inside[i],
+		end
+	}));
+});
 // node_modules/lucide-react/dist/esm/shared/src/utils/toKebabCase.mjs
 var toKebabCase = (value) => {
 	if (/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value)) return value;
@@ -2433,6 +2481,20 @@ var Toolbar = ({ children, className = "" }) => /* @__PURE__ */ jsx("div", {
 	className: `ui-toolbar ${className}`,
 	children
 });
+/**
+* What changes the page as a whole, where the thumb is: which view, which week. It lies on the tab bar and belongs to one page,
+* so it is never a way to another place. The page below gets the room by itself (`--dock`).
+*/
+var Dock = ({ children, label }) => /* @__PURE__ */ jsx("div", {
+	className: "ui-dock",
+	role: "group",
+	"aria-label": label,
+	"data-bottom-bar": true,
+	children: /* @__PURE__ */ jsx("div", {
+		className: "ui-dock-in",
+		children
+	})
+});
 // src/components/List.tsx
 /** A titled part of a screen. */
 function Section({ title, trail, footer, children, className = "", label }) {
@@ -4632,6 +4694,90 @@ function StepProgress({ steps, current, onStep }) {
 		}, name))
 	});
 }
+// src/components/DayLine.tsx
+var percent = (part) => `${Math.round(part * 1e4) / 100}%`;
+/**
+* A day as a line, from getting up to going to bed. What is planned are blocks as wide as they are long, what is free stays
+* empty, what is taken is hatched. Several days with the same `scale` can be read against each other.
+*/
+function DayLine({ scale, day = scale.pieces, blocks, now, past = false, over = 0, cuts = [], size = "m", label, className = "", children }) {
+	const span = (s) => {
+		const from = scale.at(s.start);
+		return {
+			left: percent(from),
+			width: percent(scale.at(s.end) - from)
+		};
+	};
+	const end = scale.at(day.at(-1)?.end ?? 1440), all = scale.pieces.reduce((sum, p) => sum + p.end - p.start, 0);
+	return /* @__PURE__ */ jsx("div", {
+		className: `ui-day ${className}`,
+		"data-size": size,
+		"data-past": past || void 0,
+		...label ? {
+			role: "img",
+			"aria-label": label
+		} : { "aria-hidden": true },
+		children: /* @__PURE__ */ jsxs("div", {
+			className: "ui-day-in",
+			children: [
+				cutAt(day, cuts).map((s) => /* @__PURE__ */ jsx("i", {
+					className: "ui-day-track",
+					style: span(s)
+				}, s.start)),
+				blocks.map((b) => /* @__PURE__ */ jsx("i", {
+					className: "ui-day-block",
+					"data-look": b.look ?? "open",
+					"data-lit": b.lit || void 0,
+					"data-block": b.id,
+					style: {
+						...span(b),
+						...b.lanes && b.lanes > 1 ? {
+							"--lane": b.lane,
+							"--lanes": b.lanes
+						} : {},
+						"--tone": b.colour ?? "var(--text-tertiary)"
+					}
+				}, b.id)),
+				now != null && !past && /* @__PURE__ */ jsx("i", {
+					className: "ui-day-gone",
+					style: { width: percent(scale.at(now)) }
+				}),
+				over > 0 && /* @__PURE__ */ jsx("i", {
+					className: "ui-day-over",
+					style: {
+						left: percent(end),
+						width: `min(${percent(over / all)}, calc(${percent(1 - end)} + var(--reserve, 0px)))`
+					}
+				}),
+				now != null && /* @__PURE__ */ jsx(NowMark, { at: scale.at(now) }),
+				children
+			]
+		})
+	});
+}
+/** The moment: a needle through whatever shows time. `at` is its place, 0 to 1. `along="y"` for time that runs down. */
+var NowMark = ({ at, along = "x" }) => /* @__PURE__ */ jsx("i", {
+	className: "ui-now-mark",
+	"data-now": true,
+	"data-along": along,
+	style: along === "x" ? { left: percent(at) } : { top: percent(at) }
+});
+/** A few hours below a line, so it can be read: `10` or `17:30`. The outer ones stay inside. */
+function DayHours({ scale, hours, className = "" }) {
+	const text = (m) => m % 60 ? `${Math.floor(m / 60) % 24}:${String(m % 60).padStart(2, "0")}` : String(m / 60 % 24);
+	return /* @__PURE__ */ jsx("div", {
+		className: `ui-day-hours ${className}`,
+		"aria-hidden": "true",
+		children: hours.map((h) => {
+			const at = scale.at(h);
+			return /* @__PURE__ */ jsx("span", {
+				"data-edge": at < .03 ? "start" : at > .97 ? "end" : void 0,
+				style: { left: percent(at) },
+				children: text(h)
+			}, h);
+		})
+	});
+}
 // src/components/Timer.tsx
 var CALM_AFTER = 6e3;
 /**
@@ -4726,4 +4872,4 @@ function TimerScreen({ title, context, clock, total, usual, onToggle, onDone, do
 		]
 	});
 }
-export { ACCENT_HUES, APPS, AREA_COLOURS, ActionSheet, Amount, Banner, BarChart, BigNumber, Button, Check, Chip, ChipRow, ConfirmDialog, Dot, EmptyState, FloatingAction, Group, HOLD_MS, HoldMenu, ICON_NAMES, ICON_STROKE, Icon, IconButton, InlineError, LargeHeader, LineChart, Mode, ModeBar, NowHero, NumberField, Pager, PagerDots, Progress, PullUp, Ring, Row, SOFT, SearchField, Section, Segmented, Sheet, Sparkline, Stat, StepProgress, Stepper, SwipeRow, Tab, TabBar, TextField, Timeline, TimelineGap, TimelineItem, TimelineNow, TimerScreen, ToastHost, Toggle, Toolbar, Wordmark, accent, atRest, clockText, closes, colours, elapsed, fitView, flight, fonts, forget, formatNumber, heightOf, iconSizes, intent, keepFocus, keepInside, lookAt, motion, pageAt, parseNumber, pauseClock, radius, ranges, remaining, resumeClock, roll, rubber, rubberZoom, soft, soften, space, startClock, stopFor, ticks, toast, type, unrubber, useCamera, useKept, useNow, useResume, useWakeLock, widthOf, zoomAbout };
+export { ACCENT_HUES, APPS, AREA_COLOURS, ActionSheet, Amount, Banner, BarChart, BigNumber, Button, Check, Chip, ChipRow, ConfirmDialog, DayHours, DayLine, Dock, Dot, EmptyState, FloatingAction, Group, HOLD_MS, HoldMenu, ICON_NAMES, ICON_STROKE, Icon, IconButton, InlineError, LargeHeader, LineChart, Mode, ModeBar, NowHero, NowMark, NumberField, Pager, PagerDots, Progress, PullUp, Ring, Row, SOFT, SearchField, Section, Segmented, Sheet, Sparkline, Stat, StepProgress, Stepper, SwipeRow, Tab, TabBar, TextField, Timeline, TimelineGap, TimelineItem, TimelineNow, TimerScreen, ToastHost, Toggle, Toolbar, Wordmark, accent, atRest, clockText, closes, colours, cutAt, dayScale, elapsed, fitView, flight, fonts, forget, formatNumber, heightOf, iconSizes, intent, keepFocus, keepInside, lookAt, motion, pageAt, parseNumber, pauseClock, radius, ranges, remaining, resumeClock, roll, rubber, rubberZoom, soft, soften, space, startClock, stopFor, ticks, toast, type, unrubber, useCamera, useKept, useNow, useResume, useWakeLock, widthOf, zoomAbout };

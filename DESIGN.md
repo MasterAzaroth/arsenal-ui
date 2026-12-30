@@ -184,6 +184,7 @@ Every state is on the specimen page (`npm run dev`); the map and the panel that 
 | | `TabBar`, `Tab` | active, inactive, pressed, with a docked action |
 | | `FloatingAction` | pressed, focus |
 | | `Toolbar` | |
+| | `Dock` | with a segmented control, arrows, words |
 | Lists | `Section`, `Group` | with label, action and footer |
 | | `Row` | one or two lines, value, chevron, icon, dot, check, strong, pressed, selected, disabled, long text |
 | | `SwipeRow` | closed, open, danger, accent |
@@ -200,10 +201,22 @@ Every state is on the specimen page (`npm run dev`); the map and the panel that 
 | Data | `BigNumber`, `Stat` | three sizes, with unit and detail |
 | | `Ring`, `Progress` | empty, part, full, over the goal, several rings |
 | | `Sparkline`, `LineChart`, `BarChart` | latest value labelled, value under the finger, goal line |
+| Time | `DayLine`, `DayHours` | open, done, missed, busy, would go here, the next one, side by side, too much, over; three heights |
+| | `NowMark` | across and down |
 | Feedback | `EmptyState`, `InlineError`, `Banner` | neutral, warning, danger |
 | Brand | `Wordmark` | |
 
 **The + floats, and only on Today.** It is 56 px, in the accent, 16 px from the right edge and above the tab bar. A 4 px ring in the page colour cuts it out of the rows behind it, so it needs no shadow in the dark. Lists end far enough down that the last row can always be scrolled clear of it. `TabBar` can also dock an action at its right end. That is the better place once every tab has a +, because today the tabs would jump sideways when Today opens.
+
+## Time as shapes
+
+`DayLine` draws a day from getting up to going to bed. A block is as wide as the task is long, so what stays empty is the free time, and it's the same free time the numbers say. What is taken is hatched. Several days on one `dayScale` can be read against each other. Someone who is up until two has the end of one night and the day on the same line, with the hours asleep folded.
+
+**One needle for now.** `NowMark`, a dot and a 2 px line in the app's accent, goes through whatever shows time, across or down. It means nothing else, and nothing else looks like it. The page's own colour cuts it out, so it can be read on every block. What lies before it steps back to 45 %.
+
+- Colour belongs to the area. State is shape: solid is planned, faint is done, an outline was planned and didn't happen, an outline in the accent would go here.
+- Too much runs over the end of the line, with an edge in the warning colour. The number stands beside it.
+- The line is a picture. What can be tapped is the row or a button around it, and its name says in words what the line shows.
 
 ## Numbers in text
 

@@ -47,4 +47,12 @@ export declare const Toolbar: ({ children, className }: {
     children: ReactNode;
     className?: string;
 }) => import("react").JSX.Element;
+/**
+ * What changes the page as a whole, where the thumb is: which view, which week. It lies on the tab bar and belongs to one page,
+ * so it is never a way to another place. The page below gets the room by itself (`--dock`).
+ */
+export declare const Dock: ({ children, label }: {
+    children: ReactNode;
+    label: string;
+}) => import("react").JSX.Element;
 export {};

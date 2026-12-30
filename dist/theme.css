@@ -416,6 +416,13 @@
   }
   .ui-fab:active { transform: scale(0.94); }
 
+  /* What changes the whole page, on top of the tab bar and in reach of the thumb. */
+  .ui-dock { position: fixed; inset: auto 0 calc(var(--tab-bar) + var(--safe-b)); z-index: 29; background: var(--bg); border-top: var(--hairline-width) solid var(--hairline); user-select: none; -webkit-user-select: none; }
+  .ui-dock-in { display: flex; align-items: center; gap: 4px; max-width: 560px; height: 52px; margin: 0 auto; padding: 0 8px; }
+  .ui-dock .ui-segmented { flex: 1; min-width: 0; }
+  :root:has(.ui-dock) { --dock: 52px; }
+  :root:has(.ui-dock) .ui-tabs { border-top-color: transparent; }
+
   .ui-toolbar { display: flex; align-items: center; gap: 8px; min-height: 44px; }
 
   /* ---- lists ---- */
@@ -497,7 +504,7 @@
   [data-theme="light"] .ui-segmented-thumb { background: var(--surface-1); }
   @media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) .ui-segmented-thumb { background: var(--surface-1); } }
   .ui-segment { position: relative; display: grid; place-items: center; min-width: 0; padding: 0 8px; font-size: 0.8125rem; line-height: 1.125rem; color: var(--text-secondary); white-space: nowrap; overflow: visible; transition: color var(--fast) var(--enter), opacity var(--fast) var(--enter); }
-  .ui-segment::after { content: ""; position: absolute; inset: -5px 0; }
+  .ui-segment::after { content: ""; position: absolute; inset: -6px 0; }
   .ui-segment:active { opacity: 0.6; }
   .ui-segment:is([aria-checked="true"], [aria-selected="true"], [aria-pressed="true"]) { color: var(--text-primary); font-weight: 600; }
 
@@ -505,7 +512,7 @@
   .ui-chips::-webkit-scrollbar { display: none; }
   /* 1px, not a hairline: chip widths are never whole pixels, and a one-pixel line between two pixels fades away. */
   .ui-chip { position: relative; flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; height: 32px; padding: 0 12px; border-radius: var(--r-chip); border: 1px solid var(--hairline-strong); font-size: 0.8125rem; line-height: 1.125rem; color: var(--text-secondary); white-space: nowrap; transition: background var(--fast) var(--enter), color var(--fast) var(--enter), transform var(--fast) var(--enter); }
-  .ui-chip::after { content: ""; position: absolute; inset: -7px 0; }
+  .ui-chip::after { content: ""; position: absolute; inset: -8px 0; }
   .ui-chip:active { transform: scale(0.98); opacity: 0.7; }
   .ui-chip:disabled { opacity: 0.4; }
   .ui-chip:is([aria-pressed="true"], [aria-checked="true"], [data-selected="true"]) { background: var(--surface-3); border-color: var(--text-tertiary); color: var(--text-primary); font-weight: 600; }
@@ -536,7 +543,7 @@
   .ui-error { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 0.8125rem; line-height: 1.125rem; color: var(--danger); }
 
   .ui-check { position: relative; flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 1.75px solid var(--text-tertiary); color: var(--bg); transition: background var(--fast) var(--enter), border-color var(--fast) var(--enter), transform var(--fast) var(--enter); }
-  .ui-check::after { content: ""; position: absolute; inset: -12px; }
+  .ui-check::after { content: ""; position: absolute; inset: -13px; }
   .ui-check[data-size="28"] { width: 28px; height: 28px; }
   .ui-check[data-size="28"] svg { width: 16px; height: 16px; }
   .ui-check:active { transform: scale(0.9); }
@@ -597,6 +604,38 @@
   button.ui-pull-grab::after { content: ""; position: absolute; inset: -12px calc(50% - 60px) -11px; }
   .ui-pull-list { flex: 1; min-height: 0; overflow: hidden; }
   .ui-pull[data-stop="full"] .ui-pull-list { overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
+
+  /* ---- the line of a day ---- */
+
+  .ui-day { --h: 20px; --r: 4px; height: var(--h); padding-right: var(--reserve, 0px); }
+  .ui-day[data-size="s"] { --h: 12px; --r: 3px; }
+  .ui-day[data-size="l"] { --h: 40px; --r: 7px; }
+  .ui-day-in { position: relative; height: 100%; }
+  .ui-day-in > i { position: absolute; display: block; }
+  .ui-day-track { inset-block: 0; border-radius: var(--r); background: color-mix(in srgb, var(--text-primary) 11%, transparent); background-clip: content-box; padding-inline: 0 2px; }
+  /* A block keeps a pixel of air on each side, so two in a row stay two. Ten minutes can still be seen. */
+  .ui-day-block { top: calc(100% / var(--lanes, 1) * var(--lane, 0)); height: calc(100% / var(--lanes, 1)); min-width: 4px; padding-inline: 0 1px; border-radius: var(--r); background: var(--tone, var(--text-tertiary)); background-clip: content-box; transition: left var(--slow) var(--enter), width var(--slow) var(--enter), opacity var(--base) var(--enter); }
+  .ui-day-block[data-look="done"] { opacity: 0.45; }
+  .ui-day-block[data-look="missed"] { background: transparent; box-shadow: inset 0 0 0 1.5px var(--tone, var(--text-tertiary)); opacity: 0.8; }
+  .ui-day-block[data-look="ghost"] { background: var(--accent-tint); box-shadow: inset 0 0 0 1.5px var(--accent-mark); }
+  .ui-day-block[data-look="busy"] { padding: 0 2px 0 0; background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--tone, var(--text-tertiary)) 55%, transparent) 0 1px, transparent 1px 5px), var(--bg); background-clip: content-box; }
+  .ui-day-block[data-lit] { z-index: 1; opacity: 1; box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--text-primary); }
+  .ui-day[data-past="true"] .ui-day-in { opacity: 0.6; }
+  .ui-day-gone { inset-block: -1px; left: 0; background: color-mix(in srgb, var(--bg) 55%, transparent); }
+  .ui-day-over { inset-block: 0; min-width: 6px; border-radius: 0 var(--r) var(--r) 0; background: color-mix(in srgb, var(--warning) 28%, transparent); border-right: 2px solid var(--warning); }
+
+  /* Now, wherever time is shown. The page's own colour cuts it out of what it stands on. */
+  .ui-now-mark { position: absolute; z-index: 2; display: block; background: var(--accent-mark); box-shadow: 0 0 0 1.5px var(--bg); pointer-events: none; }
+  .ui-now-mark::before { content: ""; position: absolute; width: 8px; height: 8px; border-radius: 50%; background: var(--accent-mark); }
+  .ui-now-mark[data-along="x"] { inset-block: -5px; width: 2px; margin-left: -1px; border-radius: 1px; }
+  .ui-now-mark[data-along="x"]::before { top: -4px; left: -3px; }
+  .ui-now-mark[data-along="y"] { inset-inline: 0; height: 2px; margin-top: -1px; border-radius: 1px; }
+  .ui-now-mark[data-along="y"]::before { left: -3px; top: -3px; }
+
+  .ui-day-hours { position: relative; height: 18px; margin-right: var(--reserve, 0px); font-size: 0.8125rem; line-height: 1.125rem; color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
+  .ui-day-hours > span { position: absolute; transform: translateX(-50%); }
+  .ui-day-hours > [data-edge="start"] { transform: none; }
+  .ui-day-hours > [data-edge="end"] { transform: translateX(-100%); }
 
   /* ---- modes ---- */
 

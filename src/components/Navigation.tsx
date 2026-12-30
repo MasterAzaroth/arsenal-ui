@@ -78,3 +78,9 @@ export function FloatingAction({ icon = 'plus', label, above = '0px', ...rest }:
 
 /** A row of small controls above a list. */
 export const Toolbar = ({ children, className = '' }: { children: ReactNode; className?: string }) => <div className={`ui-toolbar ${className}`}>{children}</div>;
+
+/**
+ * What changes the page as a whole, where the thumb is: which view, which week. It lies on the tab bar and belongs to one page,
+ * so it is never a way to another place. The page below gets the room by itself (`--dock`).
+ */
+export const Dock = ({ children, label }: { children: ReactNode; label: string }) => <div className="ui-dock" role="group" aria-label={label} data-bottom-bar><div className="ui-dock-in">{children}</div></div>;

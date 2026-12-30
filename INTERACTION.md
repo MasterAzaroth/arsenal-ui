@@ -59,6 +59,7 @@ Nothing bounces. Only skilltree's reward may go further: light, a line that draw
 - The main action of a mode lies in the lower half, at least 48 px tall, 64 px where it's tapped in a hurry (workout).
 - The upper half is for reading. What's up there and can be tapped (close, ⋯) also has a gesture or is needed rarely.
 - Never two primary buttons.
+- **What changes a page sits in its `Dock`**, a bar of 52 px on top of the tab bar: which view, which day or week, how long a time. The same place in every app, and never a way to another page. A page with a dock has no floating +.
 
 ## Leaving and coming back
 
