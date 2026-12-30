@@ -62,12 +62,14 @@ export function Pager({ index, onIndex, label, peek = 0, gap = 0, className = ''
   );
 }
 
-/** One dot per page. Each can be tapped. `names` are read aloud. */
-export function PagerDots({ index, onIndex, names, colours }: { index: number; onIndex: (index: number) => void; names: string[]; colours?: (string | undefined)[] }) {
+export type PageState = 'open' | 'done' | 'skipped';
+const SAID: Record<PageState, string> = { open: '', done: ', done', skipped: ', skipped' };
+/** One dot per page. Each can be tapped. `names` are read aloud. `states`: for steps that get done, filled once they are. */
+export function PagerDots({ index, onIndex, names, colours, states }: { index: number; onIndex: (index: number) => void; names: string[]; colours?: (string | undefined)[]; states?: PageState[] }) {
   return (
     <div className="ui-dots" role="group" aria-label="Pages">
       {names.map((name, i) => (
-        <button key={i} type="button" className="ui-page-dot" aria-label={name} aria-current={i === index ? 'page' : undefined} onClick={() => onIndex(i)} style={colours?.[i] ? { '--dot': colours[i] } as CSSProperties : undefined} />
+        <button key={i} type="button" className="ui-page-dot" data-state={states?.[i]} aria-label={`${name}${states?.[i] ? SAID[states[i]] : ''}`} aria-current={i === index ? 'page' : undefined} onClick={() => onIndex(i)} style={colours?.[i] ? { '--dot': colours[i] } as CSSProperties : undefined} />
       ))}
     </div>
   );

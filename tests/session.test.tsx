@@ -104,6 +104,15 @@ describe('Pager', () => {
   });
 });
 
+describe('PagerDots', () => {
+  it('says which steps are done or skipped', () => {
+    render(<PagerDots index={2} onIndex={() => undefined} names={['Squat', 'Plank', 'Stretch']} states={['done', 'skipped', 'open']} />);
+    expect(screen.getByRole('button', { name: 'Squat, done' })).toHaveAttribute('data-state', 'done');
+    expect(screen.getByRole('button', { name: 'Plank, skipped' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Stretch' })).toHaveAttribute('aria-current', 'page');
+  });
+});
+
 describe('HoldMenu', () => {
   it('opens after a hold, and a tap stays a tap', () => {
     vi.useFakeTimers();

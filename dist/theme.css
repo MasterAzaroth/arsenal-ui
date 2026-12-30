@@ -605,11 +605,16 @@
   .ui-pager { display: flex; gap: var(--gap); height: 100%; padding: 0 var(--peek); overflow-x: auto; overflow-y: clip; scroll-snap-type: x mandatory; scroll-padding: 0 var(--peek); overscroll-behavior-x: contain; scrollbar-width: none; touch-action: pan-x; outline-offset: -2px; }
   .ui-pager::-webkit-scrollbar { display: none; }
   .ui-page { flex: 0 0 100%; min-width: 0; scroll-snap-align: center; scroll-snap-stop: always; }
-  .ui-dots { display: flex; justify-content: center; }
-  .ui-page-dot { position: relative; width: 20px; height: 44px; }
-  .ui-page-dot::before { content: ""; position: absolute; inset: 19px 7px; border-radius: 50%; background: var(--text-tertiary); opacity: 0.6; transition: opacity var(--base) var(--enter), transform var(--base) var(--enter); }
-  .ui-page-dot[aria-current] { width: 28px; }
-  .ui-page-dot[aria-current]::before { inset: 19px 5px; border-radius: 999px; background: var(--dot, var(--text-primary)); opacity: 1; }
+  /* Read at arm's length: 10 px, and where I am is a bar. Many pages move closer together instead of getting smaller. */
+  .ui-dots { display: flex; justify-content: center; min-width: 0; }
+  .ui-page-dot { position: relative; flex: 0 1 28px; min-width: 14px; height: 44px; transition: flex-basis var(--base) var(--enter); }
+  .ui-page-dot::before { content: ""; position: absolute; top: 50%; left: 50%; width: 10px; height: 10px; border-radius: 999px; background: var(--text-tertiary); translate: -50% -50%; transition: width var(--base) var(--enter), background var(--base) var(--enter); }
+  .ui-page-dot[data-state="open"]::before { background: transparent; box-shadow: inset 0 0 0 2px var(--text-tertiary); }
+  .ui-page-dot[data-state="done"]::before { background: var(--accent-mark); }
+  .ui-page-dot[data-state="skipped"]::before { height: 3px; }
+  .ui-page-dot[aria-current] { flex: 0 0 40px; }
+  .ui-page-dot[aria-current]::before { width: 30px; height: 10px; background: var(--dot, var(--text-primary)); box-shadow: none; }
+  .ui-page-dot[aria-current][data-state="done"]::before { background: var(--accent-mark); }
 
   .ui-now { position: relative; margin: 0 16px; padding: 20px; border-radius: var(--r-sheet); background: var(--surface-1); }
   .ui-now::after { content: ""; position: absolute; inset: 0; border: var(--hairline-width) solid var(--hairline); border-radius: inherit; pointer-events: none; }

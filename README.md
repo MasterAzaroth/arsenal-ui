@@ -11,7 +11,7 @@ The design system shared by three personal apps: Weekly, skilltree and Ledger. C
 ## Use it
 
 ```sh
-npm i github:MasterAzaroth/arsenal-ui#v0.3.1
+npm i github:MasterAzaroth/arsenal-ui#v0.4.0
 ```
 
 ```css

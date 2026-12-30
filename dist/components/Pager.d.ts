@@ -12,10 +12,12 @@ export declare function Pager({ index, onIndex, label, peek, gap, className, chi
     className?: string;
     children: ReactNode;
 }): import("react").JSX.Element;
-/** One dot per page. Each can be tapped. `names` are read aloud. */
-export declare function PagerDots({ index, onIndex, names, colours }: {
+export type PageState = 'open' | 'done' | 'skipped';
+/** One dot per page. Each can be tapped. `names` are read aloud. `states`: for steps that get done, filled once they are. */
+export declare function PagerDots({ index, onIndex, names, colours, states }: {
     index: number;
     onIndex: (index: number) => void;
     names: string[];
     colours?: (string | undefined)[];
+    states?: PageState[];
 }): import("react").JSX.Element;

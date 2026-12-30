@@ -32,6 +32,7 @@ export function ModeParts() {
       <section><Head>Pager</Head>
         <div className="h-32"><Pager index={day} onIndex={setDay} label="Days" peek={24} gap={8}>{DAYS.map(d => <div key={d} className="grid h-full place-items-center rounded-sheet bg-surface text-title2">{d}</div>)}</Pager></div>
         <PagerDots index={day} onIndex={setDay} names={DAYS} />
+        <PagerDots index={day} onIndex={setDay} names={DAYS} states={DAYS.map((_, i) => (i === 0 ? 'done' : i === 1 ? 'skipped' : 'open'))} />
       </section>
       <section><Head>Big steppers</Head><div className="grid grid-cols-2 gap-6 px-4"><Stepper size="l" label="Weight" unit="kg" step={2.5} value={kg} onChange={setKg} /><Stepper size="l" label="Reps" unit="reps" value={reps} onChange={setReps} /></div></section>
       <section className="px-4"><h2 className="mb-4 text-title3">Hold menu</h2>

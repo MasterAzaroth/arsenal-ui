@@ -3760,8 +3760,13 @@ function Pager({ index, onIndex, label, peek = 0, gap = 0, className = "", child
 		}, i))
 	});
 }
-/** One dot per page. Each can be tapped. `names` are read aloud. */
-function PagerDots({ index, onIndex, names, colours }) {
+var SAID = {
+	open: "",
+	done: ", done",
+	skipped: ", skipped"
+};
+/** One dot per page. Each can be tapped. `names` are read aloud. `states`: for steps that get done, filled once they are. */
+function PagerDots({ index, onIndex, names, colours, states }) {
 	return /* @__PURE__ */ jsx("div", {
 		className: "ui-dots",
 		role: "group",
@@ -3769,7 +3774,8 @@ function PagerDots({ index, onIndex, names, colours }) {
 		children: names.map((name, i) => /* @__PURE__ */ jsx("button", {
 			type: "button",
 			className: "ui-page-dot",
-			"aria-label": name,
+			"data-state": states?.[i],
+			"aria-label": `${name}${states?.[i] ? SAID[states[i]] : ""}`,
 			"aria-current": i === index ? "page" : void 0,
 			onClick: () => onIndex(i),
 			style: colours?.[i] ? { "--dot": colours[i] } : void 0
