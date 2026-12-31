@@ -43,4 +43,4 @@ What all three do the same way lives here too, as long as it needs no data: when
 
 ## Release
 
-`npm run check && npm run build`, commit `dist/`, raise the version, tag it `vX.Y.Z`, push, and change the tag in the apps. `dist/` is in the repository on purpose: the apps download it as it is, without building anything.
+`npm run check && npm run build`, commit `dist/`, raise the version, tag it `vX.Y.Z`, push, and put the new tag into the apps with `npm i github:MasterAzaroth/arsenal-ui#vX.Y.Z`. Changing the tag in `package.json` by hand is not enough: the lock file keeps the old commit, and the app goes on with the old version. `dist/` is in the repository on purpose: the apps download it as it is, without building anything.
