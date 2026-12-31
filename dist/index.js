@@ -4968,9 +4968,10 @@ var parted = (s, now, over) => cutAt([s], now === null ? [] : [now]).map((p, i, 
 * be read against each other, because their hours stand below each other.
 *
 * A title stands in its block where it fits. Short blocks that stand together are one with a number. `names` gives every
-* block its whole name instead, and as many rows as that takes.
+* block its whole name instead, and as many rows as that takes. Where a list beside the line says it all, `words={false}`
+* leaves only the colours, and `gathered={false}` draws every block by itself, however thin.
 */
-function DayLine({ scale, day = scale.pieces, blocks, now = null, time, past = false, every = 3, height = 28, names = false, label, onPick, className = "", children }) {
+function DayLine({ scale, day = scale.pieces, blocks, now = null, time, past = false, every = 3, height = 28, names = false, words = true, gathered = true, label, onPick, className = "", children }) {
 	const [box, width] = useOwnWidth(345), gone = past ? 1e400 : now;
 	const place = (s) => {
 		const from = scale.at(s.start);
@@ -5028,7 +5029,7 @@ function DayLine({ scale, day = scale.pieces, blocks, now = null, time, past = f
 					top: (b.lane ?? 0) / b.lanes,
 					bottom: ((b.lane ?? 0) + 1) / b.lanes
 				} : {}
-			})), width, height < 14 ? { tiny: 0 } : {}),
+			})), width, height < 14 || !gathered ? { tiny: 0 } : {}),
 			height
 		};
 	}, [
@@ -5037,7 +5038,8 @@ function DayLine({ scale, day = scale.pieces, blocks, now = null, time, past = f
 		blocks,
 		names,
 		height,
-		gone
+		gone,
+		gathered
 	]);
 	const busy = blocks.filter((b) => b.busy), byId = new Map(blocks.map((b) => [b.id, b]));
 	/** With names, a finger on a name means its block. */
@@ -5063,7 +5065,7 @@ function DayLine({ scale, day = scale.pieces, blocks, now = null, time, past = f
 		const all = parted(b, gone, b.over), wide = (s) => (scale.at(s.end) - scale.at(s.start)) * width, best = all.reduce((x, y) => wide(y) > wide(x) ? y : x);
 		return all.map((p) => ({
 			...p,
-			words: p === best && b.title && room >= 13 ? fitTitle(b.title, wide(p) - 8) : null
+			words: words && p === best && b.title && room >= 13 ? fitTitle(b.title, wide(p) - 8) : null
 		}));
 	};
 	/** The name of a busy time stands where no task lies on it, in the widest place there is. */
@@ -5077,10 +5079,10 @@ function DayLine({ scale, day = scale.pieces, blocks, now = null, time, past = f
 				gap: widestGap(left, right, drawn.marks)
 			};
 		});
-		const best = all.reduce((x, y) => y.gap.to - y.gap.from > x.gap.to - x.gap.from ? y : x), words = b.title ? fitTitle(b.title, best.gap.to - best.gap.from - 8) : null;
+		const best = all.reduce((x, y) => y.gap.to - y.gap.from > x.gap.to - x.gap.from ? y : x), text = words && b.title ? fitTitle(b.title, best.gap.to - best.gap.from - 8) : null;
 		return all.map((a) => ({
 			...a.p,
-			words: a === best ? words : null,
+			words: a === best ? text : null,
 			air: {
 				paddingLeft: a.gap.from - a.left,
 				paddingRight: a.right - a.gap.to
@@ -5159,6 +5161,7 @@ function DayLine({ scale, day = scale.pieces, blocks, now = null, time, past = f
 				every > 0 && hourTicks(scale, every).map((m) => /* @__PURE__ */ jsx("i", {
 					className: "ui-day-tick",
 					"data-hour": m / 60,
+					"data-out": !day.some((r) => r.start <= m && m <= r.end) || void 0,
 					style: { left: percent(scale.at(m)) }
 				}, `tick-${m}`)),
 				drawn.marks.map((mark) => {

@@ -42,12 +42,13 @@ const parted = (s: Stretch, now: number | null, over?: boolean) => cutAt([s], no
  * be read against each other, because their hours stand below each other.
  *
  * A title stands in its block where it fits. Short blocks that stand together are one with a number. `names` gives every
- * block its whole name instead, and as many rows as that takes.
+ * block its whole name instead, and as many rows as that takes. Where a list beside the line says it all, `words={false}`
+ * leaves only the colours, and `gathered={false}` draws every block by itself, however thin.
  */
-export function DayLine({ scale, day = scale.pieces, blocks, now = null, time, past = false, every = 3, height = 28, names = false, label, onPick, className = '', children }: {
+export function DayLine({ scale, day = scale.pieces, blocks, now = null, time, past = false, every = 3, height = 28, names = false, words = true, gathered = true, label, onPick, className = '', children }: {
   scale: DayScale; /** The hours this day has, if that is not the whole scale. */ day?: Stretch[]; blocks: DayBlock[];
   /** The needle, and what lies before it steps back. */ now?: number | null | undefined; /** Written on the needle. */ time?: string | undefined; /** All of it is over. */ past?: boolean;
-  /** Hours between two marks. 0: none. */ every?: number; height?: number; names?: boolean;
+  /** Hours between two marks. 0: none. */ every?: number; height?: number; names?: boolean; /** Titles in the blocks where they fit. */ words?: boolean; /** Short ones that stand together become one with a number. */ gathered?: boolean;
   /** Read aloud. Without it the line is only decoration. */ label?: string | undefined;
   /** A tap on a block. Every one can be hit in 44 px. The same must be reachable without the line, in a list. */ onPick?: ((pick: DayPick) => void) | undefined;
   className?: string; children?: ReactNode;
@@ -64,9 +65,9 @@ export function DayLine({ scale, day = scale.pieces, blocks, now = null, time, p
       const all = Math.max(1, rows.lanes), marks = tasks.map((b): Mark => { const { left, right } = at(b), row = rows.places.get(b.id)!.lane; return { ids: [b.id], left, right: Math.max(right, left + 4), top: row / all, bottom: (row + 1) / all, past: isPast(b) }; });
       return { rows, marks, height: all * ROW + 2 * EDGE };
     }
-    const marks = gather(tasks.map((b): Span => ({ id: b.id, ...at(b), past: isPast(b), alone: !!b.alone, ...(b.lanes && b.lanes > 1 ? { top: (b.lane ?? 0) / b.lanes, bottom: ((b.lane ?? 0) + 1) / b.lanes } : {}) })), width, height < 14 ? { tiny: 0 } : {});
+    const marks = gather(tasks.map((b): Span => ({ id: b.id, ...at(b), past: isPast(b), alone: !!b.alone, ...(b.lanes && b.lanes > 1 ? { top: (b.lane ?? 0) / b.lanes, bottom: ((b.lane ?? 0) + 1) / b.lanes } : {}) })), width, height < 14 || !gathered ? { tiny: 0 } : {});
     return { rows: null, marks, height };
-  }, [scale, width, blocks, names, height, gone]);
+  }, [scale, width, blocks, names, height, gone, gathered]);
   const busy = blocks.filter(b => b.busy), byId = new Map(blocks.map(b => [b.id, b]));
   /** With names, a finger on a name means its block. */
   const reach = (m: Mark): Mark => { const row = drawn.rows?.places.get(m.ids[0]!); return !row || row.side === 'in' ? m : row.side === 'right' ? { ...m, right: m.right + 5 + row.room } : { ...m, left: m.left - 5 - row.room }; };
@@ -75,13 +76,13 @@ export function DayLine({ scale, day = scale.pieces, blocks, now = null, time, p
   /** The words in a block: in the wider part of it, if now cuts it in two. */
   const parts = (b: DayBlock, room = drawn.height) => {
     const all = parted(b, gone, b.over), wide = (s: Stretch) => (scale.at(s.end) - scale.at(s.start)) * width, best = all.reduce((x, y) => (wide(y) > wide(x) ? y : x));
-    return all.map(p => ({ ...p, words: p === best && b.title && room >= 13 ? fitTitle(b.title, wide(p) - 2 * INSET) : null }));
+    return all.map(p => ({ ...p, words: words && p === best && b.title && room >= 13 ? fitTitle(b.title, wide(p) - 2 * INSET) : null }));
   };
   /** The name of a busy time stands where no task lies on it, in the widest place there is. */
   const taken = (b: DayBlock) => {
     const all = parted(b, gone, b.over).map(p => { const { left, right } = px(p); return { p, left, right, gap: widestGap(left, right, drawn.marks) }; });
-    const best = all.reduce((x, y) => (y.gap.to - y.gap.from > x.gap.to - x.gap.from ? y : x)), words = b.title ? fitTitle(b.title, best.gap.to - best.gap.from - 2 * INSET) : null;
-    return all.map(a => ({ ...a.p, words: a === best ? words : null, air: { paddingLeft: a.gap.from - a.left, paddingRight: a.right - a.gap.to } }));
+    const best = all.reduce((x, y) => (y.gap.to - y.gap.from > x.gap.to - x.gap.from ? y : x)), text = words && b.title ? fitTitle(b.title, best.gap.to - best.gap.from - 2 * INSET) : null;
+    return all.map(a => ({ ...a.p, words: a === best ? text : null, air: { paddingLeft: a.gap.from - a.left, paddingRight: a.right - a.gap.to } }));
   };
   const name = (b: DayBlock, row: NamePlace, isPast: boolean) => {
     if (!b.title) return null;
@@ -105,7 +106,7 @@ export function DayLine({ scale, day = scale.pieces, blocks, now = null, time, p
         {busy.flatMap(b => (names ? parted(b, gone, b.over).map(p => ({ ...p, words: null, air: {} })) : taken(b)).map((p, i) => (
           <i key={`${b.id}-${i}`} className="ui-day-busy" data-block={b.id} data-look="busy" data-past={p.past || undefined} data-cut={p.cut} data-lit={b.lit || undefined} style={{ ...place(p), ...(p.words ? p.air : {}), '--tone': b.colour ?? 'var(--text-tertiary)' } as CSSProperties}>{p.words && <span>{p.words}</span>}</i>
         )))}
-        {every > 0 && hourTicks(scale, every).map(m => <i key={`tick-${m}`} className="ui-day-tick" data-hour={m / 60} style={{ left: percent(scale.at(m)) }} />)}
+        {every > 0 && hourTicks(scale, every).map(m => <i key={`tick-${m}`} className="ui-day-tick" data-hour={m / 60} data-out={!day.some(r => r.start <= m && m <= r.end) || undefined} style={{ left: percent(scale.at(m)) }} />)}
         {drawn.marks.map(mark => {
           if (mark.ids.length > 1) {
             // Several short ones: one mark with their number, and below it their colours where they really are.

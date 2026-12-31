@@ -28,9 +28,10 @@ export interface DayPick {
  * be read against each other, because their hours stand below each other.
  *
  * A title stands in its block where it fits. Short blocks that stand together are one with a number. `names` gives every
- * block its whole name instead, and as many rows as that takes.
+ * block its whole name instead, and as many rows as that takes. Where a list beside the line says it all, `words={false}`
+ * leaves only the colours, and `gathered={false}` draws every block by itself, however thin.
  */
-export declare function DayLine({ scale, day, blocks, now, time, past, every, height, names, label, onPick, className, children }: {
+export declare function DayLine({ scale, day, blocks, now, time, past, every, height, names, words, gathered, label, onPick, className, children }: {
     scale: DayScale; /** The hours this day has, if that is not the whole scale. */
     day?: Stretch[];
     blocks: DayBlock[];
@@ -39,7 +40,9 @@ export declare function DayLine({ scale, day, blocks, now, time, past, every, he
     past?: boolean;
     /** Hours between two marks. 0: none. */ every?: number;
     height?: number;
-    names?: boolean;
+    names?: boolean; /** Titles in the blocks where they fit. */
+    words?: boolean; /** Short ones that stand together become one with a number. */
+    gathered?: boolean;
     /** Read aloud. Without it the line is only decoration. */ label?: string | undefined;
     /** A tap on a block. Every one can be hit in 44 px. The same must be reachable without the line, in a list. */ onPick?: ((pick: DayPick) => void) | undefined;
     className?: string;

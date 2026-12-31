@@ -191,6 +191,19 @@ describe('the line', () => {
     expect(el).toHaveTextContent('Work from home');
     expect([left / 345, right / 345].map(x => Math.round(x * 16 * 100) / 100)).toEqual([4, 0]); // from 13:00 on, not under the task
   });
+  it('shows colours only without words, and every block by itself when they are not gathered', () => {
+    const blocks = [{ id: 'w', title: 'Work', start: h(9), end: h(17), busy: true }, task('long', 18, 21), task('a', 7, 7.1), task('b', 7.2, 7.3)];
+    const { container, rerender } = render(<DayLine scale={DAY} blocks={blocks} />);
+    expect(block('w')).toHaveTextContent('Work');
+    expect(container.querySelector('[data-more]')).toHaveTextContent('+2');
+    rerender(<DayLine scale={DAY} blocks={blocks} words={false} />);
+    expect(container.querySelector('.ui-day')).toHaveTextContent(/^\+2$/);
+    rerender(<DayLine scale={DAY} blocks={blocks} words={false} gathered={false} />);
+    expect(container.querySelector('.ui-day')).toHaveTextContent('');
+    expect(container.querySelector('.ui-day')!.textContent).toBe('');
+    expect(container.querySelector('[data-more]')).toBeNull();
+    for (const id of ['w', 'long', 'a', 'b']) expect(block(id)).toBeInTheDocument();
+  });
   it('puts two at the same time below each other', () => {
     render(<DayLine scale={DAY} blocks={[task('a', 9, 12, { lane: 0, lanes: 2 }), task('b', 9, 12, { lane: 1, lanes: 2 })]} />);
     expect([block('a').style.top, block('b').style.top]).toEqual(['0%', '50%']);
