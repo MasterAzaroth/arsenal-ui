@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
-  clockText, closes, elapsed, forget, HOLD_MS, HoldMenu, intent, Mode, ModeBar, pageAt, Pager, PagerDots, pauseClock, remaining, resumeClock, startClock, StepProgress, Stepper, Tab, TabBar, TimerScreen, useKept, useResume, type Clock,
+  clockText, closes, elapsed, forget, HOLD_MS, HoldMenu, intent, Mode, ModeBar, pageAt, Pager, PagerDots, pauseClock, remaining, resumeClock, startClock, StepProgress, Stepper, Tab, TabBar, TIMER_NOTE, TimerScreen, useKept, useResume, type Clock,
 } from '../src/index.ts';
 
 afterEach(() => { vi.useRealTimers(); forget(); });
@@ -159,7 +159,7 @@ describe('TimerScreen', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Resume' }));
     pass(21 * MIN); expect(time).toHaveTextContent('+1:00');
   });
-  it('says honestly what it can’t do', () => { render(<Focus />); expect(screen.getByText(/No sound while the phone is locked/)).toBeInTheDocument(); });
+  it('says honestly what it can’t do', () => { render(<Focus />); expect(screen.getByText(TIMER_NOTE)).toBeInTheDocument(); });
 });
 
 it('puts the action between the tabs', () => {
