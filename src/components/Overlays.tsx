@@ -56,18 +56,19 @@ function SheetPanel({ onClose, title, children, detent }: { onClose: () => void;
   );
 }
 
-export interface SheetAction { label: string; icon?: IconName; onPress: () => void; destructive?: boolean; disabled?: boolean }
+export interface SheetAction { label: string; icon?: IconName; onPress: () => void; destructive?: boolean; disabled?: boolean; /** For a list of choices: whether this is the one that counts now. */ selected?: boolean }
 /** A short list of things to do with one item. As tall as it is: a menu whose end is cut off looks broken. */
-export function ActionSheet({ open, onClose, title, actions }: { open: boolean; onClose: () => void; title: string; actions: SheetAction[] }) {
+export function ActionSheet({ open, onClose, title, actions, note }: { open: boolean; onClose: () => void; title: string; actions: SheetAction[]; /** A small line below them. */ note?: ReactNode }) {
   return (
     <Sheet open={open} onClose={onClose} title={title}>
       <div className="ui-group" data-leading={actions.some(a => a.icon)}>
         {actions.map(a => (
-          <button key={a.label} type="button" className="ui-row" disabled={a.disabled} style={a.destructive ? { color: 'var(--danger)' } : undefined} onClick={() => { onClose(); a.onPress(); }}>
-            {a.icon && <span className="ui-row-lead" style={a.destructive ? { color: 'inherit' } : undefined}><Icon name={a.icon} /></span>}<span className="ui-row-text">{a.label}</span>
+          <button key={a.label} type="button" className="ui-row" disabled={a.disabled} aria-pressed={a.selected} style={a.destructive ? { color: 'var(--danger)' } : undefined} onClick={() => { onClose(); a.onPress(); }}>
+            {a.icon && <span className="ui-row-lead" style={a.destructive ? { color: 'inherit' } : undefined}><Icon name={a.icon} /></span>}<span className="ui-row-text">{a.label}</span>{a.selected && <Icon name="check" className="text-accent" />}
           </button>
         ))}
       </div>
+      {note && <p className="ui-section-foot px-4">{note}</p>}
       <Button block className="mt-3" onClick={onClose}>Cancel</Button>
     </Sheet>
   );
@@ -96,7 +97,7 @@ export function toast(text: string, undo?: () => void) {
   setToast({ id: ++toastId, text, undo });
   toastTimer = setTimeout(() => setToast(null), undo ? 6000 : 3000);
 }
-export function ToastHost({ above = 'calc(var(--tab-bar) + var(--safe-b) + 8px)' }: { above?: string }) {
+export function ToastHost({ above = 'calc(var(--tab-bar) + var(--safe-b) + 8px + var(--update, 0px))' }: { above?: string }) {
   const now = useSyncExternalStore(useCallback(l => { listeners.add(l); return () => { listeners.delete(l); }; }, []), () => toastNow);
   return (
     <div className="pointer-events-none fixed inset-x-0 z-50 flex justify-center px-4" style={{ bottom: above }} role="status" aria-live="polite">
@@ -109,4 +110,12 @@ export function ToastHost({ above = 'calc(var(--tab-bar) + var(--safe-b) + 8px)'
       </AnimatePresence>
     </div>
   );
+}
+
+/**
+ * A new version is complete on the phone. It waits above the tab bar, and above whatever lies on that, until it is tapped or
+ * the app is closed: under sheets and modes, and not at all where there is no tab bar, so it never disturbs what I'm doing.
+ */
+export function UpdatePrompt({ ready, onUpdate }: { ready: boolean; onUpdate: () => void }) {
+  return <div className="ui-update" role="status">{ready && <div className="ui-toast"><span>A new version is ready.</span><button type="button" onClick={onUpdate}>Update</button></div>}</div>;
 }

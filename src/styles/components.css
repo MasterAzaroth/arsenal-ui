@@ -69,7 +69,7 @@
 
   /* The ring in the page's own black cuts it out of the rows underneath; on dark a shadow would show nothing. */
   .ui-fab {
-    position: fixed; right: 16px; bottom: calc(var(--tab-bar) + var(--safe-b) + 16px + var(--above, 0px)); z-index: 20; display: grid; place-items: center;
+    position: fixed; right: 16px; bottom: calc(var(--tab-bar) + var(--safe-b) + 16px + var(--above, 0px) + var(--update, 0px)); z-index: 20; display: grid; place-items: center;
     width: 56px; height: 56px; border-radius: 50%; background: var(--accent); color: var(--accent-on); box-shadow: 0 0 0 4px var(--bg), var(--float);
     transition: transform var(--fast) var(--enter), opacity var(--fast) var(--enter), bottom var(--base) var(--enter);
   }
@@ -226,6 +226,14 @@
   .ui-toast { display: flex; align-items: center; gap: 12px; width: fit-content; max-width: 100%; min-height: 48px; padding: 4px 16px; border-radius: var(--r-group); background: var(--surface-3); border: var(--hairline-width) solid var(--hairline-strong); box-shadow: var(--float); font-size: 0.9375rem; line-height: 1.25rem; }
   .ui-toast button { min-height: 44px; margin-right: -4px; padding: 0 4px; font-weight: 600; color: var(--accent-ink); }
 
+  /* A new version is ready. It lies on whatever an app keeps at the bottom: the tab bar, a dock, a running timer (`--strip-h`), a panel (`--above`).
+     Messages stand on top of it, and pages end above it, by `--update`. */
+  .ui-update { position: fixed; inset-inline: 0; bottom: calc(var(--tab-bar) + var(--safe-b) + 8px + var(--dock, 0px) + var(--strip-h, 0px) + var(--above, 0px)); z-index: 28; display: flex; justify-content: center; padding: 0 16px; pointer-events: none; }
+  .ui-update > .ui-toast { pointer-events: auto; animation: ui-update var(--base) var(--enter); }
+  :root:has(.ui-tabs):has(.ui-update > .ui-toast) { --update: 64px; }
+  :root:not(:has(.ui-tabs)) .ui-update { display: none; }
+  @keyframes ui-update { from { opacity: 0; transform: translateY(12px); } }
+
   .ui-dialog { width: 296px; max-width: calc(100vw - 48px); margin: auto; padding: 20px; border: var(--hairline-width) solid var(--hairline-strong); border-radius: var(--r-sheet); background: var(--surface-2); color: var(--text-primary); box-shadow: var(--float); }
   .ui-dialog::backdrop { background: var(--scrim); }
 
@@ -246,6 +254,23 @@
   .ui-banner { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: var(--r-group); background: var(--surface-1); border: var(--hairline-width) solid var(--hairline); }
   .ui-banner[data-tone="warning"] { background: var(--warning-tint); border-color: transparent; }
   .ui-banner[data-tone="danger"] { background: var(--danger-tint); border-color: transparent; }
+  .ui-banner[data-compact] { padding-block: 8px; padding-right: 4px; }
+  .ui-banner[data-compact] > .ui-row-lead { color: var(--warning); }
+  .ui-banner[data-compact] > :last-child:not(.ui-icon-button, .ui-banner-text) { margin-right: 12px; }
+  .ui-banner[data-compact] > .ui-icon-button { margin-left: -8px; }
+  .ui-banner-text { flex: 1; min-width: 0; font-size: 0.8125rem; line-height: 1.125rem; color: var(--text-secondary); }
+  .ui-banner-text b { font-weight: 600; color: var(--text-primary); }
+
+  /* A backup is due. One line, as quiet as a footnote, at the very end of the first page. */
+  .ui-backup { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 0 0 16px; font-size: 0.8125rem; line-height: 1.125rem; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+  /* Every part has room for a dot in front, and at the start of a line that room is cut off. */
+  .ui-backup > p { flex: 1; display: flex; flex-wrap: wrap; min-width: 0; margin-left: -10px; clip-path: inset(0 0 0 10px); }
+  .ui-backup > p > span { position: relative; padding-left: 10px; }
+  .ui-backup > p i { position: absolute; left: 0; width: 10px; text-align: center; font-style: normal; }
+  .ui-backup-do { flex: none; min-height: 44px; margin-left: -4px; padding: 0 4px; font-weight: 600; color: var(--accent-ink); white-space: nowrap; }
+  .ui-backup-do:active { opacity: 0.6; }
+  .ui-backup-do:disabled { opacity: 0.4; }
+  .ui-backup > .ui-icon-button { margin-left: -12px; }
   .ui-wordmark { display: inline-flex; align-items: center; gap: 6px; font-size: 0.8125rem; line-height: 1.125rem; color: var(--text-tertiary); }
 
   /* ---- a panel over a map ---- */
@@ -261,7 +286,7 @@
   .ui-pull-grab { position: relative; display: block; width: 100%; height: 21px; padding-top: 8px; cursor: grab; }
   .ui-pull-grab > .ui-grabber { display: block; margin-bottom: 0; }
   button.ui-pull-grab::after { content: ""; position: absolute; inset: -12px calc(50% - 60px) -11px; }
-  .ui-pull-list { flex: 1; min-height: 0; overflow: hidden; }
+  .ui-pull-list { flex: 1; min-height: 0; padding-bottom: var(--update, 0px); overflow: hidden; }
   .ui-pull[data-stop="full"] .ui-pull-list { overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
 
   /* ---- the line of a day ---- */

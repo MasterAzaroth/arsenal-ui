@@ -7,12 +7,15 @@ export declare function EmptyState({ icon, title, children, action }: {
     children: ReactNode;
     action?: ReactNode;
 }): import("react").JSX.Element;
-export declare function Banner({ icon, tone, title, children, action }: {
+/** `compact`: small text in one block, for a warning on top of a page. Its first words may be a `<b>`. */
+export declare function Banner({ icon, tone, title, compact, children, action, onClose }: {
     icon?: IconName;
     tone?: 'warning' | 'danger';
     title?: string;
+    compact?: boolean;
     children?: ReactNode;
     action?: ReactNode;
+    onClose?: () => void;
 }): import("react").JSX.Element;
 /** For About and Settings only, never in a header. */
 export declare const Wordmark: ({ app }: {

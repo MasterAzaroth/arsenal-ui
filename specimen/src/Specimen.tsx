@@ -1,8 +1,8 @@
 /** Every token and every component in every state. `?theme=light`, `?app=ledger`. */
 import { useState, type ReactNode } from 'react';
 import {
-  ACCENT_HUES, ActionSheet, Amount, APPS, AREA_COLOURS, Banner, BarChart, BigNumber, Button, Check, Chip, ChipRow, ConfirmDialog, DayHours, DayLine, dayScale, Dock, Dot, EmptyState, Group, hourText, Icon, ICON_NAMES, IconButton, LargeHeader, LineChart, LineKey, Peek, PeekItem,
-  FloatingAction, NumberField, Progress, Ring, Row, SearchField, Section, Segmented, Sheet, Sparkline, Stat, Stepper, SwipeRow, Tab, TabBar, TextField, toast, ToastHost, Toggle, type, Wordmark, radius, space, type DayBlock, type DayPick,
+  ACCENT_HUES, ActionSheet, Amount, APPS, AREA_COLOURS, BackupLine, BackupSettings, Banner, BarChart, BigNumber, Button, Check, Chip, ChipRow, ConfirmDialog, DayHours, DayLine, dayScale, Dock, Dot, EmptyState, Group, hourText, Icon, ICON_NAMES, IconButton, LargeHeader, LineChart, LineKey, Peek, PeekItem,
+  FloatingAction, NumberField, Progress, Ring, Row, SearchField, Section, Segmented, Sheet, Sparkline, Stat, Stepper, StorageBanner, SwipeRow, Tab, TabBar, TextField, toast, ToastHost, Toggle, type, Wordmark, radius, space, type DayBlock, type DayPick,
 } from '../../src/index.ts';
 
 const Part = ({ title, children, wide = false }: { title: string; children: ReactNode; wide?: boolean }) => (
@@ -13,6 +13,7 @@ const Swatch = ({ name, colour, ring = true }: { name: string; colour: string; r
   <div><div className={`h-12 rounded-control ${ring ? 'border border-hairline' : ''}`} style={{ background: colour }} /><p className="mt-1 text-caption2 text-secondary">{name}</p></div>
 );
 const noop = () => undefined;
+const ago = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
 const long = 'Write down everything I still remember from last week’s grammar chapter about conditional forms and compare it with the book';
 const hour = (h: number) => h * 60, DAY = dayScale([{ start: hour(7), end: hour(23) }]), LATE = dayScale([{ start: 0, end: hour(2) }, { start: hour(10), end: hour(24) }]);
 const block = (id: string, from: number, to: number, colour: string, title: string, more: Partial<DayBlock> = {}): DayBlock => ({ id, title, start: hour(from), end: hour(to), colour: `var(--area-${colour})`, ...more });
@@ -21,7 +22,7 @@ const WEEK = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 export function Specimen() {
   const [on, setOn] = useState(true), [seg, setSeg] = useState('week'), [chip, setChip] = useState('All'), [kg, setKg] = useState(82.5), [reps, setReps] = useState(0), [done, setDone] = useState(true);
-  const [peek, setPeek] = useState<DayPick | null>(null), [weight, setWeight] = useState<number | null>(72.4), [search, setSearch] = useState('oat'), [sheet, setSheet] = useState<'medium' | 'large' | 'actions' | 'confirm' | null>(null);
+  const [peek, setPeek] = useState<DayPick | null>(null), [weight, setWeight] = useState<number | null>(72.4), [search, setSearch] = useState('oat'), [every, setEvery] = useState(7), [sheet, setSheet] = useState<'medium' | 'large' | 'actions' | 'confirm' | null>(null);
   const weights = [74.1, 73.8, 73.9, 73.2, 73.4, 72.9, 73, 72.6, 72.8, 72.4];
   return (
     <div className="mx-auto max-w-6xl px-6 py-12">
@@ -124,10 +125,22 @@ export function Specimen() {
         </Part>
         <Part title="Feedback">
           <div className="grid gap-3"><Banner icon="clock" title="Overdue from yesterday" action={<Button size="m">Look</Button>}>2 tasks</Banner><Banner tone="warning" icon="alert" title="No backup yet">Export one now and then.</Banner><Banner tone="danger" icon="alert" title="Couldn’t save">The storage is full.</Banner></div>
+          <Note>For a warning at the top of a page: small, with a way to put it away.</Note>
+          <div className="grid gap-3"><StorageBanner state="almost-full" onBackUp={noop} onClose={noop} /><StorageBanner state="not-protected" onBackUp={noop} onClose={noop} /></div>
           <EmptyState icon="target" title="No goals yet" action={<Button variant="primary" icon="plus">New goal</Button>}>A goal can need steps from several skills.</EmptyState>
         </Part>
+        <Part title="Backup">
+          <Note>The reminder: one line at the very end of the first page, and only when a backup is due.</Note>
+          <div className="-mx-4">
+            <BackupLine last={ago(9)} changed every={7} hidden={null} count={23} words={['new entry', 'new entries']} onBackUp={noop} onHide={noop} />
+            <BackupLine last={null} changed every={7} hidden={null} words={['new entry', 'new entries']} onBackUp={noop} onHide={noop} />
+            <div className="w-80"><BackupLine last={ago(123)} changed every={7} hidden={null} count={1234} words={['finished step', 'finished steps']} onBackUp={noop} onHide={noop} /></div>
+          </div>
+          <Note>On a narrow phone it breaks in two and stays as tall.</Note>
+          <div className="-mx-4"><BackupSettings backUp={[{ run: noop }]} onRestore={noop} last={ago(9)} every={every} onEvery={setEvery} /></div>
+        </Part>
         <Part title="Layers"><div className="grid grid-cols-2 gap-3"><Button onClick={() => setSheet('medium')}>Medium sheet</Button><Button onClick={() => setSheet('large')}>Large sheet</Button><Button onClick={() => setSheet('actions')}>Actions</Button><Button onClick={() => setSheet('confirm')}>Confirm</Button><Button onClick={() => toast('Skincare moved to tomorrow', noop)}>Toast with Undo</Button></div>
-          <div className="mt-4 grid gap-4"><div className="ui-toast"><span className="flex-1">Skincare moved to tomorrow</span><button type="button">Undo</button></div>
+          <div className="mt-4 grid gap-4"><div className="ui-toast"><span className="flex-1">Skincare moved to tomorrow</span><button type="button">Undo</button></div><div className="ui-toast"><span>A new version is ready.</span><button type="button">Update</button></div>
             <div className="ui-sheet"><div className="ui-sheet-grab"><div className="ui-grabber" /><h2 className="ui-sheet-title">Set 3</h2></div><div className="ui-sheet-body"><Group leading><Row as="button" lead={<Icon name="copy" />} title="Repeat last set" /><Row as="button" lead={<Icon name="trash" />} title="Delete set" /></Group></div></div></div>
         </Part>
         {APPS.map(a => <Part key={a} title={`Navigation: ${a}`}><div data-app={a} className="relative h-64 overflow-hidden rounded-group border border-hairline [transform:translateZ(0)]"><LargeHeader title={a === 'skilltree' ? 'Next up' : 'Today'} eyebrow="Tuesday, 29 December" trail={<><IconButton icon="search" label="Search" /><IconButton icon="gear" label="Settings" /></>} /><div className="px-4"><Button variant="primary" block>Main action</Button></div>{a === 'weekly' ? <Dock label="Week"><IconButton icon="chevronLeft" label="Previous week" /><Segmented label="View" value={seg} onChange={setSeg} options={[{ value: 'day', label: 'Lines' }, { value: 'week', label: 'Titles' }, { value: 'month', label: 'Hours' }]} /><IconButton icon="chevronRight" label="Next week" /></Dock> : <FloatingAction label="Add" />}<TabBar><Tab icon="today" label="Today" active /><Tab icon="plan" label="Plan" /><Tab icon="chart" label="Stats" /></TabBar></div></Part>)}

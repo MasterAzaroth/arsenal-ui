@@ -118,6 +118,52 @@ function useWakeLock(on) {
 		};
 	}, [on]);
 }
+// src/backup.ts
+/**
+* When an app reminds of a backup, and in which words. The same rule in Weekly, Ledger and skilltree: something changed
+* since the last backup, and that one is so many days old or there never was one. An app only says what it knows.
+*/
+var DAY = 864e5;
+/** Days to choose from in Settings. 0 means never. */
+var REMIND_AFTER = [
+	3,
+	7,
+	14,
+	30,
+	0
+];
+var REMIND_DEFAULT = 7;
+var remindText = (days) => days <= 0 ? "Never" : days === 1 ? "1 day" : `${days} days`;
+var midnight = (time) => new Date(time).setHours(0, 0, 0, 0);
+/** Calendar days from then to now on this phone, also across a clock change. Below zero: still to come. `null`: no time at all. */
+function daysSince(at, now) {
+	const time = at === null ? NaN : Date.parse(at);
+	return Number.isNaN(time) ? null : Math.round((midnight(now) - midnight(time)) / DAY);
+}
+function backupDue({ last, changed, every, hidden }, now) {
+	if (!changed || every <= 0) return false;
+	const made = daysSince(last, now), put = daysSince(hidden, now);
+	if (made !== null && made < every) return false;
+	return put === null || put < -1 || put >= every;
+}
+/** "Last backup 9 days ago · 23 new entries" */
+function backupText({ last, count = 0, words }, now) {
+	const days = daysSince(last, now);
+	if (days === null) return "Not backed up yet";
+	return `Last backup ${days <= 0 ? "today" : days === 1 ? "yesterday" : `${formatNumber(days)} days ago`}${count > 0 ? ` · ${formatNumber(count)} ${words[count === 1 ? 0 : 1]}` : ""}`;
+}
+/** For Settings: "today", "yesterday", "24 December", "24 December 2025", or "never". */
+function backupDay(last, now) {
+	const days = daysSince(last, now);
+	if (days === null) return "never";
+	if (days <= 1) return days === 1 ? "yesterday" : "today";
+	const day = new Date(last), sameYear = day.getFullYear() === new Date(now).getFullYear();
+	return day.toLocaleDateString("en-GB", {
+		day: "numeric",
+		month: "long",
+		...sameYear ? {} : { year: "numeric" }
+	});
+}
 // src/camera.ts
 var widthOf = (b) => b.right - b.left;
 var heightOf = (b) => b.bottom - b.top;
@@ -3324,38 +3370,53 @@ function SheetPanel({ onClose, title, children, detent }) {
 	});
 }
 /** A short list of things to do with one item. As tall as it is: a menu whose end is cut off looks broken. */
-function ActionSheet({ open, onClose, title, actions }) {
+function ActionSheet({ open, onClose, title, actions, note }) {
 	return /* @__PURE__ */ jsxs(Sheet, {
 		open,
 		onClose,
 		title,
-		children: [/* @__PURE__ */ jsx("div", {
-			className: "ui-group",
-			"data-leading": actions.some((a) => a.icon),
-			children: actions.map((a) => /* @__PURE__ */ jsxs("button", {
-				type: "button",
-				className: "ui-row",
-				disabled: a.disabled,
-				style: a.destructive ? { color: "var(--danger)" } : void 0,
-				onClick: () => {
-					onClose();
-					a.onPress();
-				},
-				children: [a.icon && /* @__PURE__ */ jsx("span", {
-					className: "ui-row-lead",
-					style: a.destructive ? { color: "inherit" } : void 0,
-					children: /* @__PURE__ */ jsx(Icon, { name: a.icon })
-				}), /* @__PURE__ */ jsx("span", {
-					className: "ui-row-text",
-					children: a.label
-				})]
-			}, a.label))
-		}), /* @__PURE__ */ jsx(Button, {
-			block: true,
-			className: "mt-3",
-			onClick: onClose,
-			children: "Cancel"
-		})]
+		children: [
+			/* @__PURE__ */ jsx("div", {
+				className: "ui-group",
+				"data-leading": actions.some((a) => a.icon),
+				children: actions.map((a) => /* @__PURE__ */ jsxs("button", {
+					type: "button",
+					className: "ui-row",
+					disabled: a.disabled,
+					"aria-pressed": a.selected,
+					style: a.destructive ? { color: "var(--danger)" } : void 0,
+					onClick: () => {
+						onClose();
+						a.onPress();
+					},
+					children: [
+						a.icon && /* @__PURE__ */ jsx("span", {
+							className: "ui-row-lead",
+							style: a.destructive ? { color: "inherit" } : void 0,
+							children: /* @__PURE__ */ jsx(Icon, { name: a.icon })
+						}),
+						/* @__PURE__ */ jsx("span", {
+							className: "ui-row-text",
+							children: a.label
+						}),
+						a.selected && /* @__PURE__ */ jsx(Icon, {
+							name: "check",
+							className: "text-accent"
+						})
+					]
+				}, a.label))
+			}),
+			note && /* @__PURE__ */ jsx("p", {
+				className: "ui-section-foot px-4",
+				children: note
+			}),
+			/* @__PURE__ */ jsx(Button, {
+				block: true,
+				className: "mt-3",
+				onClick: onClose,
+				children: "Cancel"
+			})
+		]
 	});
 }
 /** Only for what can't be undone. Everything else happens at once and offers Undo. */
@@ -3422,7 +3483,7 @@ function toast(text, undo) {
 	});
 	toastTimer = setTimeout(() => setToast(null), undo ? 6e3 : 3e3);
 }
-function ToastHost({ above = "calc(var(--tab-bar) + var(--safe-b) + 8px)" }) {
+function ToastHost({ above = "calc(var(--tab-bar) + var(--safe-b) + 8px + var(--update, 0px))" }) {
 	const now = useSyncExternalStore(useCallback((l) => {
 		listeners.add(l);
 		return () => {
@@ -3463,6 +3524,24 @@ function ToastHost({ above = "calc(var(--tab-bar) + var(--safe-b) + 8px)" }) {
 					children: "Undo"
 				})]
 			}, now.id)
+		})
+	});
+}
+/**
+* A new version is complete on the phone. It waits above the tab bar, and above whatever lies on that, until it is tapped or
+* the app is closed: under sheets and modes, and not at all where there is no tab bar, so it never disturbs what I'm doing.
+*/
+function UpdatePrompt({ ready, onUpdate }) {
+	return /* @__PURE__ */ jsx("div", {
+		className: "ui-update",
+		role: "status",
+		children: ready && /* @__PURE__ */ jsxs("div", {
+			className: "ui-toast",
+			children: [/* @__PURE__ */ jsx("span", { children: "A new version is ready." }), /* @__PURE__ */ jsx("button", {
+				type: "button",
+				onClick: onUpdate,
+				children: "Update"
+			})]
 		})
 	});
 }
@@ -3774,7 +3853,31 @@ function EmptyState({ icon, title, children, action }) {
 		]
 	});
 }
-function Banner({ icon, tone, title, children, action }) {
+/** `compact`: small text in one block, for a warning on top of a page. Its first words may be a `<b>`. */
+function Banner({ icon, tone, title, compact = false, children, action, onClose }) {
+	const close = onClose && /* @__PURE__ */ jsx(IconButton, {
+		icon: "close",
+		size: 20,
+		label: "Dismiss",
+		onClick: onClose
+	});
+	if (compact) return /* @__PURE__ */ jsxs("div", {
+		className: "ui-banner",
+		"data-compact": "true",
+		role: "status",
+		children: [
+			icon && /* @__PURE__ */ jsx("span", {
+				className: "ui-row-lead",
+				children: /* @__PURE__ */ jsx(Icon, { name: icon })
+			}),
+			/* @__PURE__ */ jsx("div", {
+				className: "ui-banner-text",
+				children
+			}),
+			action,
+			close
+		]
+	});
 	return /* @__PURE__ */ jsxs("div", {
 		className: "ui-banner",
 		"data-tone": tone,
@@ -3794,7 +3897,8 @@ function Banner({ icon, tone, title, children, action }) {
 					children
 				})]
 			}),
-			action
+			action,
+			close
 		]
 	});
 }
@@ -5380,11 +5484,13 @@ function PeekItem({ title, sub, colour, busy, className = "", ...rest }) {
 }
 // src/components/Timer.tsx
 var CALM_AFTER = 6e3;
+/** What a timer in an app on the Home Screen can't do. The same words wherever one runs, small and on the timer itself or in its menu. */
+var TIMER_NOTE = "When the app is closed or the phone locked, the time keeps counting without a sound.";
 /**
 * A timer that fills the screen, for the inside of a `Mode`. The background rises slowly while time passes, so it can be read from across the room.
 * With `total` it counts down (and on into overtime), otherwise up; `usual` then says when the background is full.
 */
-function TimerScreen({ title, context, clock, total, usual, onToggle, onDone, doneLabel, onAdd, onClose, trail, line, note = "No sound while the phone is locked. The time keeps counting.", children }) {
+function TimerScreen({ title, context, clock, total, usual, onToggle, onDone, doneLabel, onAdd, onClose, trail, line, note = TIMER_NOTE, children }) {
 	const running = clock.since !== null, now = useNow(running ? 250 : null);
 	useWakeLock(running);
 	const done = elapsed(clock, Math.max(now, clock.since ?? 0)), left = total === void 0 ? 0 : total - done, over = total !== void 0 && left <= 0;
@@ -5472,4 +5578,117 @@ function TimerScreen({ title, context, clock, total, usual, onToggle, onDone, do
 		]
 	});
 }
-export { ACCENT_HUES, APPS, AREA_COLOURS, ActionSheet, Amount, Banner, BarChart, BigNumber, Button, Check, Chip, ChipRow, ConfirmDialog, DayHours, DayLine, Dock, Dot, EmptyState, FINGER, FloatingAction, Group, HOLD_MS, HoldMenu, ICON_NAMES, ICON_STROKE, Icon, IconButton, InlineError, LargeHeader, LineChart, LineKey, Mode, ModeBar, NowHero, NowMark, NumberField, Pager, PagerDots, Peek, PeekItem, Progress, PullUp, Ring, Row, SOFT, SearchField, Section, Segmented, Sheet, Sparkline, Stat, StepProgress, Stepper, SwipeRow, TRACK, Tab, TabBar, TextField, Timeline, TimelineGap, TimelineItem, TimelineNow, TimerScreen, ToastHost, Toggle, Toolbar, Wordmark, accent, atRest, clockText, closes, colours, cutAt, dayScale, elapsed, fitTitle, fitView, flight, fonts, forget, formatNumber, gather, heightOf, hitArea, hourLabels, hourText, hourTicks, iconSizes, intent, keepFocus, keepInside, lookAt, markAt, motion, nowEdge, pageAt, parseNumber, pauseClock, placeNames, radius, ranges, remaining, resumeClock, roll, rubber, rubberZoom, soft, soften, space, startClock, stopFor, textWidth, ticks, toast, type, unrubber, useCamera, useKept, useNow, useResume, useWakeLock, widestGap, widthOf, zoomAbout };
+// src/components/Backup.tsx
+var MINUTE = 6e4;
+/**
+* The quiet reminder at the very end of an app's first page. It is only there when a backup is due, and gone at once after one.
+* `count` and `words` say what a backup would save: "23 new entries".
+*/
+function BackupLine({ count = 0, words, busy = false, onBackUp, onHide, className = "", ...state }) {
+	const now = useNow(MINUTE);
+	if (!backupDue(state, now)) return null;
+	return /* @__PURE__ */ jsxs("section", {
+		className: `ui-backup ${className}`,
+		"aria-label": "Backup reminder",
+		children: [
+			/* @__PURE__ */ jsx(Icon, {
+				name: "save",
+				size: 16
+			}),
+			/* @__PURE__ */ jsx("p", { children: backupText({
+				last: state.last,
+				count,
+				words
+			}, now).split(" · ").map((part, i) => /* @__PURE__ */ jsxs("span", { children: [i > 0 && /* @__PURE__ */ jsx("i", { children: " · " }), part] }, part)) }),
+			/* @__PURE__ */ jsx("button", {
+				type: "button",
+				className: "ui-backup-do",
+				disabled: busy,
+				onClick: onBackUp,
+				children: "Back up"
+			}),
+			/* @__PURE__ */ jsx(IconButton, {
+				icon: "close",
+				size: 20,
+				label: "Not now",
+				onClick: onHide
+			})
+		]
+	});
+}
+/** Real risk right now, so it stands at the top, unlike the reminder. */
+function StorageBanner({ state, onBackUp, onClose }) {
+	return /* @__PURE__ */ jsx(Banner, {
+		compact: true,
+		icon: "alert",
+		onClose,
+		action: /* @__PURE__ */ jsx(Button, {
+			size: "m",
+			onClick: onBackUp,
+			children: "Back up"
+		}),
+		children: state === "almost-full" ? /* @__PURE__ */ jsxs(Fragment, { children: [/* @__PURE__ */ jsx("b", { children: "Storage is almost full." }), " Make a backup and free some space on your phone."] }) : /* @__PURE__ */ jsxs(Fragment, { children: [/* @__PURE__ */ jsx("b", { children: "Your phone may clear this data" }), " when space runs low. Add the app to the Home Screen and make backups."] })
+	});
+}
+/** Backup in Settings: the same rows in the same order in every app. */
+function BackupSettings({ backUp, busy, onRestore, last, every, onEvery, footer, icons = true, children }) {
+	const now = useNow(MINUTE), [asking, setAsking] = useState(false);
+	const lead = (name) => icons ? { lead: /* @__PURE__ */ jsx(Icon, { name }) } : {};
+	return /* @__PURE__ */ jsxs(Section, {
+		title: "Backup",
+		footer: /* @__PURE__ */ jsxs(Fragment, { children: ["Everything is stored on this device only. A backup keeps it safe, or moves it to another device. ", footer] }),
+		children: [
+			/* @__PURE__ */ jsxs(Group, {
+				leading: icons,
+				children: [
+					backUp.map(({ label = "Back up now", run }, i) => /* @__PURE__ */ jsx(Row, {
+						as: "button",
+						...lead("save"),
+						title: label,
+						disabled: !!busy,
+						onClick: run,
+						...busy && i === 0 ? { trail: /* @__PURE__ */ jsx("span", {
+							role: "status",
+							className: "ui-row-value text-footnote",
+							children: busy
+						}) } : {}
+					}, label)),
+					/* @__PURE__ */ jsx(Row, {
+						as: "button",
+						...lead("open"),
+						title: "Restore a backup",
+						subtitle: "Replaces everything on this device",
+						onClick: onRestore
+					}),
+					/* @__PURE__ */ jsx(Row, {
+						...lead("check"),
+						title: "Last backup",
+						value: backupDay(last, now)
+					}),
+					/* @__PURE__ */ jsx(Row, {
+						as: "button",
+						...lead("clock"),
+						title: "Remind me after",
+						value: remindText(every),
+						"aria-haspopup": "dialog",
+						onClick: () => setAsking(true),
+						chevron: true
+					})
+				]
+			}),
+			children,
+			/* @__PURE__ */ jsx(ActionSheet, {
+				open: asking,
+				onClose: () => setAsking(false),
+				title: "Remind me after",
+				note: "A quiet line at the end of the first page, when something changed since the last backup.",
+				actions: REMIND_AFTER.map((days) => ({
+					label: remindText(days),
+					selected: days === every,
+					onPress: () => onEvery(days)
+				}))
+			})
+		]
+	});
+}
+export { ACCENT_HUES, APPS, AREA_COLOURS, ActionSheet, Amount, BackupLine, BackupSettings, Banner, BarChart, BigNumber, Button, Check, Chip, ChipRow, ConfirmDialog, DayHours, DayLine, Dock, Dot, EmptyState, FINGER, FloatingAction, Group, HOLD_MS, HoldMenu, ICON_NAMES, ICON_STROKE, Icon, IconButton, InlineError, LargeHeader, LineChart, LineKey, Mode, ModeBar, NowHero, NowMark, NumberField, Pager, PagerDots, Peek, PeekItem, Progress, PullUp, REMIND_AFTER, REMIND_DEFAULT, Ring, Row, SOFT, SearchField, Section, Segmented, Sheet, Sparkline, Stat, StepProgress, Stepper, StorageBanner, SwipeRow, TIMER_NOTE, TRACK, Tab, TabBar, TextField, Timeline, TimelineGap, TimelineItem, TimelineNow, TimerScreen, ToastHost, Toggle, Toolbar, UpdatePrompt, Wordmark, accent, atRest, backupDay, backupDue, backupText, clockText, closes, colours, cutAt, dayScale, elapsed, fitTitle, fitView, flight, fonts, forget, formatNumber, gather, heightOf, hitArea, hourLabels, hourText, hourTicks, iconSizes, intent, keepFocus, keepInside, lookAt, markAt, motion, nowEdge, pageAt, parseNumber, pauseClock, placeNames, radius, ranges, remaining, remindText, resumeClock, roll, rubber, rubberZoom, soft, soften, space, startClock, stopFor, textWidth, ticks, toast, type, unrubber, useCamera, useKept, useNow, useResume, useWakeLock, widestGap, widthOf, zoomAbout };

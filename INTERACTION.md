@@ -80,11 +80,28 @@ Both work in Safari today (View Transitions since iOS 18). Motion was chosen bec
 
 And why the mode doesn't use Motion's `layoutId`: that scales the card, so text and corners are stretched on the way, and both ends must live in the same tree, while modes live in a layer above everything. `Mode` measures the card (`data-mode-source`) when opening **and again when closing**, and moves a `clip-path` between the two. If the card moves meanwhile, because what just ended changes the page behind, the window glides after it. If the card is gone by then, because the step is done, the mode sinks to the bottom edge. Use `layoutId` for small marks within one screen, such as a selection that slides.
 
+## A new version
+
+`UpdatePrompt` says "A new version is ready." with one button, "Update". It lies above the tab bar and above whatever an app keeps on that (`--dock`, `--strip-h`, `--above`), and stays until it is tapped or the app is closed. Sheets and modes cover it, and on a page without a tab bar it isn't there, so it never interrupts anything. While it is there `--update` is 56 px, otherwise unset: messages stand above it, and a page adds that much to its room at the end. How an app finds the new version is in its own `updates.ts`, the same file in all three.
+
+## Backups
+
+- **Due** when something changed since the last backup, and that one is at least so many days old or there never was one. 3, 7, 14, 30 days or never; 7 if nobody chose. The rule is `backupDue`, in calendar days. A backup from the future (the clock was changed) counts as made just now.
+- **`BackupLine`** is the only reminder: one quiet line at the very end of the first page, nothing on top and nothing that moves. "Not now" puts it away for as many days, or until the next backup.
+- **`StorageBanner`** is for a real risk right now, so it stands at the top.
+- **`BackupSettings`** has the rows in one order: Back up now, Restore a backup, Last backup, Remind me after.
+
+"Back up" and "Restore a backup" everywhere, not Export and Import. Export is left for other things, like a plan as text.
+
+## Timers
+
+A web app can't ring while it is closed or the phone is locked, but its timers go by the clock and are always right. `TIMER_NOTE` says that in one sentence, small, wherever a timer runs: under the buttons of a `TimerScreen`, or as the `note` of its menu where the page has no room.
+
 ## Status bar
 
 iOS decides how the top of an installed app looks when its icon is added, by the `apple-mobile-web-app-status-bar-style` of that day, and never reads it again. So there are two kinds of icons, and the styles serve both by themselves:
 
-| | Added with `black-translucent` | Added with `default` (from now on) |
+| | Added with `black-translucent` (older icons) | Added with `default` (the normal case) |
 |---|---|---|
 | The page starts | at the top of the screen, under the clock | below the status bar |
 | Clock | always white. In light the page is a sheet on a dark strip, with round top corners (14 px) | black or white, on the colour of the page |

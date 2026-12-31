@@ -3,7 +3,7 @@
 The design system shared by three personal apps: Weekly, skilltree and Ledger. Colours, type, spacing, icons and React components. It contains no app code and no data.
 
 - `DESIGN.md`: principles, values and why they are what they are
-- `INTERACTION.md`: gestures, movement, modes, leaving and coming back
+- `INTERACTION.md`: gestures, movement, modes, leaving and coming back, a new version, backups, timers, the status bar
 - `CONCEPTS.md`: the design concepts to choose from (run 2)
 - `npm run dev`: every token and component in every state, on http://localhost:5198 (`?theme=light`, `?app=ledger`)
 - `npm run check`: types, lint, tests and the contrast of every colour pair
@@ -11,7 +11,7 @@ The design system shared by three personal apps: Weekly, skilltree and Ledger. C
 ## Use it
 
 ```sh
-npm i github:MasterAzaroth/arsenal-ui#v0.8.1
+npm i github:MasterAzaroth/arsenal-ui#v0.9.0
 ```
 
 ```css
@@ -37,7 +37,9 @@ React 19 and Motion come from the app.
 
 ## Versions in use
 
-Weekly is on 0.8, skilltree on 0.5, Ledger on 0.4. A fix that all three need comes out as a patch of each line (0.8.1, 0.5.1 and 0.4.1 are the same change), so no app gets a new design along with it. The older two are tags without a branch: `git worktree add ../ui-0.4 v0.4.1` to continue one.
+All three apps are on 0.9.0, and stay on one version from now on: a change that one of them needs is released here and goes into all three, with pictures from before and after. The older tags stay, but nothing uses them any more.
+
+What all three do the same way lives here too, as long as it needs no data: when a backup is due and what the reminder says (`backup.ts`), its line, the Backup section in Settings, the storage warning, the update prompt and the sentence about timers. The apps hand in dates and numbers and keep how a backup is made, stored and restored to themselves.
 
 ## Release
 
