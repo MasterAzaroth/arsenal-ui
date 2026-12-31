@@ -92,6 +92,9 @@ Checked by `npm run contrast` for every pair that can meet, against the worst su
 | dark | ledger ink on its tint | 4.5 | 8.2 on surface-1 | pass |
 | dark | text on ledger fill | 4.5 | 10.0 on fill | pass |
 | dark | ledger mark | 3 | 8.9 on surface-3 | pass |
+| dark | black title in a block | 4.5 | 6.2 on colour 9 | pass |
+| dark | title in a block that is over | 4.5 | 6.4 on colour 4 | pass |
+| dark | name of a busy time | 4.5 | 7.4 on track | pass |
 | dark | area red (dots, rings) | 3 | 6.4 on surface-2 | pass |
 | dark | area orange (dots, rings) | 3 | 7.8 on surface-2 | pass |
 | dark | area yellow (dots, rings) | 3 | 12.2 on surface-2 | pass |
@@ -125,6 +128,10 @@ Checked by `npm run contrast` for every pair that can meet, against the worst su
 | light | ledger ink on its tint | 4.5 | 4.5 on bg | pass |
 | light | text on ledger fill | 4.5 | 10.0 on fill | pass |
 | light | ledger mark | 3 | 3.1 on surface-3 | pass |
+| light | white title in a block | 4.5 | 5.5 on colour 1 | pass |
+| light | black title in a block | 4.5 | 4.6 on colour 5 | pass |
+| light | title in a block that is over | 4.5 | 8.6 on colour 8 | pass |
+| light | name of a busy time | 4.5 | 6.2 on track | pass |
 | light | area red (dots, rings) | 3 | 3.7 on bg | pass |
 | light | area orange (dots, rings) | 3 | 5.1 on bg | pass |
 | light | area yellow (dots, rings) | 3 | 3.1 on bg | pass |
@@ -201,8 +208,10 @@ Every state is on the specimen page (`npm run dev`); the map and the panel that 
 | Data | `BigNumber`, `Stat` | three sizes, with unit and detail |
 | | `Ring`, `Progress` | empty, part, full, over the goal, several rings |
 | | `Sparkline`, `LineChart`, `BarChart` | latest value labelled, value under the finger, goal line |
-| Time | `DayLine`, `DayHours` | open, done, missed, busy, would go here, the next one, side by side, too much, over; three heights |
-| | `NowMark` | across and down |
+| Time | `DayLine`, `DayHours` | planned, past, busy, several short ones, side by side, tapped; slim, tall, with every name |
+| | `NowMark` | across and down, with its time |
+| | `LineKey` | every code of a line and its area colours |
+| | `Peek`, `PeekItem` | one, several, more than fit, above and below, dragged out of |
 | Feedback | `EmptyState`, `InlineError`, `Banner` | neutral, warning, danger |
 | Brand | `Wordmark` | |
 
@@ -210,13 +219,24 @@ Every state is on the specimen page (`npm run dev`); the map and the panel that 
 
 ## Time as shapes
 
-`DayLine` draws a day from getting up to going to bed. A block is as wide as the task is long, so what stays empty is the free time, and it's the same free time the numbers say. What is taken is hatched. Several days on one `dayScale` can be read against each other. Someone who is up until two has the end of one night and the day on the same line, with the hours asleep folded.
+`DayLine` draws a day from getting up to going to bed. A block is as wide as the task is long, so what stays empty is the free time, and it's the same free time the numbers say. Several days on one `dayScale` can be read against each other, because every hour stands at the same place. Someone who is up until two has the end of one night and the day on the same line, with the hours asleep folded.
 
-**One needle for now.** `NowMark`, a dot and a 2 px line in the app's accent, goes through whatever shows time, across or down. It means nothing else, and nothing else looks like it. The page's own colour cuts it out, so it can be read on every block. What lies before it steps back to 45 %.
+**Four codes, and no more.** Each has one meaning, and `LineKey` shows all of them the way they are drawn.
 
-- Colour belongs to the area. State is shape: solid is planned, faint is done, an outline was planned and didn't happen, an outline in the accent would go here.
-- Too much runs over the end of the line, with an edge in the warning colour. The number stands beside it.
-- The line is a picture. What can be tapped is the row or a button around it, and its name says in words what the line shows.
+| What you see | What it means |
+|---|---|
+| a colour | a task of that area |
+| nothing | free time |
+| a quiet hatch, with its name | a busy time |
+| faded | over |
+
+Now is a needle, not a code: a dot, a 2 px line in the app's accent and the time beside it. `NowMark` goes through whatever shows time, across or down. It means nothing else, and nothing else looks like it. A ring stands around a block only while it was just tapped, or while something carried would land there. Too much is said in words, never drawn.
+
+- **Hours.** Marks every three hours on a slim line, every hour on a tall one. The labels are 11 px and tertiary. Both ends are always labelled, unless the time of now stands there. Labels never touch: when it gets tight, every second or third is written.
+- **Names.** A title stands in its block when it fits, cut only between two words. If what is left would say nothing ("Try…"), the block stays plain. With `names` every task has its whole name, in its block or beside it, and the line grows as tall as it needs.
+- **Short ones.** Blocks that are too narrow to tell apart become one with a number, "+3", and small strips of their colours below it.
+- **Fingers.** Whatever is drawn, the place to tap is at least 44 px. Between two places the nearer block wins. `onPick` says which tasks were meant and where they stand, and `Peek` shows them right there.
+- **Words first.** Beside a line stands what it shows, in words: how many, how much time is free, what comes next. The line itself is a picture for screen readers, so the row or button around it says the same.
 
 ## Numbers in text
 

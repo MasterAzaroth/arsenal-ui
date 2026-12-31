@@ -1,6 +1,6 @@
 /** Writes src/styles/tokens.css from src/tokens.ts. */
 import { writeFile } from 'node:fs/promises';
-import { ACCENT_HUES, APPS, AREA_COLOURS, SOFT, accent, colours, fonts, motion, radius, type } from '../src/tokens.ts';
+import { ACCENT_HUES, APPS, AREA_COLOURS, SOFT, TRACK, accent, colours, fonts, motion, radius, type } from '../src/tokens.ts';
 
 const names = Object.keys(ACCENT_HUES);
 const rem = px => `${px / 16}rem`;
@@ -10,6 +10,7 @@ const vars = theme => [
   ...Object.entries(colours[theme]).map(([k, v]) => `--${k}: ${v}`),
   ...names.flatMap(n => Object.entries(accent(n, theme)).map(([k, v]) => `--${n}${parts[k]}: ${v}`)),
   `--soft-l: ${SOFT[theme][0]}`, `--soft-c: ${SOFT[theme][1]}`,
+  `--day-track: ${TRACK[theme][0]}%`, `--day-past: ${TRACK[theme][1]}%`,
   `--float: ${theme === 'dark' ? '0 0 0 0 transparent' : '0 1px 2px oklch(0 0 0 / 0.04), 0 8px 28px oklch(0 0 0 / 0.08)'}`,
 ];
 const block = (selector, lines, indent = '') => `${indent}${selector} {\n${lines.map(l => `${indent}  ${l};`).join('\n')}\n${indent}}\n`;

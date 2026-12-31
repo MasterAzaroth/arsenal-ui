@@ -83,6 +83,11 @@ var areas = (theme) => {
 	return Object.fromEntries(AREA_COLOURS.map((name) => [`area-${name}`, ok(steps[name][0], steps[name][2] ?? chroma, steps[name][1])]));
 };
 /** Lightness and strength for colours a user picked, so they sit among the area colours. */
+/** The empty line of a day, and the part of it that is over: so much of the text colour over the page. */
+var TRACK = {
+	dark: [14, 6],
+	light: [9, 4]
+};
 var SOFT = {
 	dark: [.78, .1],
 	light: [.58, .125]
@@ -301,4 +306,4 @@ var motion = {
 		mass: 1
 	}
 };
-export { ACCENT_HUES, APPS, AREA_COLOURS, ICON_STROKE, SOFT, accent, colours, fonts, iconSizes, motion, radius, soften, space, type };
+export { ACCENT_HUES, APPS, AREA_COLOURS, ICON_STROKE, SOFT, TRACK, accent, colours, fonts, iconSizes, motion, radius, soften, space, type };

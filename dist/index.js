@@ -1,5 +1,5 @@
-import { ACCENT_HUES, APPS, AREA_COLOURS, ICON_STROKE, SOFT, accent, colours, fonts, iconSizes, motion, radius, soften, space, type } from "./tokens.js";
-import { Children, createContext, createElement, forwardRef, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { ACCENT_HUES, APPS, AREA_COLOURS, ICON_STROKE, SOFT, TRACK, accent, colours, fonts, iconSizes, motion, radius, soften, space, type } from "./tokens.js";
+import { Children, createContext, createElement, forwardRef, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
 import { AnimatePresence, animate, motion as motion$1, useDragControls, useIsPresent, useMotionValue, usePresence, useReducedMotion, useTransform } from "motion/react";
 import { createPortal } from "react-dom";
@@ -265,7 +265,7 @@ function dayScale(pieces, fold = FOLD) {
 		minuteAt
 	};
 }
-/** Stretches cut where a part of the day begins. */
+/** Stretches cut at these minutes: where now is, or where a part of the day begins. */
 var cutAt = (stretches, cuts) => stretches.flatMap((s) => {
 	const inside = [
 		s.start,
@@ -277,6 +277,213 @@ var cutAt = (stretches, cuts) => stretches.flatMap((s) => {
 		end
 	}));
 });
+var NARROW = /[iljI|.,:;'’!()[\] ]/;
+var SLIM = /[frt\-–]/;
+var WIDE = /[mwMW@%…—]/;
+var CAPITAL = /[A-ZÄÖÜ&+]/;
+var DIGIT = /\d/;
+var PICTURE = /\p{Extended_Pictographic}/u;
+/** About how wide a short text is in the system font, in px. A little generous, so what fits here fits on every phone. */
+var textWidth = (text, size = 11) => [...text].reduce((sum, c) => sum + (NARROW.test(c) ? .3 : SLIM.test(c) ? .4 : WIDE.test(c) ? .92 : CAPITAL.test(c) ? .7 : DIGIT.test(c) ? .63 : PICTURE.test(c) ? 1.4 : .58), 0) * size;
+/**
+* What of a title can stand in so many px: all of it, or as many whole words as fit. The first word alone only when it says
+* something: "Gym" of "Gym: legs", but not "Try" of "Try gouache". Null otherwise. A word is never cut in the middle.
+*/
+function fitTitle(title, room, size = 11) {
+	const text = title.trim().replace(/\s+/g, " ");
+	if (!text) return null;
+	if (textWidth(text, size) <= room) return text;
+	const words = text.split(" "), bare = (n) => words.slice(0, n).join(" ").replace(/[\s:;,.–—-]+$/, "");
+	const says = (n) => bare(n).length >= 5 || bare(n).length > 1 && /[:,–—-]$/.test(words.slice(0, n).join(" "));
+	for (let n = words.length - 1; n > 0; n--) if (says(n) && textWidth(`${bare(n)}…`, size) <= room) return `${bare(n)}…`;
+	return words.length > 1 && says(1) && textWidth(bare(1), size) <= room ? bare(1) : null;
+}
+/** `10` or `17:30`. The end of the day is 24, not 0. */
+var hourText = (minute) => minute % 60 ? `${Math.floor(minute / 60)}:${String(minute % 60).padStart(2, "0")}` : String(minute / 60);
+/** The marks on a line: every so many hours of the clock, so they are the same on every day. Its ends need none. */
+function hourTicks(scale, every = 3) {
+	const step = every * 60;
+	return scale.pieces.flatMap((p) => {
+		const first = Math.floor(p.start / step) * step + step;
+		return Array.from({ length: Math.max(0, Math.ceil((p.end - first) / step)) }, (_, i) => first + i * step);
+	});
+}
+/** Near an end the time of now stands beside its needle, not over it. */
+var nowEdge = (at) => at < .05 ? "start" : at > .95 ? "end" : void 0;
+/**
+* The hours to write beside a line that is so many px wide: where the day begins and ends, then the marks in between. None
+* touches another one, or the time of now. When they would stand too close, every second or third is written.
+*/
+function hourLabels(scale, width, { every = 3, now, size = 11, air = 5 } = {}) {
+	const { pieces } = scale, day = pieces.at(-1), taken = [];
+	const box = (at, text, edge) => {
+		const w = textWidth(text, size), x = at * width, from = edge === "start" ? x : edge === "end" ? x - w : x - w / 2;
+		return {
+			from,
+			to: from + w
+		};
+	};
+	if (now != null) {
+		const at = scale.at(now), x = at * width, side = nowEdge(at);
+		taken.push(side === "start" ? {
+			from: x - 5,
+			to: x + 28
+		} : side === "end" ? {
+			from: x - 28,
+			to: x + 5
+		} : {
+			from: x - 16,
+			to: x + 16
+		});
+	}
+	const out = [];
+	const write = (minute, edge) => {
+		const at = scale.at(minute), text = hourText(minute), b = box(at, text, edge);
+		if (out.some((h) => h.minute === minute) || taken.some((t) => b.from < t.to + air && b.to > t.from - air)) return;
+		taken.push(b);
+		out.push({
+			minute,
+			text,
+			at,
+			edge
+		});
+	};
+	write(pieces[0].start, "start");
+	write(day.end, "end");
+	for (const p of pieces) {
+		write(p.start, "start");
+		write(p.end, "end");
+	}
+	const perHour = (scale.at(day.end) - scale.at(day.start)) / (day.end - day.start) * 60 * width;
+	const step = [
+		1,
+		2,
+		3,
+		4,
+		6,
+		12
+	].find((n) => n >= every && n * perHour >= 13 + air) ?? 12;
+	for (const m of hourTicks(scale, step)) write(m);
+	return out.sort((a, b) => a.minute - b.minute);
+}
+/** What a finger can hit for sure, in px. */
+var FINGER = 44;
+/** A block is at least this wide, or ten minutes couldn't be seen. */
+var THIN = 4;
+/**
+* Blocks too narrow to be told apart that stand together become one mark with a number. The rest stay on their own. A mark
+* is wide enough for its number: it takes the free room beside it first, and only then a little of its neighbours.
+*/
+function gather(spans, width, { tiny = 14, apart = 6, least = 20 } = {}) {
+	const all = spans.map((s) => {
+		const left = Math.max(0, Math.min(s.left, width - THIN));
+		return {
+			...s,
+			left,
+			right: Math.max(s.right, left + THIN)
+		};
+	}).sort((a, b) => a.left - b.left || a.right - b.right);
+	const small = (s) => !s.alone && s.right - s.left < tiny, runs = [];
+	for (const s of all) {
+		const run = runs.at(-1), before = run?.at(-1);
+		if (before && small(before) && small(s) && !before.past === !s.past && s.left - Math.max(...run.map((r) => r.right)) <= apart) run.push(s);
+		else runs.push([s]);
+	}
+	return runs.map((run) => {
+		const one = run[0], past = !!one.past, left = one.left, right = Math.max(...run.map((s) => s.right)), ids = run.map((s) => s.id);
+		if (run.length === 1) return {
+			ids,
+			left,
+			right,
+			top: one.top ?? 0,
+			bottom: one.bottom ?? 1,
+			past
+		};
+		const need = Math.max(0, least - (right - left)), others = all.filter((s) => !run.includes(s));
+		const before = Math.max(0, left - Math.max(0, ...others.filter((s) => s.left < left).map((s) => s.right))), after = Math.max(0, Math.min(width, ...others.filter((s) => s.left >= left).map((s) => s.left)) - right);
+		const toLeft = Math.min(before, Math.max(need / 2, need - after)), toRight = Math.min(after, need - toLeft), rest = need - toLeft - toRight;
+		const from = Math.min(width - Math.max(least, right - left), Math.max(0, left - toLeft - rest / 2));
+		return {
+			ids,
+			left: from,
+			right: from + (right - left) + need,
+			top: 0,
+			bottom: 1,
+			past
+		};
+	});
+}
+/** The room in which a finger means this mark: never less than 44 px, also for ten minutes, and never beside the line. */
+var hitArea = ({ left, right }, width) => {
+	const w = Math.min(width, Math.max(44, right - left));
+	return {
+		left: Math.min(width - w, Math.max(0, (left + right - w) / 2)),
+		width: w
+	};
+};
+/** What a finger means at this place: what is below it, or else the closest within reach. `y` goes from 0 to 1. */
+function markAt(marks, x, y, width, height = 28) {
+	const away = (m) => Math.hypot(Math.max(0, m.left - x, x - m.right), Math.max(0, m.top - y, y - m.bottom) * height);
+	if (!marks.some((m) => {
+		const h = hitArea(m, width);
+		return x >= h.left && x <= h.left + h.width;
+	})) return null;
+	return [...marks].sort((a, b) => away(a) - away(b) || a.right - a.left - (b.right - b.left))[0];
+}
+/** Air between a block and its name, and between two in one row. */
+var BESIDE = 5;
+var BETWEEN = 8;
+/**
+* Every block with its whole name: in it if there is room, or else beside it. What would touch goes one row further down,
+* so a day is as tall as it is full.
+*/
+function placeNames(items, width, size = 13) {
+	const lanes = [], places = /* @__PURE__ */ new Map();
+	const laneFor = (from, to) => {
+		const i = lanes.findIndex((l) => l.every((t) => to + BETWEEN <= t.from || from >= t.to + BETWEEN));
+		return i < 0 ? lanes.length : i;
+	};
+	for (const item of [...items].sort((a, b) => Number(!!b.tall) - Number(!!a.tall) || a.left - b.left || a.right - b.right)) {
+		const text = Math.ceil(textWidth(item.text, size)), { left } = item, right = Math.max(item.right, left + THIN), block = item.tall ? right : left;
+		const right_ = {
+			side: "right",
+			room: Math.min(text, width - right - BESIDE),
+			from: item.tall ? right : left,
+			to: Math.min(width, right + BESIDE + text)
+		};
+		const left_ = {
+			side: "left",
+			room: Math.min(text, left - BESIDE),
+			from: Math.max(0, left - BESIDE - text),
+			to: item.tall ? left : right
+		};
+		const inside = {
+			side: "in",
+			room: item.tall ? Math.min(text, width - left - 10) : right - left - 10,
+			from: left,
+			to: item.tall ? left + 10 + text : right
+		};
+		const whole = [right_, left_].filter((p) => p.room >= text);
+		const best = (inside.room >= text ? [inside] : whole.length ? whole : [right_.room >= left_.room ? right_ : left_]).map((w) => ({
+			...w,
+			lane: laneFor(w.from, w.to)
+		})).sort((a, b) => a.lane - b.lane)[0];
+		(lanes[best.lane] ??= []).push({
+			from: Math.min(best.from, block),
+			to: best.to
+		});
+		places.set(item.id, {
+			lane: best.lane,
+			side: best.side,
+			room: best.room,
+			text: best.room >= text ? item.text : fitTitle(item.text, best.room, size) ?? item.text
+		});
+	}
+	return {
+		places,
+		lanes: lanes.length
+	};
+}
 // node_modules/lucide-react/dist/esm/shared/src/utils/toKebabCase.mjs
 var toKebabCase = (value) => {
 	if (/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value)) return value;
@@ -3335,7 +3542,7 @@ function ticks(lo, hi, count = 3) {
 	return out;
 }
 var W = 345;
-var BOTTOM = 20;
+var BOTTOM$1 = 20;
 /** The value under the finger, or the latest. */
 function Reading({ point, unit, latest }) {
 	return /* @__PURE__ */ jsxs("p", {
@@ -3378,7 +3585,7 @@ function LineChart({ points, unit, label, height = 160, colour = "var(--accent-m
 	const id = useId(), last = points.length - 1, w = 305;
 	const { picked, on } = useFinger(points.length, (x) => Math.round((x - 4) / 297 * last));
 	if (points.length < 2) return null;
-	const [lo, hi] = range(points.map((p) => p.value)), plot = height - BOTTOM;
+	const [lo, hi] = range(points.map((p) => p.value)), plot = height - BOTTOM$1;
 	const xy = points.map((p, i) => [4 + i / last * 297, 8 + (1 - (p.value - lo) / (hi - lo)) * (plot - 16)]);
 	const y = (v) => 8 + (1 - (v - lo) / (hi - lo)) * (plot - 16), show = picked ?? last, [cx, cy] = xy[show];
 	return /* @__PURE__ */ jsxs("figure", { children: [/* @__PURE__ */ jsx(Reading, {
@@ -3465,7 +3672,7 @@ function BarChart({ points, unit, label, height = 160, colour = "var(--accent-ma
 	const w = 305, slot = w / Math.max(1, points.length), bar = Math.min(28, Math.max(2, slot - Math.max(2, slot * .35)));
 	const { picked, on } = useFinger(points.length, (x) => Math.floor(x / slot));
 	if (!points.length) return null;
-	const hi = Math.max(...points.map((p) => p.value), goal ?? 0, 1) * 1.08, plot = height - BOTTOM, y = (v) => 4 + (1 - v / hi) * (plot - 4);
+	const hi = Math.max(...points.map((p) => p.value), goal ?? 0, 1) * 1.08, plot = height - BOTTOM$1, y = (v) => 4 + (1 - v / hi) * (plot - 4);
 	const show = picked ?? points.length - 1, every = Math.ceil(points.length / 8);
 	return /* @__PURE__ */ jsxs("figure", { children: [/* @__PURE__ */ jsx(Reading, {
 		point: points[show],
@@ -4695,87 +4902,419 @@ function StepProgress({ steps, current, onStep }) {
 	});
 }
 // src/components/DayLine.tsx
+/** Rows of a line with all its names, in px. */
+var ROW = 22;
+var EDGE = 4;
 var percent = (part) => `${Math.round(part * 1e4) / 100}%`;
+/** The width of something as it is on screen. A guess at first, right before anything is painted. */
+function useOwnWidth(guess) {
+	const ref = useRef(null), [width, setWidth] = useState(guess);
+	useLayoutEffect(() => {
+		const el = ref.current, read = () => {
+			if (el.clientWidth > 0) setWidth(el.clientWidth);
+		};
+		read();
+		if (typeof ResizeObserver === "undefined") return;
+		const watch = new ResizeObserver(read);
+		watch.observe(el);
+		return () => watch.disconnect();
+	}, []);
+	return [ref, width];
+}
+/** A stretch in two when now lies in it: what is over, and what is still to come. */
+var parted = (s, now, over) => cutAt([s], now === null ? [] : [now]).map((p, i, all) => ({
+	...p,
+	past: !!over || now !== null && p.end <= now,
+	cut: all.length < 2 ? void 0 : i === 0 ? "end" : "start"
+}));
 /**
 * A day as a line, from getting up to going to bed. What is planned are blocks as wide as they are long, what is free stays
-* empty, what is taken is hatched. Several days with the same `scale` can be read against each other.
+* empty, what is taken is hatched, what is over is faded. Nothing else has a meaning. Several days with the same `scale` can
+* be read against each other, because their hours stand below each other.
+*
+* A title stands in its block where it fits. Short blocks that stand together are one with a number. `names` gives every
+* block its whole name instead, and as many rows as that takes.
 */
-function DayLine({ scale, day = scale.pieces, blocks, now, past = false, over = 0, cuts = [], size = "m", label, className = "", children }) {
-	const span = (s) => {
+function DayLine({ scale, day = scale.pieces, blocks, now = null, time, past = false, every = 3, height = 28, names = false, label, onPick, className = "", children }) {
+	const [box, width] = useOwnWidth(345), gone = past ? 1e400 : now;
+	const place = (s) => {
 		const from = scale.at(s.start);
 		return {
 			left: percent(from),
 			width: percent(scale.at(s.end) - from)
 		};
 	};
-	const end = scale.at(day.at(-1)?.end ?? 1440), all = scale.pieces.reduce((sum, p) => sum + p.end - p.start, 0);
+	const px = (s) => ({
+		left: scale.at(s.start) * width,
+		right: scale.at(s.end) * width
+	});
+	const drawn = useMemo(() => {
+		const at = (s) => ({
+			left: scale.at(s.start) * width,
+			right: scale.at(s.end) * width
+		}), isPast = (b) => !!b.over || gone !== null && b.end <= gone;
+		const tasks = blocks.filter((b) => !b.busy), busy = blocks.filter((b) => b.busy);
+		if (names) {
+			const rows = placeNames([...busy.map((b) => ({
+				id: b.id,
+				...at(b),
+				text: b.title ?? "",
+				tall: true
+			})), ...tasks.map((b) => ({
+				id: b.id,
+				...at(b),
+				text: b.title ?? ""
+			}))], width);
+			const all = Math.max(1, rows.lanes);
+			return {
+				rows,
+				marks: tasks.map((b) => {
+					const { left, right } = at(b), row = rows.places.get(b.id).lane;
+					return {
+						ids: [b.id],
+						left,
+						right: Math.max(right, left + 4),
+						top: row / all,
+						bottom: (row + 1) / all,
+						past: isPast(b)
+					};
+				}),
+				height: all * ROW + 8
+			};
+		}
+		return {
+			rows: null,
+			marks: gather(tasks.map((b) => ({
+				id: b.id,
+				...at(b),
+				past: isPast(b),
+				alone: !!b.alone,
+				...b.lanes && b.lanes > 1 ? {
+					top: (b.lane ?? 0) / b.lanes,
+					bottom: ((b.lane ?? 0) + 1) / b.lanes
+				} : {}
+			})), width, height < 14 ? { tiny: 0 } : {}),
+			height
+		};
+	}, [
+		scale,
+		width,
+		blocks,
+		names,
+		height,
+		gone
+	]);
+	const busy = blocks.filter((b) => b.busy), byId = new Map(blocks.map((b) => [b.id, b]));
+	/** With names, a finger on a name means its block. */
+	const reach = (m) => {
+		const row = drawn.rows?.places.get(m.ids[0]);
+		return !row || row.side === "in" ? m : row.side === "right" ? {
+			...m,
+			right: m.right + 5 + row.room
+		} : {
+			...m,
+			left: m.left - 5 - row.room
+		};
+	};
+	const targets = [...drawn.marks.map(reach), ...busy.map((b) => ({
+		ids: [b.id],
+		...px(b),
+		top: 0,
+		bottom: 1,
+		past: false
+	}))];
+	/** The words in a block: in the wider part of it, if now cuts it in two. */
+	const parts = (b, room = drawn.height) => {
+		const all = parted(b, gone, b.over), wide = (s) => (scale.at(s.end) - scale.at(s.start)) * width, best = all.reduce((x, y) => wide(y) > wide(x) ? y : x);
+		return all.map((p) => ({
+			...p,
+			words: p === best && b.title && room >= 13 ? fitTitle(b.title, wide(p) - 8) : null
+		}));
+	};
+	const name = (b, row, isPast) => {
+		if (!b.title) return null;
+		const { left, right } = px(b), wide = Math.max(right, left + 4), y = EDGE + row.lane * ROW;
+		const x = row.side === "in" ? { left: left + 5 } : row.side === "right" ? { left: wide + 5 } : { right: width - left + 5 };
+		return /* @__PURE__ */ jsx("span", {
+			"data-name": b.busy ? void 0 : b.id,
+			className: "ui-day-name",
+			"data-in": row.side === "in" && !b.busy || void 0,
+			"data-past": isPast || void 0,
+			style: {
+				...x,
+				top: y,
+				maxWidth: row.room + 1,
+				"--tone": b.colour ?? "var(--text-tertiary)"
+			},
+			children: row.text
+		}, `${b.id}-name`);
+	};
+	const press = (e) => {
+		const r = e.currentTarget.getBoundingClientRect(), line = box.current.getBoundingClientRect(), wide = line.width / width;
+		const mark = markAt(targets, (e.clientX - r.left) / wide, (e.clientY - line.top) / line.height, width, drawn.height);
+		if (!mark) return;
+		e.stopPropagation();
+		onPick({
+			ids: mark.ids,
+			at: {
+				left: line.left + mark.left * wide,
+				right: line.left + mark.right * wide,
+				top: line.top + mark.top * line.height,
+				bottom: line.top + mark.bottom * line.height
+			}
+		});
+	};
 	return /* @__PURE__ */ jsx("div", {
 		className: `ui-day ${className}`,
-		"data-size": size,
-		"data-past": past || void 0,
+		"data-names": names || void 0,
+		style: { height: drawn.height },
 		...label ? {
 			role: "img",
 			"aria-label": label
 		} : { "aria-hidden": true },
 		children: /* @__PURE__ */ jsxs("div", {
+			ref: box,
 			className: "ui-day-in",
 			children: [
-				cutAt(day, cuts).map((s) => /* @__PURE__ */ jsx("i", {
+				day.flatMap((s) => parted(s, gone).map((p) => /* @__PURE__ */ jsx("i", {
 					className: "ui-day-track",
-					style: span(s)
-				}, s.start)),
-				blocks.map((b) => /* @__PURE__ */ jsx("i", {
-					className: "ui-day-block",
-					"data-look": b.look ?? "open",
-					"data-lit": b.lit || void 0,
+					"data-past": p.past || void 0,
+					"data-cut": p.cut,
+					style: place(p)
+				}, `${s.start}-${p.start}`))),
+				busy.flatMap((b) => (names ? parted(b, gone, b.over).map((p) => ({
+					...p,
+					words: null
+				})) : parts(b)).map((p, i) => /* @__PURE__ */ jsx("i", {
+					className: "ui-day-busy",
 					"data-block": b.id,
+					"data-look": "busy",
+					"data-past": p.past || void 0,
+					"data-cut": p.cut,
+					"data-lit": b.lit || void 0,
 					style: {
-						...span(b),
-						...b.lanes && b.lanes > 1 ? {
-							"--lane": b.lane,
-							"--lanes": b.lanes
-						} : {},
+						...place(p),
 						"--tone": b.colour ?? "var(--text-tertiary)"
-					}
-				}, b.id)),
-				now != null && !past && /* @__PURE__ */ jsx("i", {
-					className: "ui-day-gone",
-					style: { width: percent(scale.at(now)) }
+					},
+					children: p.words && /* @__PURE__ */ jsx("span", { children: p.words })
+				}, `${b.id}-${i}`))),
+				every > 0 && hourTicks(scale, every).map((m) => /* @__PURE__ */ jsx("i", {
+					className: "ui-day-tick",
+					"data-hour": m / 60,
+					style: { left: percent(scale.at(m)) }
+				}, `tick-${m}`)),
+				drawn.marks.map((mark) => {
+					if (mark.ids.length > 1) return /* @__PURE__ */ jsxs("i", {
+						className: "ui-day-more",
+						"data-more": mark.ids.length,
+						"data-past": mark.past || void 0,
+						"data-lit": mark.ids.some((id) => byId.get(id)?.lit) || void 0,
+						style: {
+							left: percent(mark.left / width),
+							width: percent((mark.right - mark.left) / width)
+						},
+						children: [/* @__PURE__ */ jsxs("span", { children: ["+", mark.ids.length] }), mark.ids.map((id) => {
+							const b = byId.get(id), { left, right } = px(b), wide = mark.right - mark.left;
+							return /* @__PURE__ */ jsx("i", {
+								"data-block": id,
+								style: {
+									left: percent((left - mark.left) / wide),
+									width: percent((right - left) / wide),
+									background: b.colour ?? "var(--text-tertiary)"
+								}
+							}, id);
+						})]
+					}, mark.ids[0]);
+					const b = byId.get(mark.ids[0]), row = drawn.rows?.places.get(b.id);
+					const high = row ? {
+						top: EDGE + row.lane * ROW + 2,
+						height: 18
+					} : {
+						top: percent(mark.top),
+						height: percent(mark.bottom - mark.top)
+					};
+					return parts(b, row ? ROW : (mark.bottom - mark.top) * drawn.height).map((p, i) => /* @__PURE__ */ jsx("i", {
+						className: "ui-day-block",
+						"data-block": b.id,
+						"data-past": p.past || void 0,
+						"data-cut": p.cut,
+						"data-lit": b.lit || void 0,
+						style: {
+							...place(p),
+							...high,
+							"--tone": b.colour ?? "var(--text-tertiary)"
+						},
+						children: !row && p.words && /* @__PURE__ */ jsx("span", { children: p.words })
+					}, `${b.id}-${i}`));
 				}),
-				over > 0 && /* @__PURE__ */ jsx("i", {
-					className: "ui-day-over",
-					style: {
-						left: percent(end),
-						width: `min(${percent(over / all)}, calc(${percent(1 - end)} + var(--reserve, 0px)))`
-					}
+				drawn.rows && blocks.map((b) => name(b, drawn.rows.places.get(b.id), !!b.over || gone !== null && b.end <= gone)),
+				now !== null && !past && /* @__PURE__ */ jsx(NowMark, {
+					at: scale.at(now),
+					time
 				}),
-				now != null && /* @__PURE__ */ jsx(NowMark, { at: scale.at(now) }),
-				children
+				children,
+				onPick && /* @__PURE__ */ jsx("div", {
+					className: "ui-day-hits",
+					onClick: press,
+					children: [...targets].reverse().map((m) => /* @__PURE__ */ jsx("span", {
+						"data-hit": m.ids.join(" "),
+						style: hitArea(m, width)
+					}, m.ids.join()))
+				})
 			]
 		})
 	});
 }
-/** The moment: a needle through whatever shows time. `at` is its place, 0 to 1. `along="y"` for time that runs down. */
-var NowMark = ({ at, along = "x" }) => /* @__PURE__ */ jsx("i", {
+/** The moment: a needle through whatever shows time, with the time on it. `at` is its place, 0 to 1. `along="y"` for time that runs down. */
+var NowMark = ({ at, along = "x", time }) => /* @__PURE__ */ jsx("i", {
 	className: "ui-now-mark",
 	"data-now": true,
 	"data-along": along,
-	style: along === "x" ? { left: percent(at) } : { top: percent(at) }
+	style: along === "x" ? { left: percent(at) } : { top: percent(at) },
+	children: time && /* @__PURE__ */ jsx("span", {
+		className: "ui-now-time",
+		"data-edge": along === "y" ? void 0 : nowEdge(at),
+		children: time
+	})
 });
-/** A few hours below a line, so it can be read: `10` or `17:30`. The outer ones stay inside. */
-function DayHours({ scale, hours, className = "" }) {
-	const text = (m) => m % 60 ? `${Math.floor(m / 60) % 24}:${String(m % 60).padStart(2, "0")}` : String(m / 60 % 24);
+/** The hours of a line, above or below it. With `now` it leaves out the ones that would touch the time on the needle. */
+function DayHours({ scale, every = 3, now, className = "" }) {
+	const [box, width] = useOwnWidth(345);
 	return /* @__PURE__ */ jsx("div", {
+		ref: box,
 		className: `ui-day-hours ${className}`,
 		"aria-hidden": "true",
-		children: hours.map((h) => {
-			const at = scale.at(h);
-			return /* @__PURE__ */ jsx("span", {
-				"data-edge": at < .03 ? "start" : at > .97 ? "end" : void 0,
-				style: { left: percent(at) },
-				children: text(h)
-			}, h);
+		children: hourLabels(scale, width, {
+			every,
+			now
+		}).map((h) => /* @__PURE__ */ jsx("span", {
+			"data-edge": h.edge,
+			style: { left: percent(h.at) },
+			children: h.text
+		}, h.minute))
+	});
+}
+/** What everything on a line means, drawn the way it is drawn there: a small sample of each, and its name. */
+var LineKey = ({ entries, label = "What the line shows", className = "" }) => /* @__PURE__ */ jsx("ul", {
+	className: `ui-key ${className}`,
+	"aria-label": label,
+	children: entries.map((e) => /* @__PURE__ */ jsxs("li", { children: [/* @__PURE__ */ jsx("i", {
+		"data-look": e.look,
+		style: e.colour ? { "--tone": e.colour } : void 0,
+		"aria-hidden": "true",
+		children: e.look === "more" && "+3"
+	}), e.label] }, `${e.look}-${e.label}`))
+});
+// src/components/Peek.tsx
+/** Away from the sides, from what was tapped, from the clock at the top and from the edge at the bottom. */
+var SIDE = 12;
+var GAP = 10;
+var TOP = 66;
+var BOTTOM = 40;
+/**
+* A small look at something that was tapped, right beside it, without leaving the screen. It takes no room and holds nothing up:
+* a tap anywhere else, a scroll or Escape closes it. For more than a look, use a sheet.
+*
+* `away` hides it but keeps it, while something is being dragged out of it.
+*/
+function Peek({ at, label, onClose, away = false, children }) {
+	const box = useRef(null), close = useRef(onClose);
+	useEffect(() => {
+		close.current = onClose;
+	}, [onClose]);
+	useLayoutEffect(() => {
+		const el = box.current, list = el.firstElementChild, scrolled = list.scrollTop;
+		list.style.maxHeight = "";
+		const over = at.top - GAP - TOP, under = innerHeight - at.bottom - GAP - BOTTOM, above = el.offsetHeight <= over || el.offsetHeight > under && over > under;
+		list.style.maxHeight = `${Math.max(120, above ? over : under)}px`;
+		list.scrollTop = scrolled;
+		const w = el.offsetWidth, h = el.offsetHeight, middle = (at.left + at.right) / 2, left = Math.min(innerWidth - SIDE - w, Math.max(SIDE, middle - w / 2));
+		el.dataset["side"] = above ? "above" : "below";
+		Object.assign(el.style, {
+			left: `${left}px`,
+			top: `${above ? at.top - GAP - h : at.bottom + GAP}px`
+		});
+		el.style.setProperty("--tip", `${Math.min(w - 20, Math.max(20, middle - left))}px`);
+	});
+	useEffect(() => {
+		if (away) return;
+		let swallow = false;
+		const free = (e) => {
+			const t = e.target;
+			return !!box.current?.contains(t) || !!t.closest?.(".ui-day-hits");
+		};
+		const down = (e) => {
+			swallow = !free(e);
+			if (swallow) close.current();
+		};
+		const click = (e) => {
+			if (!swallow) return;
+			swallow = false;
+			e.preventDefault();
+			e.stopPropagation();
+		};
+		const key = (e) => {
+			if (e.key === "Escape") {
+				e.stopPropagation();
+				close.current();
+			}
+		};
+		const scroll = (e) => {
+			if (!box.current?.contains(e.target)) close.current();
+		};
+		document.addEventListener("pointerdown", down, true);
+		document.addEventListener("click", click, true);
+		document.addEventListener("keydown", key, true);
+		document.addEventListener("scroll", scroll, true);
+		return () => {
+			document.removeEventListener("pointerdown", down, true);
+			document.removeEventListener("keydown", key, true);
+			document.removeEventListener("scroll", scroll, true);
+			const done = () => {
+				document.removeEventListener("click", click, true);
+				document.removeEventListener("pointerdown", done, true);
+			};
+			if (!swallow) {
+				done();
+				return;
+			}
+			document.addEventListener("pointerdown", done, true);
+			setTimeout(done, 700);
+		};
+	}, [away]);
+	return createPortal(/* @__PURE__ */ jsx("div", {
+		ref: box,
+		role: "dialog",
+		"aria-label": label,
+		className: "ui-peek",
+		"data-away": away || void 0,
+		children: /* @__PURE__ */ jsx("div", {
+			className: "ui-peek-in",
+			children
 		})
+	}), document.body);
+}
+/** One line in it: what it is, and in smaller words the rest. With `onClick` it opens. */
+function PeekItem({ title, sub, colour, busy, className = "", ...rest }) {
+	const inside = /* @__PURE__ */ jsxs(Fragment, { children: [/* @__PURE__ */ jsx("i", {
+		"data-look": busy ? "busy" : "task",
+		style: { "--tone": colour ?? "var(--text-tertiary)" },
+		"aria-hidden": "true"
+	}), /* @__PURE__ */ jsxs("span", { children: [/* @__PURE__ */ jsx("span", {
+		className: "ui-peek-title",
+		children: title
+	}), sub && /* @__PURE__ */ jsx("span", {
+		className: "ui-peek-sub",
+		children: sub
+	})] })] });
+	return rest.onClick ? /* @__PURE__ */ jsxs("button", {
+		type: "button",
+		...rest,
+		className: `ui-peek-item ${className}`,
+		children: [inside, rest.children]
+	}) : /* @__PURE__ */ jsxs("div", {
+		className: `ui-peek-item ${className}`,
+		children: [inside, rest.children]
 	});
 }
 // src/components/Timer.tsx
@@ -4872,4 +5411,4 @@ function TimerScreen({ title, context, clock, total, usual, onToggle, onDone, do
 		]
 	});
 }
-export { ACCENT_HUES, APPS, AREA_COLOURS, ActionSheet, Amount, Banner, BarChart, BigNumber, Button, Check, Chip, ChipRow, ConfirmDialog, DayHours, DayLine, Dock, Dot, EmptyState, FloatingAction, Group, HOLD_MS, HoldMenu, ICON_NAMES, ICON_STROKE, Icon, IconButton, InlineError, LargeHeader, LineChart, Mode, ModeBar, NowHero, NowMark, NumberField, Pager, PagerDots, Progress, PullUp, Ring, Row, SOFT, SearchField, Section, Segmented, Sheet, Sparkline, Stat, StepProgress, Stepper, SwipeRow, Tab, TabBar, TextField, Timeline, TimelineGap, TimelineItem, TimelineNow, TimerScreen, ToastHost, Toggle, Toolbar, Wordmark, accent, atRest, clockText, closes, colours, cutAt, dayScale, elapsed, fitView, flight, fonts, forget, formatNumber, heightOf, iconSizes, intent, keepFocus, keepInside, lookAt, motion, pageAt, parseNumber, pauseClock, radius, ranges, remaining, resumeClock, roll, rubber, rubberZoom, soft, soften, space, startClock, stopFor, ticks, toast, type, unrubber, useCamera, useKept, useNow, useResume, useWakeLock, widthOf, zoomAbout };
+export { ACCENT_HUES, APPS, AREA_COLOURS, ActionSheet, Amount, Banner, BarChart, BigNumber, Button, Check, Chip, ChipRow, ConfirmDialog, DayHours, DayLine, Dock, Dot, EmptyState, FINGER, FloatingAction, Group, HOLD_MS, HoldMenu, ICON_NAMES, ICON_STROKE, Icon, IconButton, InlineError, LargeHeader, LineChart, LineKey, Mode, ModeBar, NowHero, NowMark, NumberField, Pager, PagerDots, Peek, PeekItem, Progress, PullUp, Ring, Row, SOFT, SearchField, Section, Segmented, Sheet, Sparkline, Stat, StepProgress, Stepper, SwipeRow, TRACK, Tab, TabBar, TextField, Timeline, TimelineGap, TimelineItem, TimelineNow, TimerScreen, ToastHost, Toggle, Toolbar, Wordmark, accent, atRest, clockText, closes, colours, cutAt, dayScale, elapsed, fitTitle, fitView, flight, fonts, forget, formatNumber, gather, heightOf, hitArea, hourLabels, hourText, hourTicks, iconSizes, intent, keepFocus, keepInside, lookAt, markAt, motion, nowEdge, pageAt, parseNumber, pauseClock, placeNames, radius, ranges, remaining, resumeClock, roll, rubber, rubberZoom, soft, soften, space, startClock, stopFor, textWidth, ticks, toast, type, unrubber, useCamera, useKept, useNow, useResume, useWakeLock, widthOf, zoomAbout };

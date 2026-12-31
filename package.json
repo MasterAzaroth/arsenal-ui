@@ -1,6 +1,6 @@
 {
   "name": "arsenal-ui",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Shared design system of a small set of personal apps: tokens, components, icons.",
   "license": "UNLICENSED",
   "type": "module",

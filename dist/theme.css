@@ -50,6 +50,8 @@
     --ledger-tint: oklch(0.8 0.1 165 / 0.14);
     --soft-l: 0.78;
     --soft-c: 0.1;
+    --day-track: 14%;
+    --day-past: 6%;
     --float: 0 0 0 0 transparent;
   }
 
@@ -104,6 +106,8 @@
       --ledger-tint: oklch(0.6 0.14 165 / 0.12);
       --soft-l: 0.58;
       --soft-c: 0.125;
+      --day-track: 9%;
+      --day-past: 4%;
       --float: 0 1px 2px oklch(0 0 0 / 0.04), 0 8px 28px oklch(0 0 0 / 0.08);
     }
   }
@@ -157,6 +161,8 @@
     --ledger-tint: oklch(0.6 0.14 165 / 0.12);
     --soft-l: 0.58;
     --soft-c: 0.125;
+    --day-track: 9%;
+    --day-past: 4%;
     --float: 0 1px 2px oklch(0 0 0 / 0.04), 0 8px 28px oklch(0 0 0 / 0.08);
   }
 
@@ -607,35 +613,110 @@
 
   /* ---- the line of a day ---- */
 
-  .ui-day { --h: 20px; --r: 4px; height: var(--h); padding-right: var(--reserve, 0px); }
-  .ui-day[data-size="s"] { --h: 12px; --r: 3px; }
-  .ui-day[data-size="l"] { --h: 40px; --r: 7px; }
-  .ui-day-in { position: relative; height: 100%; }
-  .ui-day-in > i { position: absolute; display: block; }
-  .ui-day-track { inset-block: 0; border-radius: var(--r); background: color-mix(in srgb, var(--text-primary) 11%, transparent); background-clip: content-box; padding-inline: 0 2px; }
-  /* A block keeps a pixel of air on each side, so two in a row stay two. Ten minutes can still be seen. */
-  .ui-day-block { top: calc(100% / var(--lanes, 1) * var(--lane, 0)); height: calc(100% / var(--lanes, 1)); min-width: 4px; padding-inline: 0 1px; border-radius: var(--r); background: var(--tone, var(--text-tertiary)); background-clip: content-box; transition: left var(--slow) var(--enter), width var(--slow) var(--enter), opacity var(--base) var(--enter); }
-  .ui-day-block[data-look="done"] { opacity: 0.45; }
-  .ui-day-block[data-look="missed"] { background: transparent; box-shadow: inset 0 0 0 1.5px var(--tone, var(--text-tertiary)); opacity: 0.8; }
-  .ui-day-block[data-look="ghost"] { background: var(--accent-tint); box-shadow: inset 0 0 0 1.5px var(--accent-mark); }
-  .ui-day-block[data-look="busy"] { padding: 0 2px 0 0; background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--tone, var(--text-tertiary)) 55%, transparent) 0 1px, transparent 1px 5px), var(--bg); background-clip: content-box; }
-  .ui-day-block[data-lit] { z-index: 1; opacity: 1; box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--text-primary); }
-  .ui-day[data-past="true"] .ui-day-in { opacity: 0.6; }
-  .ui-day-gone { inset-block: -1px; left: 0; background: color-mix(in srgb, var(--bg) 55%, transparent); }
-  .ui-day-over { inset-block: 0; min-width: 6px; border-radius: 0 var(--r) var(--r) 0; background: color-mix(in srgb, var(--warning) 28%, transparent); border-right: 2px solid var(--warning); }
+  /*
+   * Four things have a meaning, and no fifth: an area's colour is a task, hatched is taken, empty is free, faded is over. The
+   * needle is now. Every sample in a `LineKey` uses the same rules as the line itself.
+   */
+  .ui-day, .ui-key, .ui-peek { --track: color-mix(in srgb, var(--text-primary) var(--day-track), var(--bg)); --track-past: color-mix(in srgb, var(--text-primary) var(--day-past), var(--bg)); --r: 5px; }
+  .ui-day { transition: height var(--slow) var(--enter); }
+  .ui-day-in { position: relative; isolation: isolate; height: 100%; }
+  .ui-day-in > i { position: absolute; display: block; font-style: normal; }
+  .ui-day-track { inset-block: 0; border-radius: var(--r); background: var(--track); }
+  .ui-day-track[data-past] { background: var(--track-past); }
+  .ui-day-in > [data-cut="end"] { border-start-end-radius: 0; border-end-end-radius: 0; }
+  .ui-day-in > [data-cut="start"] { border-start-start-radius: 0; border-end-start-radius: 0; }
+
+  /* Taken. The lines are thin and quiet, and stop where its name stands. */
+  .ui-day-busy, .ui-key [data-look="busy"], .ui-peek-item [data-look="busy"] { --line: color-mix(in srgb, var(--text-tertiary) 50%, transparent); background: repeating-linear-gradient(135deg, var(--line) 0 1px, transparent 1px 6px), var(--track); }
+  .ui-day-in > .ui-day-busy { inset-block: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 3px; }
+  .ui-day-busy[data-past] { --line: color-mix(in srgb, var(--text-tertiary) 30%, transparent); background: repeating-linear-gradient(135deg, var(--line) 0 1px, transparent 1px 6px), var(--track-past); }
+  .ui-day-busy > span { padding: 0 4px; border-radius: 3px; background: var(--track); color: var(--text-secondary); font-size: 0.6875rem; line-height: 0.875rem; white-space: nowrap; }
+  .ui-day-busy[data-past] > span { background: var(--track-past); }
+
+  /* The hours. They stick out below, so they can be followed from one day to the next also where something lies on them. */
+  .ui-day-tick { inset-block: 0 -4px; width: 1px; margin-left: -0.5px; background: color-mix(in srgb, var(--text-primary) 18%, transparent); }
+
+  /* A task: a pixel of air behind it, so two in a row stay two. Ten minutes can still be seen. */
+  .ui-day-block { min-width: 4px; overflow: hidden; border-radius: var(--r); background: var(--fill); box-shadow: inset -1px 0 0 var(--bg); transition: left var(--slow) var(--enter), width var(--slow) var(--enter), top var(--slow) var(--enter); }
+  .ui-day-block, .ui-day-name, .ui-key [data-look="task"], .ui-peek-item [data-look="task"] { --fill: var(--tone, var(--text-tertiary)); --ink: #000; }
+  .ui-day-block[data-past] { --fill: color-mix(in srgb, var(--tone, var(--text-tertiary)) 40%, var(--bg)); --ink: var(--text-primary); }
+  .ui-day-block > span { position: absolute; inset: 0 0 0 4px; display: flex; align-items: center; color: var(--ink); font-size: 0.6875rem; line-height: 0.8125rem; font-weight: 500; white-space: nowrap; }
+  /* Black or white, whatever reads better on this colour. */
+  @supports (color: oklch(from red l c h)) {
+    .ui-day-block:not([data-past]) > span, .ui-day-name[data-in]:not([data-past]) { color: oklch(from var(--fill) clamp(0, (0.56 - l) * 1000, 1) 0 0); }
+  }
+
+  /* Several short ones that stand together: how many, and below that their colours. */
+  .ui-day-more, .ui-key [data-look="more"] { border-radius: var(--r); background: color-mix(in srgb, var(--text-primary) 26%, var(--bg)); box-shadow: 0 0 0 1px var(--bg); }
+  .ui-day-more { inset-block: 0; z-index: 1; }
+  .ui-day-more[data-past] { background: color-mix(in srgb, var(--text-primary) 13%, var(--bg)); }
+  .ui-day-more > span { position: absolute; inset: 0 0 6px; display: grid; place-items: center; color: var(--text-primary); font-size: 0.6875rem; line-height: 0.8125rem; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .ui-day-more[data-past] > span { color: var(--text-secondary); }
+  .ui-day-more > i { position: absolute; bottom: 2px; height: 5px; min-width: 3px; border-radius: 1.5px; }
+  .ui-day-more[data-past] > i { opacity: 0.45; }
+
+  /* The one that is being spoken of: just tapped, or about to go there. */
+  .ui-day-in > [data-lit] { z-index: 2; box-shadow: 0 0 0 1.5px var(--bg), 0 0 0 3.5px var(--text-primary); }
+
+  /* With all its names: a row for each that has no room in the one above. */
+  .ui-day[data-names] .ui-day-tick { background: color-mix(in srgb, var(--text-primary) 10%, transparent); }
+  .ui-day-name { position: absolute; z-index: 3; height: 22px; overflow: hidden; color: var(--text-primary); font-size: 0.8125rem; line-height: 1.375rem; white-space: nowrap; text-overflow: ellipsis; }
+  /* It may cross the needle or something taken. The page's colour around the letters keeps them apart. */
+  .ui-day-name:not([data-in]) { margin-inline: -3px; padding-inline: 3px; box-sizing: content-box; text-shadow: 0 0 2px var(--bg), 0 0 2px var(--bg), 0 0 3px var(--bg), 0 0 4px var(--bg); }
+  .ui-day-name[data-past] { color: var(--text-secondary); }
+  .ui-day-name[data-in][data-past] { color: var(--text-primary); }
+
+  /* Room for fingers: at least 44 px for each, however thin it is. What was meant is worked out from where the finger is. */
+  .ui-day-hits { position: absolute; z-index: 3; inset: -8px 0; pointer-events: none; }
+  .ui-day-hits > span { position: absolute; inset-block: 0; min-height: 44px; pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 
   /* Now, wherever time is shown. The page's own colour cuts it out of what it stands on. */
-  .ui-now-mark { position: absolute; z-index: 2; display: block; background: var(--accent-mark); box-shadow: 0 0 0 1.5px var(--bg); pointer-events: none; }
+  .ui-now-mark { position: absolute; z-index: 2; display: block; background: var(--accent-mark); box-shadow: 0 0 0 1.5px var(--bg); font-style: normal; pointer-events: none; }
   .ui-now-mark::before { content: ""; position: absolute; width: 8px; height: 8px; border-radius: 50%; background: var(--accent-mark); }
   .ui-now-mark[data-along="x"] { inset-block: -5px; width: 2px; margin-left: -1px; border-radius: 1px; }
   .ui-now-mark[data-along="x"]::before { top: -4px; left: -3px; }
   .ui-now-mark[data-along="y"] { inset-inline: 0; height: 2px; margin-top: -1px; border-radius: 1px; }
   .ui-now-mark[data-along="y"]::before { left: -3px; top: -3px; }
+  .ui-now-time { position: absolute; bottom: calc(100% + 5px); left: 1px; transform: translateX(-50%); color: var(--accent-ink); font-size: 0.6875rem; line-height: 0.8125rem; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .ui-now-time[data-edge="start"] { left: -3px; transform: none; }
+  .ui-now-time[data-edge="end"] { left: auto; right: -3px; transform: none; }
+  .ui-now-mark[data-along="y"] > .ui-now-time { bottom: auto; top: 1px; left: auto; right: calc(100% + 6px); transform: translateY(-50%); }
 
-  .ui-day-hours { position: relative; height: 18px; margin-right: var(--reserve, 0px); font-size: 0.8125rem; line-height: 1.125rem; color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
+  .ui-day-hours { position: relative; height: 13px; font-size: 0.6875rem; line-height: 0.8125rem; color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
   .ui-day-hours > span { position: absolute; transform: translateX(-50%); }
   .ui-day-hours > [data-edge="start"] { transform: none; }
   .ui-day-hours > [data-edge="end"] { transform: translateX(-100%); }
+
+  /* What it all means. */
+  .ui-key { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 0.8125rem; line-height: 1.125rem; color: var(--text-secondary); }
+  .ui-key > li { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .ui-key i, .ui-peek-item > i { position: relative; flex: none; width: 18px; height: 12px; border-radius: 3px; font-style: normal; }
+  .ui-key [data-look="task"], .ui-peek-item [data-look="task"] { width: 12px; background: var(--fill); }
+  .ui-key [data-look="free"] { background: var(--track); }
+  .ui-key [data-look="past"] { background: linear-gradient(90deg, color-mix(in srgb, var(--text-secondary) 40%, var(--bg)) 0 50%, var(--track-past) 50%); }
+  .ui-key [data-look="now"] { width: 2px; height: 16px; margin-inline: 4px; border-radius: 1px; background: var(--accent-mark); }
+  .ui-key [data-look="now"]::before { content: ""; position: absolute; top: -1px; left: -3px; width: 8px; height: 8px; border-radius: 50%; background: inherit; }
+  .ui-key [data-look="more"] { display: grid; place-items: center; width: 20px; height: 16px; color: var(--text-primary); font-size: 0.6875rem; line-height: 1; font-weight: 600; }
+  .ui-key [data-look="thin"] { height: 5px; background: var(--text-secondary); }
+
+  /* ---- a small look ---- */
+
+  .ui-peek { position: fixed; z-index: 44; width: max-content; min-width: 200px; max-width: min(320px, calc(100vw - 24px)); border-radius: var(--r-group); background: var(--surface-3); border: var(--hairline-width) solid var(--hairline-strong); box-shadow: var(--float); animation: ui-peek var(--fast) var(--enter); }
+  .ui-peek-in { position: relative; z-index: 1; padding: 4px; border-radius: inherit; overflow-y: auto; overscroll-behavior: contain; }
+  .ui-peek::after { content: ""; position: absolute; left: calc(var(--tip, 50%) - 6px); width: 12px; height: 12px; background: var(--surface-3); border: solid var(--hairline-strong); border-width: 0 var(--hairline-width) var(--hairline-width) 0; border-radius: 0 0 3px; transform: rotate(45deg); }
+  .ui-peek[data-side="above"]::after { bottom: -6px; }
+  .ui-peek[data-side="below"]::after { top: -6px; transform: rotate(225deg); }
+  .ui-peek[data-away] { visibility: hidden; }
+  .ui-peek-item { position: relative; z-index: 1; display: flex; gap: 10px; width: 100%; min-height: 52px; padding: 7px 12px; border-radius: 10px; text-align: left; transition: background var(--fast) var(--enter); }
+  .ui-peek-item + .ui-peek-item::before { content: ""; position: absolute; top: 0; left: 34px; right: 12px; height: var(--hairline-width); background: var(--hairline-strong); }
+  button.ui-peek-item:active { background: color-mix(in srgb, var(--text-primary) 8%, transparent); }
+  .ui-peek-item > i { margin-top: 5px; }
+  .ui-peek-item > i[data-look="busy"] { width: 12px; }
+  .ui-peek-item > span { min-width: 0; }
+  .ui-peek-title { display: block; line-height: 1.375rem; font-weight: 600; overflow-wrap: anywhere; }
+  .ui-peek-sub { display: block; font-size: 0.8125rem; line-height: 1.125rem; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+  @keyframes ui-peek { from { opacity: 0; transform: scale(0.96); } }
+  @media (prefers-reduced-motion: reduce) { @keyframes ui-peek { from { opacity: 0; } } }
 
   /* ---- modes ---- */
 

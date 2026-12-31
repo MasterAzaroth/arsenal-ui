@@ -17,5 +17,6 @@ export * from './components/Camera.tsx';
 export * from './components/PullUp.tsx';
 export * from './components/Flow.tsx';
 export * from './components/DayLine.tsx';
+export * from './components/Peek.tsx';
 export * from './components/Hold.tsx';
 export * from './components/Timer.tsx';

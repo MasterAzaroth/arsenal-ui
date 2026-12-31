@@ -16,6 +16,11 @@ export type AccentName = keyof typeof ACCENT_HUES;
 export declare const AREA_COLOURS: readonly ["red", "orange", "yellow", "green", "teal", "blue", "violet", "pink"];
 export type AreaColour = (typeof AREA_COLOURS)[number];
 /** Lightness and strength for colours a user picked, so they sit among the area colours. */
+/** The empty line of a day, and the part of it that is over: so much of the text colour over the page. */
+export declare const TRACK: {
+    readonly dark: readonly [14, 6];
+    readonly light: readonly [9, 4];
+};
 export declare const SOFT: Record<ThemeName, readonly [lightness: number, chroma: number]>;
 /**
  * A colour from the user's data, in the softness of the set. Its hue stays, so everyone's own colours stay apart;

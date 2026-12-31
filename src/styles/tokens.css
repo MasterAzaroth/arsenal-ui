@@ -50,6 +50,8 @@
     --ledger-tint: oklch(0.8 0.1 165 / 0.14);
     --soft-l: 0.78;
     --soft-c: 0.1;
+    --day-track: 14%;
+    --day-past: 6%;
     --float: 0 0 0 0 transparent;
   }
 
@@ -104,6 +106,8 @@
       --ledger-tint: oklch(0.6 0.14 165 / 0.12);
       --soft-l: 0.58;
       --soft-c: 0.125;
+      --day-track: 9%;
+      --day-past: 4%;
       --float: 0 1px 2px oklch(0 0 0 / 0.04), 0 8px 28px oklch(0 0 0 / 0.08);
     }
   }
@@ -157,6 +161,8 @@
     --ledger-tint: oklch(0.6 0.14 165 / 0.12);
     --soft-l: 0.58;
     --soft-c: 0.125;
+    --day-track: 9%;
+    --day-past: 4%;
     --float: 0 1px 2px oklch(0 0 0 / 0.04), 0 8px 28px oklch(0 0 0 / 0.08);
   }
 

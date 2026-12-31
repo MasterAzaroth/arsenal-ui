@@ -27,6 +27,8 @@ const areas = (theme: ThemeName): Record<`area-${AreaColour}`, string> => {
 };
 
 /** Lightness and strength for colours a user picked, so they sit among the area colours. */
+/** The empty line of a day, and the part of it that is over: so much of the text colour over the page. */
+export const TRACK = { dark: [14, 6], light: [9, 4] } as const;
 export const SOFT: Record<ThemeName, readonly [lightness: number, chroma: number]> = { dark: [0.78, 0.1], light: [0.58, 0.125] };
 /**
  * A colour from the user's data, in the softness of the set. Its hue stays, so everyone's own colours stay apart;

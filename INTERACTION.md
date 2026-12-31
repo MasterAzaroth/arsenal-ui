@@ -9,7 +9,8 @@ How things move and what a finger does, the same in Weekly, skilltree and Ledger
 | **Page** | tabs switch at once, no slide: they are places, not neighbours | the main screens |
 | **Mode** | grows out of what I tapped, shrinks back into it | doing one thing for minutes |
 | **Sheet** | rises from the bottom, over a page or a mode | a question, a choice, a short form |
-| **Message** | one line above the tab bar, with Undo | what just happened |
+| **Message** | one line, with Undo. It takes the place of a bar, never of what the page shows | what just happened |
+| **Peek** | beside what was tapped, for a moment. Gone with a tap elsewhere, a scroll or Escape, and that tap does nothing else | what is this? |
 | **Map** | moves under the finger, and flies to where something is | a whole that is larger than the screen |
 | **Panel** | always there, pulled up over the page it belongs to. The page stays in reach behind it | a list next to a map |
 
@@ -20,6 +21,7 @@ A mode never opens on a mode, a sheet never on a sheet.
 | Finger | Means | Visible twin | Part |
 |---|---|---|---|
 | Tap a card | open it, start doing it | – | `NowHero`, `Mode` |
+| **Tap a block** on a line | what is that? A peek right beside it, or the task in the list below | the row or list with the same tasks | `DayLine`, `Peek` |
 | **Down** in a mode or sheet | back to where I was. Nothing is lost, nothing is asked | ⌄ top left, Cancel | `Mode`, `Sheet` |
 | **Sideways on a page** | the neighbour | dots, strip, arrows ← → | `Pager` |
 | **Sideways on a row** | actions for this row | ⋯ or hold | `SwipeRow` |

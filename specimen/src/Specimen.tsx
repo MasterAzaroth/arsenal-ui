@@ -1,8 +1,8 @@
 /** Every token and every component in every state. `?theme=light`, `?app=ledger`. */
 import { useState, type ReactNode } from 'react';
 import {
-  ACCENT_HUES, ActionSheet, Amount, APPS, AREA_COLOURS, Banner, BarChart, BigNumber, Button, Check, Chip, ChipRow, ConfirmDialog, DayHours, DayLine, dayScale, Dock, Dot, EmptyState, Group, Icon, ICON_NAMES, IconButton, LargeHeader, LineChart,
-  FloatingAction, NumberField, Progress, Ring, Row, SearchField, Section, Segmented, Sheet, Sparkline, Stat, Stepper, SwipeRow, Tab, TabBar, TextField, toast, ToastHost, Toggle, type, Wordmark, radius, space,
+  ACCENT_HUES, ActionSheet, Amount, APPS, AREA_COLOURS, Banner, BarChart, BigNumber, Button, Check, Chip, ChipRow, ConfirmDialog, DayHours, DayLine, dayScale, Dock, Dot, EmptyState, Group, hourText, Icon, ICON_NAMES, IconButton, LargeHeader, LineChart, LineKey, Peek, PeekItem,
+  FloatingAction, NumberField, Progress, Ring, Row, SearchField, Section, Segmented, Sheet, Sparkline, Stat, Stepper, SwipeRow, Tab, TabBar, TextField, toast, ToastHost, Toggle, type, Wordmark, radius, space, type DayBlock, type DayPick,
 } from '../../src/index.ts';
 
 const Part = ({ title, children, wide = false }: { title: string; children: ReactNode; wide?: boolean }) => (
@@ -15,13 +15,13 @@ const Swatch = ({ name, colour, ring = true }: { name: string; colour: string; r
 const noop = () => undefined;
 const long = 'Write down everything I still remember from last week’s grammar chapter about conditional forms and compare it with the book';
 const hour = (h: number) => h * 60, DAY = dayScale([{ start: hour(7), end: hour(23) }]), LATE = dayScale([{ start: 0, end: hour(2) }, { start: hour(10), end: hour(24) }]);
-const block = (id: string, from: number, to: number, colour: string, more = {}) => ({ id, start: hour(from), end: hour(to), colour: `var(--area-${colour})`, ...more });
-const MADE_UP = [block('a', 7.5, 8, 'teal', { look: 'done' }), block('b', 8.5, 10, 'violet', { look: 'missed' }), { id: 'c', start: hour(10), end: hour(15), look: 'busy' as const }, block('d', 15.5, 16.5, 'orange', { lit: true }), block('e', 18, 19.5, 'blue', { lane: 0, lanes: 2 }), block('f', 18, 19, 'pink', { lane: 1, lanes: 2 })];
+const block = (id: string, from: number, to: number, colour: string, title: string, more: Partial<DayBlock> = {}): DayBlock => ({ id, title, start: hour(from), end: hour(to), colour: `var(--area-${colour})`, ...more });
+const MADE_UP: DayBlock[] = [block('a', 7.5, 8, 'teal', 'Stretching'), block('b', 8.5, 10, 'violet', 'Reading'), { id: 'c', title: 'Class', start: hour(10), end: hour(14.5), busy: true }, block('d', 15.5, 17, 'orange', 'Guitar practice'), block('e', 18, 20, 'blue', 'Dinner', { lane: 0, lanes: 2 }), block('f', 18, 19, 'pink', 'Call', { lane: 1, lanes: 2 }), block('g', 21, 21.25, 'red', 'Vocabulary'), block('h', 21.25, 21.5, 'yellow', 'Dishes'), block('i', 21.5, 21.75, 'teal', 'Plan tomorrow')];
 const WEEK = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 export function Specimen() {
   const [on, setOn] = useState(true), [seg, setSeg] = useState('week'), [chip, setChip] = useState('All'), [kg, setKg] = useState(82.5), [reps, setReps] = useState(0), [done, setDone] = useState(true);
-  const [weight, setWeight] = useState<number | null>(72.4), [search, setSearch] = useState('oat'), [sheet, setSheet] = useState<'medium' | 'large' | 'actions' | 'confirm' | null>(null);
+  const [peek, setPeek] = useState<DayPick | null>(null), [weight, setWeight] = useState<number | null>(72.4), [search, setSearch] = useState('oat'), [sheet, setSheet] = useState<'medium' | 'large' | 'actions' | 'confirm' | null>(null);
   const weights = [74.1, 73.8, 73.9, 73.2, 73.4, 72.9, 73, 72.6, 72.8, 72.4];
   return (
     <div className="mx-auto max-w-6xl px-6 py-12">
@@ -108,13 +108,15 @@ export function Specimen() {
         </Part>
         <Part title="Charts"><LineChart label="Body weight" unit="kg" points={weights.map((value, i) => ({ value, label: `${20 + i} Dec` }))} /><div className="mt-8"><BarChart label="Practice" unit="min" goal={30} points={[25, 40, 0, 35, 20, 60, 35].map((value, i) => ({ value, label: WEEK[i]! }))} /></div><div className="mt-6 flex items-center gap-4"><Sparkline label="Weight, falling" values={weights} /><BigNumber value="72.4" unit="kg" /></div></Part>
         <Part title="A day as a line">
-          <DayLine label="A day" size="l" scale={DAY} cuts={[hour(12), hour(17)]} blocks={MADE_UP} now={hour(13) + 40} /><DayHours scale={DAY} hours={[7, 12, 17, 23].map(hour)} />
-          <Note>Done, missed, busy, the next one, two at the same time. The needle is now, and what lies before it steps back.</Note>
-          <DayLine label="Too much" className="[--reserve:16px]" scale={DAY} cuts={[hour(12), hour(17)]} blocks={[block('a', 7, 14, 'green'), block('b', 14, 19, 'blue'), block('c', 19, 23, 'orange')]} over={90} />
-          <Note>Too much runs over the end. Below: where something would go, and a day that is over.</Note>
-          <DayLine label="Another day" scale={DAY} cuts={[hour(12), hour(17)]} blocks={[block('a', 9, 10, 'yellow'), { id: 'g', start: hour(17), end: hour(18), look: 'ghost' }]} />
-          <DayLine label="Yesterday" className="mt-3" scale={DAY} blocks={[block('a', 9, 12, 'red', { look: 'done' }), block('b', 19, 21, 'violet', { look: 'missed' })]} past />
-          <DayLine label="Up until two" className="mt-3" size="s" scale={LATE} blocks={[block('a', 0.5, 1.5, 'pink'), block('b', 20, 22, 'blue')]} now={hour(1)} /><DayHours scale={LATE} hours={[0, 10, 17, 24].map(hour)} />
+          <LineKey entries={[{ look: 'busy', label: 'Busy' }, { look: 'free', label: 'Free' }, { look: 'past', label: 'Past' }, { look: 'now', label: 'Now' }, { look: 'more', label: 'Several short ones' }, { look: 'task', label: 'Music', colour: 'var(--area-orange)' }, { look: 'task', label: 'Languages', colour: 'var(--area-red)' }]} />
+          <div className="mt-6"><DayHours scale={DAY} now={hour(13) + 40} className="mb-1.5" /><DayLine label="A day" height={36} scale={DAY} blocks={MADE_UP} now={hour(13) + 40} time="13:40" onPick={setPeek} /></div>
+          <Note>Every colour is an area, hatched is taken, empty is free, faded is over. Names stand where they fit. Tap a block, however thin it is.</Note>
+          {peek && <Peek at={peek.at} label="In this place" onClose={() => setPeek(null)}>{peek.ids.map(id => { const b = MADE_UP.find(x => x.id === id)!; return <PeekItem key={id} title={b.title} sub={`${hourText(b.start)} to ${hourText(b.end)}`} colour={b.colour} busy={!!b.busy} />; })}</Peek>}
+          <DayHours scale={DAY} every={1} className="mb-1.5" /><DayLine label="The same day with all its names" names every={1} scale={DAY} blocks={MADE_UP} now={hour(13) + 40} />
+          <Note>Opened: every name, and as many rows as that takes.</Note>
+          <div className="grid gap-4"><DayLine label="Another day" scale={DAY} blocks={[block('a', 9, 12, 'yellow', 'Reading'), block('g', 17, 18, 'blue', 'Here', { lit: true })]} /><DayLine label="Yesterday" scale={DAY} blocks={[block('a', 9, 12, 'red', 'Drawing'), block('b', 19, 21, 'violet', 'Cooking')]} past /></div>
+          <Note>Below each other on one scale, the hours are columns. The ring is the one that is being spoken of.</Note>
+          <DayHours scale={LATE} now={60} className="mt-6 mb-1.5" /><DayLine label="Up until two" scale={LATE} blocks={[block('a', 0.5, 1.5, 'pink', 'Film'), block('b', 20, 22, 'blue', 'Out with friends')]} now={60} time="01:00" />
           <Note>Up until two: the night in between is folded.</Note>
         </Part>
         <Part title="Feedback">
