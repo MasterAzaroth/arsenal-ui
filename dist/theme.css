@@ -589,7 +589,7 @@
      Messages stand on top of it, and pages end above it, by `--update`. */
   .ui-update { position: fixed; inset-inline: 0; bottom: calc(var(--tab-bar) + var(--safe-b) + 8px + var(--dock, 0px) + var(--strip-h, 0px) + var(--above, 0px)); z-index: 28; display: flex; justify-content: center; padding: 0 16px; pointer-events: none; }
   .ui-update > .ui-toast { pointer-events: auto; animation: ui-update var(--base) var(--enter); }
-  :root:has(.ui-tabs):has(.ui-update > .ui-toast) { --update: 56px; }
+  :root:has(.ui-tabs):has(.ui-update > .ui-toast) { --update: 64px; }
   :root:not(:has(.ui-tabs)) .ui-update { display: none; }
   @keyframes ui-update { from { opacity: 0; transform: translateY(12px); } }
 
