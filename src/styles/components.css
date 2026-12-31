@@ -69,7 +69,7 @@
 
   /* The ring in the page's own black cuts it out of the rows underneath; on dark a shadow would show nothing. */
   .ui-fab {
-    position: fixed; right: 16px; bottom: calc(var(--tab-bar) + var(--safe-b) + 16px + var(--above, 0px)); z-index: 20; display: grid; place-items: center;
+    position: fixed; right: 16px; bottom: calc(var(--tab-bar) + var(--safe-b) + 16px + var(--above, 0px) + var(--update, 0px)); z-index: 20; display: grid; place-items: center;
     width: 56px; height: 56px; border-radius: 50%; background: var(--accent); color: var(--accent-on); box-shadow: 0 0 0 4px var(--bg), var(--float);
     transition: transform var(--fast) var(--enter), opacity var(--fast) var(--enter), bottom var(--base) var(--enter);
   }
@@ -286,7 +286,7 @@
   .ui-pull-grab { position: relative; display: block; width: 100%; height: 21px; padding-top: 8px; cursor: grab; }
   .ui-pull-grab > .ui-grabber { display: block; margin-bottom: 0; }
   button.ui-pull-grab::after { content: ""; position: absolute; inset: -12px calc(50% - 60px) -11px; }
-  .ui-pull-list { flex: 1; min-height: 0; overflow: hidden; }
+  .ui-pull-list { flex: 1; min-height: 0; padding-bottom: var(--update, 0px); overflow: hidden; }
   .ui-pull[data-stop="full"] .ui-pull-list { overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
 
   /* ---- the line of a day ---- */
