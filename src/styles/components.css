@@ -27,6 +27,10 @@
 
   /* ---- navigation ---- */
 
+  /* iOS leaves its blur out if something fixed, opaque and more than 10 px tall lies at the top edge, and gives the status bar its colour.
+     This does, and paints nothing. It has to be in the page itself: `<div class="ui-edge" aria-hidden="true"></div>`. */
+  .ui-edge { position: fixed; inset: 0 0 auto; z-index: 2147483647; height: 12px; background: var(--bg); background-clip: text; pointer-events: none; }
+
   .ui-bar {
     position: sticky; top: 0; z-index: 20; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
     height: calc(44px + var(--safe-t)); padding: var(--safe-t) 4px 0; pointer-events: none;

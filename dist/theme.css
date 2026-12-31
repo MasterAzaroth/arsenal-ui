@@ -323,10 +323,18 @@
     -webkit-text-size-adjust: 100%;
     -webkit-tap-highlight-color: transparent;
     --strip: env(safe-area-inset-top, 0px);
-    --safe-t: max(var(--strip), 12px);
+    /* Under a clear status bar iOS 26 and later blur the top of the page, up to 43 px further than the strip, and no page can switch
+       that off. So what is written there starts below it: 34 px, and the 9 px that every bar has above its words. Only icons that
+       were added with `black-translucent` have a strip. */
+    --edge-blur: min(4 * var(--strip), 34px);
+    --safe-t: max(calc(var(--strip) + var(--edge-blur)), 12px);
     --safe-b: env(safe-area-inset-bottom, 0px);
+    --screen: 100vh;
     --tab-bar: 52px;
   }
+  /* iOS opens those apps one status bar too short, so everything at the bottom floats, and gives them the whole screen only
+     when the page is that tall (WebKit bugs 301108 and 301994). Without a strip 100vh would be too tall (316008), hence the smaller one. */
+  html, body { min-height: min(var(--screen), calc(100% + var(--strip))); }
   body { font-size: 1.0625rem; line-height: 1.375rem; -webkit-font-smoothing: antialiased; touch-action: manipulation; }
   /* Installed apps get a white clock from iOS in both themes. In light the page therefore lies like a sheet on a dark strip, with round top corners.
      Where iOS leaves no strip (in the browser, or with another status bar style) both are 0 px high. */
@@ -371,6 +379,10 @@
   .ui-stat-detail { font-size: 0.8125rem; line-height: 1.125rem; color: var(--text-secondary); }
 
   /* ---- navigation ---- */
+
+  /* iOS leaves its blur out if something fixed, opaque and more than 10 px tall lies at the top edge, and gives the status bar its colour.
+     This does, and paints nothing. It has to be in the page itself: `<div class="ui-edge" aria-hidden="true"></div>`. */
+  .ui-edge { position: fixed; inset: 0 0 auto; z-index: 2147483647; height: 12px; background: var(--bg); background-clip: text; pointer-events: none; }
 
   .ui-bar {
     position: sticky; top: 0; z-index: 20; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
