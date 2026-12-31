@@ -82,4 +82,20 @@ And why the mode doesn't use Motion's `layoutId`: that scales the card, so text 
 
 ## Status bar
 
-iOS gives an installed app with `black-translucent` a white clock in both themes. In light the page is a sheet on a dark strip, with round top corners (14 px). It's in `base.css`, needs no markup and disappears where there's no strip. The options behind it are in `CONCEPTS.md`.
+iOS decides how the top of an installed app looks when its icon is added, by the `apple-mobile-web-app-status-bar-style` of that day, and never reads it again. So there are two kinds of icons, and the styles serve both by themselves:
+
+| | Added with `black-translucent` | Added with `default` (from now on) |
+|---|---|---|
+| The page starts | at the top of the screen, under the clock | below the status bar |
+| Clock | always white. In light the page is a sheet on a dark strip, with round top corners (14 px) | black or white, on the colour of the page |
+| `--strip` | the height of the status bar | 0 |
+| What iOS 26 and later blur | up to 43 px below the strip, always | nothing, thanks to `.ui-edge` |
+| `--safe-t` | strip + 34 px, so everything at the top is crisp | 12 px |
+
+**Too short at the start.** iOS opens an app of the first kind one status bar too short and gives it the whole screen only when the page is as tall as the screen. Until then the tab bar floats that much too high. `html` and `body` therefore are never lower than the screen. Without a strip 100vh would be too tall, so there it's 100%.
+
+**`.ui-edge`** is a fixed strip in the page's colour that paints nothing. WebKit leaves its blur out if it finds one solid colour at the top edge: something fixed or sticky, over 90% wide, over 10 px tall, no pseudo-element. Without it even new icons get the blur.
+
+**To change an old icon** you have to remove and add it again, which deletes the app's data on that phone: export first, import after.
+
+Sources: WebKit [301108](https://bugs.webkit.org/show_bug.cgi?id=301108) and [301994](https://bugs.webkit.org/show_bug.cgi?id=301994) (too short), [316008](https://bugs.webkit.org/show_bug.cgi?id=316008) (100vh), [317153](https://bugs.webkit.org/show_bug.cgi?id=317153) (Apple advises against `black-translucent`), [ios-pwa-top-blur](https://github.com/rexdotsh/ios-pwa-top-blur) (rules and size of the blur).

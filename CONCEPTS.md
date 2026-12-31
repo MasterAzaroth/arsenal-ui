@@ -224,6 +224,8 @@ Nothing is removed. Every feature keeps a place.
 
 **A, built on the concept branches.** It's CSS only and falls away by itself where there's no strip. B can follow later at any time, because A disappears on its own there too.
 
+**Since 0.8.1 both are built.** The "veil" turned out to be a blur that also covers the first 43 px of the page. Icons that are already on a phone keep A, with the header 34 px lower. Icons added from now on get B. Details: "Status bar" in `INTERACTION.md`.
+
 Sources: [WebKit 260508](https://bugs.webkit.org/show_bug.cgi?id=260508), [WebKit 313800](https://bugs.webkit.org/show_bug.cgi?id=313800), [Apple: web app settings](https://developer.apple.com/library/archive/documentation/AppleApplications/Reference/SafariWebContent/ConfiguringWebApplications/ConfiguringWebApplications.html), developer reports [1](https://github.com/RaclosDev/ascension-tracker/pull/167) [2](https://github.com/petterfranzen/flight-tracker/pull/209), [caniuse: View Transitions](https://caniuse.com/view-transitions), [caniuse: Wake Lock](https://caniuse.com/wake-lock) (works in installed apps since iOS 18.4).
 
 ## Decisions I need from you
