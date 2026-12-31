@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import userEvent from '@testing-library/user-event';
-import { cutAt, DayHours, DayLine, dayScale, Dock, FINGER, fitTitle, gather, hitArea, hourLabels, hourTicks, LineKey, markAt, NowMark, Peek, PeekItem, placeNames, Segmented, textWidth, type DayBlock, type Span } from '../src/index.ts';
+import { cutAt, DayHours, DayLine, dayScale, Dock, FINGER, fitTitle, gather, hitArea, hourLabels, hourTicks, LineKey, markAt, NowMark, Peek, PeekItem, placeNames, Segmented, textWidth, widestGap, type DayBlock, type Span } from '../src/index.ts';
 
 const h = (hours: number) => hours * 60;
 const DAY = dayScale([{ start: h(7), end: h(23) }]), LATE = dayScale([{ start: 0, end: h(2) }, { start: h(10), end: h(24) }]);
@@ -166,6 +166,15 @@ describe('every name', () => {
   });
 });
 
+describe('the widest place', () => {
+  it('is all of it when nothing stands there, and else the widest between two', () => {
+    expect(widestGap(10, 110, [])).toEqual({ from: 10, to: 110 });
+    expect(widestGap(10, 110, [{ left: 200, right: 210 }, { left: 0, right: 5 }])).toEqual({ from: 10, to: 110 });
+    expect(widestGap(10, 110, [{ left: 90, right: 130 }, { left: 20, right: 40 }])).toEqual({ from: 40, to: 90 });
+    expect(widestGap(10, 110, [{ left: 0, right: 200 }])).toEqual({ from: 10, to: 10 });
+  });
+});
+
 describe('the line', () => {
   const block = (id: string) => document.querySelector<HTMLElement>(`[data-block="${id}"]`)!;
   const task = (id: string, from: number, to: number, more: Partial<DayBlock> = {}): DayBlock => ({ id, title: `Task ${id}`, start: h(from), end: h(to), colour: 'red', ...more });
@@ -175,6 +184,12 @@ describe('the line', () => {
     expect(block('a')).toHaveStyle({ left: '12.5%', width: '18.75%' });
     expect([block('a').textContent, block('b').textContent, block('w').textContent]).toEqual(['Task a', '', 'Work']);
     expect(block('w').dataset['look']).toBe('busy');
+  });
+  it('writes the name of a busy time where no task lies on it', () => {
+    render(<DayLine scale={DAY} blocks={[{ id: 'w', title: 'Work from home', start: h(9), end: h(18), busy: true }, task('a', 12, 13)]} />);
+    const el = block('w'), left = parseFloat(el.style.paddingLeft), right = parseFloat(el.style.paddingRight);
+    expect(el).toHaveTextContent('Work from home');
+    expect([left / 345, right / 345].map(x => Math.round(x * 16 * 100) / 100)).toEqual([4, 0]); // from 13:00 on, not under the task
   });
   it('puts two at the same time below each other', () => {
     render(<DayLine scale={DAY} blocks={[task('a', 9, 12, { lane: 0, lanes: 2 }), task('b', 9, 12, { lane: 1, lanes: 2 })]} />);

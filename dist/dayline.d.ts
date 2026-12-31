@@ -18,13 +18,21 @@ export interface DayScale {
 export declare function dayScale(pieces: Stretch[], fold?: number): DayScale;
 /** Stretches cut at these minutes: where now is, or where a part of the day begins. */
 export declare const cutAt: (stretches: Stretch[], cuts: number[]) => Stretch[];
-/** About how wide a short text is in the system font, in px. A little generous, so what fits here fits on every phone. */
-export declare const textWidth: (text: string, size?: number) => number;
+/** How wide a short text is in the font of this phone, in px. */
+export declare function textWidth(text: string, size?: number): number;
 /**
  * What of a title can stand in so many px: all of it, or as many whole words as fit. The first word alone only when it says
  * something: "Gym" of "Gym: legs", but not "Try" of "Try gouache". Null otherwise. A word is never cut in the middle.
  */
 export declare function fitTitle(title: string, room: number, size?: number): string | null;
+/** The widest place in a stretch that nothing else stands on, in px. */
+export declare function widestGap(from: number, to: number, taken: {
+    left: number;
+    right: number;
+}[]): {
+    from: number;
+    to: number;
+};
 /** `10` or `17:30`. The end of the day is 24, not 0. */
 export declare const hourText: (minute: number) => string;
 /** The marks on a line: every so many hours of the clock, so they are the same on every day. Its ends need none. */

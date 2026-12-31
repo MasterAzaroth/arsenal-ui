@@ -1,5 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
-import { cutAt, fitTitle, gather, hitArea, hourLabels, hourTicks, markAt, nowEdge, placeNames, type DayScale, type Mark, type NamePlace, type Span, type Stretch } from '../dayline.ts';
+import { cutAt, fitTitle, gather, hitArea, hourLabels, hourTicks, markAt, nowEdge, placeNames, widestGap, type DayScale, type Mark, type NamePlace, type Span, type Stretch } from '../dayline.ts';
 
 /** Something on the line. In its area's colour it is planned; `busy` is time that is taken. */
 export interface DayBlock extends Stretch {
@@ -77,6 +77,12 @@ export function DayLine({ scale, day = scale.pieces, blocks, now = null, time, p
     const all = parted(b, gone, b.over), wide = (s: Stretch) => (scale.at(s.end) - scale.at(s.start)) * width, best = all.reduce((x, y) => (wide(y) > wide(x) ? y : x));
     return all.map(p => ({ ...p, words: p === best && b.title && room >= 13 ? fitTitle(b.title, wide(p) - 2 * INSET) : null }));
   };
+  /** The name of a busy time stands where no task lies on it, in the widest place there is. */
+  const taken = (b: DayBlock) => {
+    const all = parted(b, gone, b.over).map(p => { const { left, right } = px(p); return { p, left, right, gap: widestGap(left, right, drawn.marks) }; });
+    const best = all.reduce((x, y) => (y.gap.to - y.gap.from > x.gap.to - x.gap.from ? y : x)), words = b.title ? fitTitle(b.title, best.gap.to - best.gap.from - 2 * INSET) : null;
+    return all.map(a => ({ ...a.p, words: a === best ? words : null, air: { paddingLeft: a.gap.from - a.left, paddingRight: a.right - a.gap.to } }));
+  };
   const name = (b: DayBlock, row: NamePlace, isPast: boolean) => {
     if (!b.title) return null;
     const { left, right } = px(b), wide = Math.max(right, left + 4), y = EDGE + row.lane * ROW;
@@ -96,8 +102,8 @@ export function DayLine({ scale, day = scale.pieces, blocks, now = null, time, p
     <div className={`ui-day ${className}`} data-names={names || undefined} style={{ height: drawn.height }} {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })}>
       <div ref={box} className="ui-day-in">
         {day.flatMap(s => parted(s, gone).map(p => <i key={`${s.start}-${p.start}`} className="ui-day-track" data-past={p.past || undefined} data-cut={p.cut} style={place(p)} />))}
-        {busy.flatMap(b => (names ? parted(b, gone, b.over).map(p => ({ ...p, words: null })) : parts(b)).map((p, i) => (
-          <i key={`${b.id}-${i}`} className="ui-day-busy" data-block={b.id} data-look="busy" data-past={p.past || undefined} data-cut={p.cut} data-lit={b.lit || undefined} style={{ ...place(p), '--tone': b.colour ?? 'var(--text-tertiary)' } as CSSProperties}>{p.words && <span>{p.words}</span>}</i>
+        {busy.flatMap(b => (names ? parted(b, gone, b.over).map(p => ({ ...p, words: null, air: {} })) : taken(b)).map((p, i) => (
+          <i key={`${b.id}-${i}`} className="ui-day-busy" data-block={b.id} data-look="busy" data-past={p.past || undefined} data-cut={p.cut} data-lit={b.lit || undefined} style={{ ...place(p), ...(p.words ? p.air : {}), '--tone': b.colour ?? 'var(--text-tertiary)' } as CSSProperties}>{p.words && <span>{p.words}</span>}</i>
         )))}
         {every > 0 && hourTicks(scale, every).map(m => <i key={`tick-${m}`} className="ui-day-tick" data-hour={m / 60} style={{ left: percent(scale.at(m)) }} />)}
         {drawn.marks.map(mark => {

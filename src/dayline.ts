@@ -50,8 +50,26 @@ export const cutAt = (stretches: Stretch[], cuts: number[]): Stretch[] => stretc
 // ---------- words ----------
 
 const NARROW = /[iljI|.,:;'’!()[\] ]/, SLIM = /[frt\-–]/, WIDE = /[mwMW@%…—]/, CAPITAL = /[A-ZÄÖÜ&+]/, DIGIT = /\d/, PICTURE = /\p{Extended_Pictographic}/u;
-/** About how wide a short text is in the system font, in px. A little generous, so what fits here fits on every phone. */
-export const textWidth = (text: string, size = 11): number => [...text].reduce((sum, c) => sum + (NARROW.test(c) ? 0.3 : SLIM.test(c) ? 0.4 : WIDE.test(c) ? 0.92 : CAPITAL.test(c) ? 0.7 : DIGIT.test(c) ? 0.63 : PICTURE.test(c) ? 1.4 : 0.58), 0) * size;
+/** Without a browser that draws: about how wide it is, a little generous. */
+const guess = (text: string, size = 11): number => [...text].reduce((sum, c) => sum + (NARROW.test(c) ? 0.3 : SLIM.test(c) ? 0.4 : WIDE.test(c) ? 0.92 : CAPITAL.test(c) ? 0.7 : DIGIT.test(c) ? 0.63 : PICTURE.test(c) ? 1.4 : 0.58), 0) * size;
+let pen: CanvasRenderingContext2D | null | undefined;
+const known = new Map<string, number>();
+/** How wide a short text is in the font of this phone, in px. */
+export function textWidth(text: string, size = 11): number {
+  if (pen === undefined) {
+    pen = typeof CanvasRenderingContext2D === 'undefined' ? null : document.createElement('canvas').getContext('2d');
+    if (pen) pen.font = `500 100px ${getComputedStyle(document.body).fontFamily}`;
+  }
+  if (!pen) return guess(text, size);
+  const key = `${size} ${text}`;
+  let w = known.get(key);
+  if (w === undefined) {
+    // Measured at the size it is drawn in: small letters stand further apart in Apple's font.
+    pen.font = pen.font.replace(/[\d.]+px/, `${size}px`);
+    known.set(key, w = pen.measureText(text).width + 1);
+  }
+  return w;
+}
 
 /**
  * What of a title can stand in so many px: all of it, or as many whole words as fit. The first word alone only when it says
@@ -65,6 +83,16 @@ export function fitTitle(title: string, room: number, size = 11): string | null 
   const says = (n: number) => bare(n).length >= 5 || (bare(n).length > 1 && /[:,–—-]$/.test(words.slice(0, n).join(' ')));
   for (let n = words.length - 1; n > 0; n--) if (says(n) && textWidth(`${bare(n)}…`, size) <= room) return `${bare(n)}…`;
   return words.length > 1 && says(1) && textWidth(bare(1), size) <= room ? bare(1) : null;
+}
+
+/** The widest place in a stretch that nothing else stands on, in px. */
+export function widestGap(from: number, to: number, taken: { left: number; right: number }[]): { from: number; to: number } {
+  let best = { from, to: from }, x = from;
+  for (const t of [...taken.filter(t => t.right > from && t.left < to).sort((a, b) => a.left - b.left), { left: to, right: to }]) {
+    if (t.left - x > best.to - best.from) best = { from: x, to: t.left };
+    x = Math.max(x, t.right);
+  }
+  return best;
 }
 
 // ---------- hours ----------

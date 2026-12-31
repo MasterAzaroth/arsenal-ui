@@ -283,8 +283,25 @@ var WIDE = /[mwMW@%…—]/;
 var CAPITAL = /[A-ZÄÖÜ&+]/;
 var DIGIT = /\d/;
 var PICTURE = /\p{Extended_Pictographic}/u;
-/** About how wide a short text is in the system font, in px. A little generous, so what fits here fits on every phone. */
-var textWidth = (text, size = 11) => [...text].reduce((sum, c) => sum + (NARROW.test(c) ? .3 : SLIM.test(c) ? .4 : WIDE.test(c) ? .92 : CAPITAL.test(c) ? .7 : DIGIT.test(c) ? .63 : PICTURE.test(c) ? 1.4 : .58), 0) * size;
+/** Without a browser that draws: about how wide it is, a little generous. */
+var guess = (text, size = 11) => [...text].reduce((sum, c) => sum + (NARROW.test(c) ? .3 : SLIM.test(c) ? .4 : WIDE.test(c) ? .92 : CAPITAL.test(c) ? .7 : DIGIT.test(c) ? .63 : PICTURE.test(c) ? 1.4 : .58), 0) * size;
+var pen;
+var known = /* @__PURE__ */ new Map();
+/** How wide a short text is in the font of this phone, in px. */
+function textWidth(text, size = 11) {
+	if (pen === void 0) {
+		pen = typeof CanvasRenderingContext2D === "undefined" ? null : document.createElement("canvas").getContext("2d");
+		if (pen) pen.font = `500 100px ${getComputedStyle(document.body).fontFamily}`;
+	}
+	if (!pen) return guess(text, size);
+	const key = `${size} ${text}`;
+	let w = known.get(key);
+	if (w === void 0) {
+		pen.font = pen.font.replace(/[\d.]+px/, `${size}px`);
+		known.set(key, w = pen.measureText(text).width + 1);
+	}
+	return w;
+}
 /**
 * What of a title can stand in so many px: all of it, or as many whole words as fit. The first word alone only when it says
 * something: "Gym" of "Gym: legs", but not "Try" of "Try gouache". Null otherwise. A word is never cut in the middle.
@@ -297,6 +314,24 @@ function fitTitle(title, room, size = 11) {
 	const says = (n) => bare(n).length >= 5 || bare(n).length > 1 && /[:,–—-]$/.test(words.slice(0, n).join(" "));
 	for (let n = words.length - 1; n > 0; n--) if (says(n) && textWidth(`${bare(n)}…`, size) <= room) return `${bare(n)}…`;
 	return words.length > 1 && says(1) && textWidth(bare(1), size) <= room ? bare(1) : null;
+}
+/** The widest place in a stretch that nothing else stands on, in px. */
+function widestGap(from, to, taken) {
+	let best = {
+		from,
+		to: from
+	}, x = from;
+	for (const t of [...taken.filter((t) => t.right > from && t.left < to).sort((a, b) => a.left - b.left), {
+		left: to,
+		right: to
+	}]) {
+		if (t.left - x > best.to - best.from) best = {
+			from: x,
+			to: t.left
+		};
+		x = Math.max(x, t.right);
+	}
+	return best;
 }
 /** `10` or `17:30`. The end of the day is 24, not 0. */
 var hourText = (minute) => minute % 60 ? `${Math.floor(minute / 60)}:${String(minute % 60).padStart(2, "0")}` : String(minute / 60);
@@ -5031,6 +5066,27 @@ function DayLine({ scale, day = scale.pieces, blocks, now = null, time, past = f
 			words: p === best && b.title && room >= 13 ? fitTitle(b.title, wide(p) - 8) : null
 		}));
 	};
+	/** The name of a busy time stands where no task lies on it, in the widest place there is. */
+	const taken = (b) => {
+		const all = parted(b, gone, b.over).map((p) => {
+			const { left, right } = px(p);
+			return {
+				p,
+				left,
+				right,
+				gap: widestGap(left, right, drawn.marks)
+			};
+		});
+		const best = all.reduce((x, y) => y.gap.to - y.gap.from > x.gap.to - x.gap.from ? y : x), words = b.title ? fitTitle(b.title, best.gap.to - best.gap.from - 8) : null;
+		return all.map((a) => ({
+			...a.p,
+			words: a === best ? words : null,
+			air: {
+				paddingLeft: a.gap.from - a.left,
+				paddingRight: a.right - a.gap.to
+			}
+		}));
+	};
 	const name = (b, row, isPast) => {
 		if (!b.title) return null;
 		const { left, right } = px(b), wide = Math.max(right, left + 4), y = EDGE + row.lane * ROW;
@@ -5084,8 +5140,9 @@ function DayLine({ scale, day = scale.pieces, blocks, now = null, time, past = f
 				}, `${s.start}-${p.start}`))),
 				busy.flatMap((b) => (names ? parted(b, gone, b.over).map((p) => ({
 					...p,
-					words: null
-				})) : parts(b)).map((p, i) => /* @__PURE__ */ jsx("i", {
+					words: null,
+					air: {}
+				})) : taken(b)).map((p, i) => /* @__PURE__ */ jsx("i", {
 					className: "ui-day-busy",
 					"data-block": b.id,
 					"data-look": "busy",
@@ -5094,6 +5151,7 @@ function DayLine({ scale, day = scale.pieces, blocks, now = null, time, past = f
 					"data-lit": b.lit || void 0,
 					style: {
 						...place(p),
+						...p.words ? p.air : {},
 						"--tone": b.colour ?? "var(--text-tertiary)"
 					},
 					children: p.words && /* @__PURE__ */ jsx("span", { children: p.words })
@@ -5411,4 +5469,4 @@ function TimerScreen({ title, context, clock, total, usual, onToggle, onDone, do
 		]
 	});
 }
-export { ACCENT_HUES, APPS, AREA_COLOURS, ActionSheet, Amount, Banner, BarChart, BigNumber, Button, Check, Chip, ChipRow, ConfirmDialog, DayHours, DayLine, Dock, Dot, EmptyState, FINGER, FloatingAction, Group, HOLD_MS, HoldMenu, ICON_NAMES, ICON_STROKE, Icon, IconButton, InlineError, LargeHeader, LineChart, LineKey, Mode, ModeBar, NowHero, NowMark, NumberField, Pager, PagerDots, Peek, PeekItem, Progress, PullUp, Ring, Row, SOFT, SearchField, Section, Segmented, Sheet, Sparkline, Stat, StepProgress, Stepper, SwipeRow, TRACK, Tab, TabBar, TextField, Timeline, TimelineGap, TimelineItem, TimelineNow, TimerScreen, ToastHost, Toggle, Toolbar, Wordmark, accent, atRest, clockText, closes, colours, cutAt, dayScale, elapsed, fitTitle, fitView, flight, fonts, forget, formatNumber, gather, heightOf, hitArea, hourLabels, hourText, hourTicks, iconSizes, intent, keepFocus, keepInside, lookAt, markAt, motion, nowEdge, pageAt, parseNumber, pauseClock, placeNames, radius, ranges, remaining, resumeClock, roll, rubber, rubberZoom, soft, soften, space, startClock, stopFor, textWidth, ticks, toast, type, unrubber, useCamera, useKept, useNow, useResume, useWakeLock, widthOf, zoomAbout };
+export { ACCENT_HUES, APPS, AREA_COLOURS, ActionSheet, Amount, Banner, BarChart, BigNumber, Button, Check, Chip, ChipRow, ConfirmDialog, DayHours, DayLine, Dock, Dot, EmptyState, FINGER, FloatingAction, Group, HOLD_MS, HoldMenu, ICON_NAMES, ICON_STROKE, Icon, IconButton, InlineError, LargeHeader, LineChart, LineKey, Mode, ModeBar, NowHero, NowMark, NumberField, Pager, PagerDots, Peek, PeekItem, Progress, PullUp, Ring, Row, SOFT, SearchField, Section, Segmented, Sheet, Sparkline, Stat, StepProgress, Stepper, SwipeRow, TRACK, Tab, TabBar, TextField, Timeline, TimelineGap, TimelineItem, TimelineNow, TimerScreen, ToastHost, Toggle, Toolbar, Wordmark, accent, atRest, clockText, closes, colours, cutAt, dayScale, elapsed, fitTitle, fitView, flight, fonts, forget, formatNumber, gather, heightOf, hitArea, hourLabels, hourText, hourTicks, iconSizes, intent, keepFocus, keepInside, lookAt, markAt, motion, nowEdge, pageAt, parseNumber, pauseClock, placeNames, radius, ranges, remaining, resumeClock, roll, rubber, rubberZoom, soft, soften, space, startClock, stopFor, textWidth, ticks, toast, type, unrubber, useCamera, useKept, useNow, useResume, useWakeLock, widestGap, widthOf, zoomAbout };
