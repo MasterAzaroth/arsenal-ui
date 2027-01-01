@@ -96,7 +96,7 @@ And why the mode doesn't use Motion's `layoutId`: that scales the card, so text 
 
 ## Timers
 
-A web app can't ring while it is closed or the phone is locked, but its timers go by the clock and are always right. `TIMER_NOTE` says that in one sentence, small, wherever a timer runs: under the buttons of a `TimerScreen`, or as the `note` of its menu where the page has no room.
+A web app can't ring while it is closed or the phone is locked, but its timers go by the clock and are always right. `TIMER_NOTE` says that in one sentence, small, wherever a timer runs: under the buttons of a `TimerScreen`, or as the `note` of its menu where the page has no room. A timer that comes many times in one sitting (holds) says it the first time only, above the buttons, so they never move; after that it is in the menu. Only Ledger has timers now: since 0.6 Weekly has clocks, which count nothing down.
 
 ## Status bar
 
