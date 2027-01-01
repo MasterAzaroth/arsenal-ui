@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { useState } from 'react';
-import { atRest, fitView, flight, keepInside, lookAt, PullUp, ranges, roll, rubber, rubberZoom, stopFor, unrubber, zoomAbout, type Box, type PullStop, type Rolling } from '../src/index.ts';
+import { useEffect, useRef, useState } from 'react';
+import { atRest, type Camera, fitView, flight, keepInside, leftToGo, lookAt, PullUp, ranges, roll, rubber, rubberZoom, stopFor, unrubber, useCamera, zoomAbout, type Box, type PullStop, type Rolling } from '../src/index.ts';
 
 const frame: Box = { left: 0, top: 100, right: 400, bottom: 700 };
 const world: Box = { left: 0, top: 0, right: 1000, bottom: 1000 };
@@ -50,6 +50,42 @@ describe('camera', () => {
     expect(zoom.at(0.5).z).toBeCloseTo(4);
     expect(way.ms).toBeLessThanOrEqual(900);
     expect(flight(a, a, frame).ms).toBeGreaterThanOrEqual(300);
+  });
+  it('knows how far what lies under a finger still has to go', () => {
+    const a = lookAt(100, 100, 2, frame), zoomed = zoomAbout(a, 200, 400, 4);
+    expect(leftToGo(a, a, 50, 300)).toBe(0);
+    expect(leftToGo(a, { ...a, x: a.x + 30, y: a.y - 40 }, 50, 300)).toBeCloseTo(50);
+    expect(leftToGo(a, zoomed, 200, 400)).toBeCloseTo(0); // the middle of a zoom stands still
+    expect(leftToGo(a, zoomed, 210, 400)).toBeCloseTo(10);
+  });
+  it('takes a tap while it flies for a catch, until it is as good as there: then the flight is over and the tap counts', () => {
+    let time = 0, frames: ((t: number) => void)[] = [], camera!: Camera;
+    vi.stubGlobal('requestAnimationFrame', (f: (t: number) => void) => frames.push(f)); vi.stubGlobal('cancelAnimationFrame', () => { frames = []; });
+    const clock = vi.spyOn(performance, 'now').mockImplementation(() => time), tapped = vi.fn(), rested = vi.fn();
+    const wait = (t: number) => { time += t; const now = frames; frames = []; for (const f of now) f(time); };
+    function Map({ onCamera }: { onCamera: (c: Camera) => void }) {
+      const surface = useRef<HTMLDivElement>(null), c = useCamera(surface, { draw: () => { /* nothing to see here */ }, frame: () => frame, limits: () => ({ min: 0.1, max: 9, box: world }), onRest: rested });
+      useEffect(() => { onCamera(c); }, [c, onCamera]);
+      return <div ref={surface}><button onClick={tapped}>Skill</button></div>;
+    }
+    render(<Map onCamera={c => { camera = c; }} />);
+    // jsdom's pointer events have no place, mouse events do.
+    const tap = () => { const on = screen.getByText('Skill'); for (const type of ['pointerdown', 'pointerup']) fireEvent(on, Object.assign(new MouseEvent(type, { clientX: 200, clientY: 400, bubbles: true }), { pointerId: 1 })); fireEvent.click(on); };
+    const to = lookAt(500, 500, 1, frame), { ms } = flight(lookAt(200, 500, 1, frame), to, frame);
+    try {
+      camera.jump(lookAt(200, 500, 1, frame));
+      void camera.fly(to); wait(ms * 0.5); tap();
+      expect(tapped).not.toHaveBeenCalled(); // caught on the way
+      expect(camera.view.x).not.toBe(to.x);
+      camera.jump(lookAt(200, 500, 1, frame)); rested.mockClear();
+      void camera.fly(to); wait(ms * 0.85);
+      expect(camera.moving).toBe(true);
+      expect(Math.abs(camera.view.x - to.x)).toBeGreaterThan(1);
+      tap();
+      expect(tapped).toHaveBeenCalledTimes(1);
+      expect(camera.view).toEqual(to);
+      expect(rested).toHaveBeenCalledTimes(1);
+    } finally { clock.mockRestore(); vi.unstubAllGlobals(); }
   });
 });
 

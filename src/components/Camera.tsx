@@ -1,6 +1,6 @@
 import { useReducedMotion } from 'motion/react';
 import { useEffect, useLayoutEffect, useState, type RefObject } from 'react';
-import { atRest, flight, keepInside, ranges, roll, rubber, rubberZoom, soft, unrubber, widthOf, heightOf, zoomAbout, type Box, type Limits, type View } from '../camera.ts';
+import { atRest, flight, keepInside, leftToGo, ranges, roll, rubber, rubberZoom, soft, unrubber, widthOf, heightOf, zoomAbout, type Box, type Limits, type View } from '../camera.ts';
 import { motion as timing } from '../tokens.ts';
 
 export interface CameraOptions {
@@ -25,6 +25,9 @@ export interface Camera {
   stop: () => void;
 }
 
+/** A flight lands so softly that the last bit of it, this many px, looks like standing still. */
+const THERE = 12;
+
 /** Everything that moves by itself: flights, momentum, springs. */
 class Body implements Camera {
   view: View = { x: 0, y: 0, z: 1 };
@@ -33,12 +36,13 @@ class Body implements Camera {
   still = false;
   private frameId = 0;
   private giveUp: (() => void) | null = null;
+  private arrive: { to: View; done: () => void } | null = null;
   private readonly surface: RefObject<HTMLElement | null>;
   constructor(surface: RefObject<HTMLElement | null>) { this.surface = surface; }
 
   use(options: CameraOptions, still: boolean) { this.now = options; this.still = still; }
   show(next: View) { this.view = next; this.now.draw(next); }
-  stop = () => { cancelAnimationFrame(this.frameId); this.moving = false; const g = this.giveUp; this.giveUp = null; g?.(); };
+  stop = () => { cancelAnimationFrame(this.frameId); this.moving = false; const g = this.giveUp; this.giveUp = this.arrive = null; g?.(); };
   catching() { this.moving = true; }
   private rest() { this.moving = false; this.now.onRest?.(this.view); }
   jump = (next: View) => { this.stop(); this.show(next); };
@@ -52,14 +56,17 @@ class Body implements Camera {
     const way = flight(this.view, to, this.now.frame()), start = performance.now();
     this.moving = true;
     this.giveUp = () => done(false);
+    this.arrive = { to, done: () => { cancelAnimationFrame(this.frameId); this.giveUp = this.arrive = null; this.show(to); this.rest(); done(true); } };
     const step = (time: number) => {
       const t = Math.min(1, Math.max(0, (time - start) / way.ms));
+      if (t === 1) { this.arrive?.done(); return; }
       this.show(way.at(soft(t)));
-      if (t < 1) { this.frameId = requestAnimationFrame(step); return; }
-      this.giveUp = null; this.rest(); done(true);
+      this.frameId = requestAnimationFrame(step);
     };
     this.frameId = requestAnimationFrame(step);
   });
+  /** A finger comes down here. If a flight is as good as over, it is over, and the tap counts. */
+  landUnder(x: number, y: number) { if (this.arrive && leftToGo(this.view, this.arrive.to, x, y) < THERE) this.arrive.done(); }
   /** Rolls on after letting go, and springs back from beyond an edge. `mid`: the point a pinch was about. */
   coast(vx: number, vy: number, mid?: { x: number; y: number }) {
     this.stop();
@@ -115,8 +122,8 @@ export function useCamera(surface: RefObject<HTMLElement | null>, options: Camer
     const place = (e: PointerEvent | WheelEvent) => { if (!at.size) corner = el.getBoundingClientRect(); return { x: e.clientX - corner.left, y: e.clientY - corner.top }; };
     const down = (e: PointerEvent) => {
       if (e.button || at.size > 1 || (e.target as Element).closest?.('[data-no-pan]')) return;
-      // A finger on a rolling map catches it. That isn't a tap.
-      if (!at.size) { swallow = camera.moving; dragging = camera.moving; pinched = false; }
+      // A finger on a rolling map catches it. That isn't a tap, unless what it touches has practically arrived.
+      if (!at.size) { const p = place(e); camera.landUnder(p.x, p.y); swallow = camera.moving; dragging = camera.moving; pinched = false; }
       camera.stop();
       at.set(e.pointerId, place(e));
       if (at.size > 1) { dragging = true; pinched = true; for (const id of at.keys()) el.setPointerCapture(id); }

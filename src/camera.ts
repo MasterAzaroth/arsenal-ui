@@ -88,5 +88,7 @@ export function flight(from: View, to: View, frame: Box): { ms: number; at: (t: 
   };
   return { ms: between(260 + length * 170, 300, 900), at };
 }
+/** How far what lies under a point of the screen still has to go, in px, on the way from one view to another. */
+export const leftToGo = (v: View, to: View, x: number, y: number): number => Math.hypot(((x - v.x) / v.z) * to.z + to.x - x, ((y - v.y) / v.z) * to.z + to.y - y);
 /** Starts and lands softly. */
 export const soft = (t: number): number => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);

@@ -330,6 +330,8 @@ function flight(from, to, frame) {
 		at
 	};
 }
+/** How far what lies under a point of the screen still has to go, in px, on the way from one view to another. */
+var leftToGo = (v, to, x, y) => Math.hypot((x - v.x) / v.z * to.z + to.x - x, (y - v.y) / v.z * to.z + to.y - y);
 /** Starts and lands softly. */
 var soft = (t) => t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
 // src/dayline.ts
@@ -4660,6 +4662,8 @@ function PagerDots({ index, onIndex, names, colours, states }) {
 	});
 }
 // src/components/Camera.tsx
+/** A flight lands so softly that the last bit of it, this many px, looks like standing still. */
+var THERE = 12;
 /** Everything that moves by itself: flights, momentum, springs. */
 var Body = class {
 	view = {
@@ -4672,6 +4676,7 @@ var Body = class {
 	still = false;
 	frameId = 0;
 	giveUp = null;
+	arrive = null;
 	surface;
 	constructor(surface) {
 		this.surface = surface;
@@ -4688,7 +4693,7 @@ var Body = class {
 		cancelAnimationFrame(this.frameId);
 		this.moving = false;
 		const g = this.giveUp;
-		this.giveUp = null;
+		this.giveUp = this.arrive = null;
 		g?.();
 	};
 	catching() {
@@ -4714,19 +4719,31 @@ var Body = class {
 		const way = flight(this.view, to, this.now.frame()), start = performance.now();
 		this.moving = true;
 		this.giveUp = () => done(false);
+		this.arrive = {
+			to,
+			done: () => {
+				cancelAnimationFrame(this.frameId);
+				this.giveUp = this.arrive = null;
+				this.show(to);
+				this.rest();
+				done(true);
+			}
+		};
 		const step = (time) => {
 			const t = Math.min(1, Math.max(0, (time - start) / way.ms));
-			this.show(way.at(soft(t)));
-			if (t < 1) {
-				this.frameId = requestAnimationFrame(step);
+			if (t === 1) {
+				this.arrive?.done();
 				return;
 			}
-			this.giveUp = null;
-			this.rest();
-			done(true);
+			this.show(way.at(soft(t)));
+			this.frameId = requestAnimationFrame(step);
 		};
 		this.frameId = requestAnimationFrame(step);
 	});
+	/** A finger comes down here. If a flight is as good as over, it is over, and the tap counts. */
+	landUnder(x, y) {
+		if (this.arrive && leftToGo(this.view, this.arrive.to, x, y) < THERE) this.arrive.done();
+	}
 	/** Rolls on after letting go, and springs back from beyond an edge. `mid`: the point a pinch was about. */
 	coast(vx, vy, mid) {
 		this.stop();
@@ -4830,6 +4847,8 @@ function useCamera(surface, options) {
 		const down = (e) => {
 			if (e.button || at.size > 1 || e.target.closest?.("[data-no-pan]")) return;
 			if (!at.size) {
+				const p = place(e);
+				camera.landUnder(p.x, p.y);
 				swallow = camera.moving;
 				dragging = camera.moving;
 				pinched = false;
@@ -6386,4 +6405,4 @@ function More({ id, label = "More", hint, children }) {
 		})]
 	});
 }
-export { ACCENT_HUES, APPS, AREA_COLOURS, ActionSheet, Amount, AreaMark, BackupLine, BackupSettings, Banner, BarChart, BigNumber, Button, Check, Chip, ChipRow, ConfirmDialog, CrashBoundary, CrashScreen, DayHours, DayLine, Dock, Dot, EmptyState, FINGER, FloatingAction, Group, HOLD_MS, HoldMenu, ICON_NAMES, ICON_STROKE, Icon, IconButton, InlineError, LIFE_AREAS, LargeHeader, LifeAreaList, LineChart, LineKey, MatchAreas, Mode, ModeBar, More, MoveTo, NowHero, NowMark, NumberField, Pager, PagerDots, Peek, PeekItem, Progress, PullUp, REMIND_AFTER, REMIND_DEFAULT, Ring, Row, SOFT, SearchField, Section, Segmented, Sheet, Sparkline, Stat, StepProgress, Stepper, StorageBanner, SwipeRow, TIMER_NOTE, TRACK, Tab, TabBar, TextField, Timeline, TimelineGap, TimelineItem, TimelineNow, TimerScreen, ToastHost, Toggle, Toolbar, UpdatePrompt, Wordmark, accent, areaVar, atRest, backupDay, backupDue, backupText, clockText, closes, colours, cutAt, dayScale, elapsed, fitTitle, fitView, flight, fonts, forget, formatNumber, gather, heightOf, hitArea, hourLabels, hourText, hourTicks, iconSizes, intent, jumped, keepFocus, keepInside, lifeArea, lifeAreaNamed, lookAt, markAt, motion, nowEdge, pageAt, parseNumber, pauseClock, placeNames, radius, ranges, readWhatWorks, remaining, remindText, resumeClock, roll, rubber, rubberZoom, soft, soften, space, startClock, stopFor, textWidth, ticks, toast, type, unrubber, useCamera, useKept, useNow, useResume, useWakeLock, usesText, widestGap, widthOf, zoomAbout };
+export { ACCENT_HUES, APPS, AREA_COLOURS, ActionSheet, Amount, AreaMark, BackupLine, BackupSettings, Banner, BarChart, BigNumber, Button, Check, Chip, ChipRow, ConfirmDialog, CrashBoundary, CrashScreen, DayHours, DayLine, Dock, Dot, EmptyState, FINGER, FloatingAction, Group, HOLD_MS, HoldMenu, ICON_NAMES, ICON_STROKE, Icon, IconButton, InlineError, LIFE_AREAS, LargeHeader, LifeAreaList, LineChart, LineKey, MatchAreas, Mode, ModeBar, More, MoveTo, NowHero, NowMark, NumberField, Pager, PagerDots, Peek, PeekItem, Progress, PullUp, REMIND_AFTER, REMIND_DEFAULT, Ring, Row, SOFT, SearchField, Section, Segmented, Sheet, Sparkline, Stat, StepProgress, Stepper, StorageBanner, SwipeRow, TIMER_NOTE, TRACK, Tab, TabBar, TextField, Timeline, TimelineGap, TimelineItem, TimelineNow, TimerScreen, ToastHost, Toggle, Toolbar, UpdatePrompt, Wordmark, accent, areaVar, atRest, backupDay, backupDue, backupText, clockText, closes, colours, cutAt, dayScale, elapsed, fitTitle, fitView, flight, fonts, forget, formatNumber, gather, heightOf, hitArea, hourLabels, hourText, hourTicks, iconSizes, intent, jumped, keepFocus, keepInside, leftToGo, lifeArea, lifeAreaNamed, lookAt, markAt, motion, nowEdge, pageAt, parseNumber, pauseClock, placeNames, radius, ranges, readWhatWorks, remaining, remindText, resumeClock, roll, rubber, rubberZoom, soft, soften, space, startClock, stopFor, textWidth, ticks, toast, type, unrubber, useCamera, useKept, useNow, useResume, useWakeLock, usesText, widestGap, widthOf, zoomAbout };

@@ -54,5 +54,7 @@ export declare function flight(from: View, to: View, frame: Box): {
     ms: number;
     at: (t: number) => View;
 };
+/** How far what lies under a point of the screen still has to go, in px, on the way from one view to another. */
+export declare const leftToGo: (v: View, to: View, x: number, y: number) => number;
 /** Starts and lands softly. */
 export declare const soft: (t: number) => number;

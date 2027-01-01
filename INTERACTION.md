@@ -27,10 +27,11 @@ A mode never opens on a mode, a sheet never on a sheet.
 | **Sideways on a row** | actions for this row | ⋯ or hold | `SwipeRow` |
 | **Hold** | everything I can do with this | ⋯ | `HoldMenu` |
 | **Two fingers** on a map | closer, further away. What is between the fingers stays there | − and + on the map | `useCamera` |
-| **Up** on a panel | more of it: closed, half, whole | tap its handle | `PullUp` |
+| **Up** on a panel | more of it: closed, half, whole. It stands on the tab bar, or on the `Dock` of the page | tap its handle | `PullUp` |
 
 - **A page that turns sideways has no rows that swipe.** One direction, one meaning.
 - **Only a finger, the wheel, a key or a tap on the dots turns a page.** A browser also scrolls by itself, to show what has the focus. That goes back to where it was, so a mode never remembers a place I didn’t go to.
+- **A tap on something that moves stops it, a tap on something that has arrived counts.** A map that flies by itself lands softly: once what lies under the finger has less than 12 px to go, it is there.
 - **Every gesture has a twin that can be seen and tapped.** Gestures are shortcuts, never the only way.
 - Down counts when it is clearly down (more than 1.2 times the sideways part, after 8 px). It closes after 22 % of the height or a flick of 600 px/s; otherwise the mode slides back.
 - Inside a part that scrolls, down scrolls. The bar and everything that doesn't scroll still close.
