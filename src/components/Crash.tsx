@@ -1,8 +1,8 @@
 import { Component, useState, type ReactNode } from 'react';
 import { Button } from './Controls.tsx';
 
-/** Saves what can be read. Gives the parts that couldn't be, by name. */
-export type Rescue = () => Promise<readonly string[]>;
+/** Saves what can be read. Gives the parts that couldn't be, by name, or null when the saving was cancelled. */
+export type Rescue = () => Promise<readonly string[] | null>;
 
 /**
  * Reads every part of an app's data on its own, so that one broken part doesn't take the others with it.
@@ -18,7 +18,7 @@ export async function readWhatWorks<T>(names: readonly string[], read: (name: st
 /** Instead of a white page: what happened, a way back, and a way to my data. */
 export function CrashScreen({ detail, onReload, onBackUp }: { detail?: string; onReload: () => void; onBackUp: Rescue }) {
   const [state, setState] = useState<'idle' | 'busy' | 'failed' | { lost: readonly string[] }>('idle');
-  const save = async () => { setState('busy'); try { setState({ lost: await onBackUp() }); } catch { setState('failed'); } };
+  const save = async () => { setState('busy'); try { const lost = await onBackUp(); setState(lost ? { lost } : 'idle'); } catch { setState('failed'); } };
   return (
     <main className="ui-crash">
       <h1 className="text-title1">Something went wrong</h1>

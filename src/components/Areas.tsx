@@ -24,17 +24,19 @@ export function LifeAreaList({ on, onToggle, uses }: { on: ReadonlySet<string>; 
 
 export interface AreaChoice { id: string; name: string; life?: string | null | undefined; colour?: string }
 /** Where everything goes when an area is turned off or deleted. For inside a sheet. `none`: it may also go nowhere. */
-export function MoveTo({ name, uses, areas, onPick, onCancel, none }: { name: string; /** "12 tasks, 2 goals" */ uses: string; areas: AreaChoice[]; onPick: (id: string | null) => void; onCancel: () => void; none?: string }) {
+export function MoveTo({ name, uses, areas, onPick, onCancel, none }: { name: string; /** "12 tasks, 2 goals" */ uses: string; areas: AreaChoice[]; onPick: (id: string | null) => void | Promise<void>; onCancel: () => void; none?: string }) {
+  const [busy, setBusy] = useState(false);
+  const pick = async (id: string | null) => { setBusy(true); try { await onPick(id); } finally { setBusy(false); } };
   return (
-    <div className="ui-areas">
+    <div className="ui-areas" inert={busy} aria-busy={busy || undefined}>
       <p className="text-secondary">{uses} in {name}. {areas.length || none ? 'Where should that go?' : 'There is no other area for that yet. Turn one on first.'}</p>
       {(areas.length > 0 || none) && (
         <Group leading>
-          {areas.map(a => <Row key={a.id} as="button" lead={<AreaMark life={a.life} {...(a.colour ? { colour: a.colour } : {})} />} title={a.name} onClick={() => onPick(a.id)} />)}
-          {none && <Row as="button" lead={<Icon name="minus" />} title={none} onClick={() => onPick(null)} />}
+          {areas.map(a => <Row key={a.id} as="button" lead={<AreaMark life={a.life} {...(a.colour ? { colour: a.colour } : {})} />} title={a.name} onClick={() => void pick(a.id)} />)}
+          {none && <Row as="button" lead={<Icon name="minus" />} title={none} onClick={() => void pick(null)} />}
         </Group>
       )}
-      <Button block onClick={onCancel}>Cancel</Button>
+      <Button block loading={busy} onClick={onCancel}>{busy ? 'Moving' : 'Cancel'}</Button>
     </div>
   );
 }
@@ -46,10 +48,10 @@ const things = (n: number) => (n === 1 ? '1 thing moves' : `${n.toLocaleString('
  * One question per area of my own: which life area does it belong to? Then one page that says what will move. Nothing changes before
  * its button. For inside a sheet, and only when there is something to match.
  */
-export function MatchAreas({ own, onMatch, onClose }: { own: readonly OwnArea[]; onMatch: (matches: AreaMatch[]) => void; onClose: () => void }) {
+export function MatchAreas({ own, onMatch, onClose }: { own: readonly OwnArea[]; onMatch: (matches: AreaMatch[]) => void | Promise<void>; onClose: () => void }) {
   // As it was when I came: what a merge does to the list must not turn the page.
   const [areas] = useState(own), [at, setAt] = useState(0);
-  const [picks, setPicks] = useState<Record<string, LifeAreaKey | null>>({});
+  const [picks, setPicks] = useState<Record<string, LifeAreaKey | null>>({}), [busy, setBusy] = useState(false);
   const area = areas[at];
   if (area) {
     const same = lifeAreaNamed(area.name)?.key, chosen = area.id in picks ? picks[area.id] : undefined;
@@ -69,6 +71,8 @@ export function MatchAreas({ own, onMatch, onClose }: { own: readonly OwnArea[];
       </div>
     );
   }
+  // Years of use can be a thousand things, and that takes a moment.
+  const merge = async (matches: AreaMatch[]) => { setBusy(true); try { await onMatch(matches); } finally { setBusy(false); } };
   const moves = areas.flatMap(a => { const key = picks[a.id]; return key ? [{ area: a, life: lifeArea(key)! }] : []; }), kept = areas.filter(a => !picks[a.id]), total = moves.reduce((n, m) => n + m.area.count, 0);
   return (
     <div className="ui-areas">
@@ -79,10 +83,10 @@ export function MatchAreas({ own, onMatch, onClose }: { own: readonly OwnArea[];
             {moves.map(({ area: a, life }) => <li key={a.id}><Row lead={<AreaMark life={life.key} />} title={<>{a.name} <span className="text-secondary">to</span> {life.name}</>} subtitle={a.uses || 'Nothing uses it'} /></li>)}
           </Group>
           {kept.length > 0 && <p className="text-footnote text-secondary">Stays your own: {kept.map(a => a.name).join(', ')}.</p>}
-          <Button block variant="primary" onClick={() => onMatch(moves.map(m => ({ id: m.area.id, key: m.life.key })))}>{moves.length === 1 ? `Merge ${moves[0]!.area.name}` : `Merge ${moves.length} areas`}</Button>
+          <Button block variant="primary" loading={busy} onClick={() => void merge(moves.map(m => ({ id: m.area.id, key: m.life.key })))}>{moves.length === 1 ? `Merge ${moves[0]!.area.name}` : `Merge ${moves.length} areas`}</Button>
         </>
       ) : <><p className="text-secondary">Everything stays your own. You can come back to this any time.</p><Button block variant="primary" onClick={onClose}>Done</Button></>}
-      <Button block variant="plain" onClick={() => setAt(areas.length - 1)}>Back</Button>
+      <Button block variant="plain" disabled={busy} onClick={() => setAt(areas.length - 1)}>Back</Button>
     </div>
   );
 }

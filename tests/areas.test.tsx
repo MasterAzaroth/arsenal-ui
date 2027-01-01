@@ -68,6 +68,17 @@ describe('matching my own areas', () => {
     tap('Mind'); tap('Back');
     expect(screen.getByRole('button', { name: 'Mind' })).toHaveAttribute('aria-pressed', 'true');
   });
+  it('merges once, however often I tap while it works', async () => {
+    let done: () => void = () => undefined;
+    const match = vi.fn(() => new Promise<void>(r => { done = r; }));
+    render(<MatchAreas own={own.slice(0, 1)} onMatch={match} onClose={vi.fn()} />);
+    tap('Creative'); tap('Merge Guitar');
+    expect(screen.getByRole('button', { name: 'Back' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: /Merge Guitar/ }));
+    expect(match).toHaveBeenCalledTimes(1);
+    done();
+    await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Back' })).toBeEnabled());
+  });
   it('has nothing to do when everything stays', () => {
     const match = vi.fn(), close = vi.fn();
     render(<MatchAreas own={own.slice(0, 1)} onMatch={match} onClose={close} />);
@@ -107,7 +118,7 @@ describe('when a screen breaks', () => {
   beforeEach(() => { vi.spyOn(console, 'error').mockImplementation(() => undefined); });
   afterEach(() => vi.restoreAllMocks());
   const Broken = () => { throw new Error('No such thing'); };
-  const show = (onBackUp: () => Promise<readonly string[]>) => render(<CrashBoundary app="test" onBackUp={onBackUp}><Broken /></CrashBoundary>);
+  const show = (onBackUp: () => Promise<readonly string[] | null>) => render(<CrashBoundary app="test" onBackUp={onBackUp}><Broken /></CrashBoundary>);
   it('says so calmly, with a way back and a way to the data', async () => {
     show(() => Promise.resolve([]));
     expect(screen.getByRole('heading', { name: 'Something went wrong' })).toBeInTheDocument();
@@ -115,6 +126,14 @@ describe('when a screen breaks', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Download a backup' }));
     expect(await screen.findByText('The backup was made.')).toBeInTheDocument();
     expect(within(screen.getByRole('group')).getByText('No such thing')).toBeInTheDocument();
+  });
+  it('says nothing when I put the saving away', async () => {
+    const back = vi.fn().mockResolvedValue(null);
+    show(back);
+    fireEvent.click(screen.getByRole('button', { name: 'Download a backup' }));
+    await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Download a backup' })).toBeEnabled());
+    expect(back).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(/The backup was made|didn’t work/)).toBeNull();
   });
   it('names what is missing, and says when it didn’t work', async () => {
     const back = vi.fn<() => Promise<readonly string[]>>().mockResolvedValueOnce(['photos']).mockRejectedValueOnce(new Error('closed'));

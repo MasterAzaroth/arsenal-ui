@@ -6046,8 +6046,19 @@ function LifeAreaList({ on, onToggle, uses }) {
 }
 /** Where everything goes when an area is turned off or deleted. For inside a sheet. `none`: it may also go nowhere. */
 function MoveTo({ name, uses, areas, onPick, onCancel, none }) {
+	const [busy, setBusy] = useState(false);
+	const pick = async (id) => {
+		setBusy(true);
+		try {
+			await onPick(id);
+		} finally {
+			setBusy(false);
+		}
+	};
 	return /* @__PURE__ */ jsxs("div", {
 		className: "ui-areas",
+		inert: busy,
+		"aria-busy": busy || void 0,
 		children: [
 			/* @__PURE__ */ jsxs("p", {
 				className: "text-secondary",
@@ -6068,18 +6079,19 @@ function MoveTo({ name, uses, areas, onPick, onCancel, none }) {
 						...a.colour ? { colour: a.colour } : {}
 					}),
 					title: a.name,
-					onClick: () => onPick(a.id)
+					onClick: () => void pick(a.id)
 				}, a.id)), none && /* @__PURE__ */ jsx(Row, {
 					as: "button",
 					lead: /* @__PURE__ */ jsx(Icon, { name: "minus" }),
 					title: none,
-					onClick: () => onPick(null)
+					onClick: () => void pick(null)
 				})]
 			}),
 			/* @__PURE__ */ jsx(Button, {
 				block: true,
+				loading: busy,
 				onClick: onCancel,
-				children: "Cancel"
+				children: busy ? "Moving" : "Cancel"
 			})
 		]
 	});
@@ -6091,7 +6103,7 @@ var things = (n) => n === 1 ? "1 thing moves" : `${n.toLocaleString("en-US")} th
 */
 function MatchAreas({ own, onMatch, onClose }) {
 	const [areas] = useState(own), [at, setAt] = useState(0);
-	const [picks, setPicks] = useState({});
+	const [picks, setPicks] = useState({}), [busy, setBusy] = useState(false);
 	const area = areas[at];
 	if (area) {
 		const same = lifeAreaNamed(area.name)?.key, chosen = area.id in picks ? picks[area.id] : void 0;
@@ -6159,6 +6171,14 @@ function MatchAreas({ own, onMatch, onClose }) {
 			]
 		});
 	}
+	const merge = async (matches) => {
+		setBusy(true);
+		try {
+			await onMatch(matches);
+		} finally {
+			setBusy(false);
+		}
+	};
 	const moves = areas.flatMap((a) => {
 		const key = picks[a.id];
 		return key ? [{
@@ -6207,7 +6227,8 @@ function MatchAreas({ own, onMatch, onClose }) {
 			/* @__PURE__ */ jsx(Button, {
 				block: true,
 				variant: "primary",
-				onClick: () => onMatch(moves.map((m) => ({
+				loading: busy,
+				onClick: () => void merge(moves.map((m) => ({
 					id: m.area.id,
 					key: m.life.key
 				}))),
@@ -6224,6 +6245,7 @@ function MatchAreas({ own, onMatch, onClose }) {
 		})] }), /* @__PURE__ */ jsx(Button, {
 			block: true,
 			variant: "plain",
+			disabled: busy,
 			onClick: () => setAt(areas.length - 1),
 			children: "Back"
 		})]
@@ -6252,7 +6274,8 @@ function CrashScreen({ detail, onReload, onBackUp }) {
 	const save = async () => {
 		setState("busy");
 		try {
-			setState({ lost: await onBackUp() });
+			const lost = await onBackUp();
+			setState(lost ? { lost } : "idle");
 		} catch {
 			setState("failed");
 		}

@@ -22,7 +22,7 @@ export declare function MoveTo({ name, uses, areas, onPick, onCancel, none }: {
     name: string; /** "12 tasks, 2 goals" */
     uses: string;
     areas: AreaChoice[];
-    onPick: (id: string | null) => void;
+    onPick: (id: string | null) => void | Promise<void>;
     onCancel: () => void;
     none?: string;
 }): import("react").JSX.Element;
@@ -40,6 +40,6 @@ export interface OwnArea {
  */
 export declare function MatchAreas({ own, onMatch, onClose }: {
     own: readonly OwnArea[];
-    onMatch: (matches: AreaMatch[]) => void;
+    onMatch: (matches: AreaMatch[]) => void | Promise<void>;
     onClose: () => void;
 }): import("react").JSX.Element;

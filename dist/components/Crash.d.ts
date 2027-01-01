@@ -1,6 +1,6 @@
 import { Component, type ReactNode } from 'react';
-/** Saves what can be read. Gives the parts that couldn't be, by name. */
-export type Rescue = () => Promise<readonly string[]>;
+/** Saves what can be read. Gives the parts that couldn't be, by name, or null when the saving was cancelled. */
+export type Rescue = () => Promise<readonly string[] | null>;
 /**
  * Reads every part of an app's data on its own, so that one broken part doesn't take the others with it.
  * Fails only when nothing at all can be read.
