@@ -1,7 +1,7 @@
 import { ACCENT_HUES, APPS, AREA_COLOURS, ICON_STROKE, SOFT, TRACK, accent, colours, fonts, iconSizes, motion, radius, soften, space, type } from "./tokens.js";
 import { Children, Component, createContext, createElement, forwardRef, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
-import { AnimatePresence, animate, motion as motion$1, useDragControls, useIsPresent, useMotionValue, usePresence, useReducedMotion, useTransform } from "motion/react";
+import { AnimatePresence, Reorder, animate, motion as motion$1, useDragControls, useIsPresent, useMotionValue, usePresence, useReducedMotion, useTransform } from "motion/react";
 import { createPortal } from "react-dom";
 // src/areas.ts
 var LIFE_AREAS = [
@@ -68,12 +68,12 @@ function parseNumber(text) {
 	return Number.isFinite(value) ? value : void 0;
 }
 var grouped = new Intl.NumberFormat("en-US", { maximumFractionDigits: 3 });
-var plain = new Intl.NumberFormat("en-US", {
+var plain$1 = new Intl.NumberFormat("en-US", {
 	maximumFractionDigits: 3,
 	useGrouping: false
 });
 /** 1234.5 → "1,234.5", or "1234.5" while editing. */
-var formatNumber = (value, group = true) => (group ? grouped : plain).format(value).replace("-", "−");
+var formatNumber = (value, group = true) => (group ? grouped : plain$1).format(value).replace("-", "−");
 // src/session.ts
 /** What a mode has to remember, and the sums behind gestures and timers. No drawing here, so all of it can be tested. */
 var startClock = (now) => ({
@@ -174,6 +174,147 @@ function useWakeLock(on) {
 			lock?.release().catch(() => void 0);
 		};
 	}, [on]);
+}
+// src/drafts.ts
+/** What a guided flow remembers until it is finished. On this phone only: outside the app's data, and never in a backup. */
+var PLACES = [
+	"start",
+	"templates",
+	"paste",
+	"check",
+	"steps"
+];
+var isObject = (x) => typeof x === "object" && x !== null && !Array.isArray(x);
+/**
+* One draft per `key`. `clean` gets what was stored, perhaps by an older version of the app, and returns what still fits, or null
+* if nothing does. It may throw: then there is no draft. Without storage (a private window) a flow simply isn't remembered.
+*/
+function draftStore({ key, clean }) {
+	const watchers = /* @__PURE__ */ new Set();
+	const changed = () => watchers.forEach((w) => w());
+	let known = null, draft = null;
+	const parse = (raw) => {
+		try {
+			const all = JSON.parse(raw);
+			if (!isObject(all)) return null;
+			const fields = clean(all.fields);
+			if (fields === null) return null;
+			return {
+				savedAt: typeof all.savedAt === "string" && !Number.isNaN(Date.parse(all.savedAt)) ? all.savedAt : (/* @__PURE__ */ new Date(0)).toISOString(),
+				place: PLACES.includes(all.place) ? all.place : "steps",
+				at: typeof all.at === "string" ? all.at : null,
+				fields,
+				text: typeof all.text === "string" ? all.text : ""
+			};
+		} catch {
+			return null;
+		}
+	};
+	return {
+		read: () => {
+			let raw = null;
+			try {
+				raw = localStorage.getItem(key);
+			} catch {}
+			if (raw !== known) {
+				known = raw;
+				draft = raw === null ? null : parse(raw);
+			}
+			return draft;
+		},
+		write: (next) => {
+			try {
+				localStorage.setItem(key, JSON.stringify({
+					savedAt: (/* @__PURE__ */ new Date()).toISOString(),
+					...next
+				}));
+			} catch {}
+			changed();
+		},
+		clear: () => {
+			try {
+				localStorage.removeItem(key);
+			} catch {}
+			changed();
+		},
+		subscribe: (w) => {
+			watchers.add(w);
+			return () => {
+				watchers.delete(w);
+			};
+		}
+	};
+}
+/** The draft that is waiting, for a button that says "Continue". */
+var useDraft = (store) => useSyncExternalStore(store.subscribe, store.read);
+/** "today", "yesterday", "on 3 December", with the year if it's another one. */
+function draftDay(savedAt, now = /* @__PURE__ */ new Date()) {
+	const then = new Date(savedAt), day = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(), ago = Math.round((day(now) - day(then)) / 864e5);
+	if (ago <= 0) return "today";
+	if (ago === 1) return "yesterday";
+	return `on ${then.toLocaleDateString("en-GB", {
+		day: "numeric",
+		month: "long",
+		...then.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }
+	})}`;
+}
+var FENCE = /^\s*(```|~~~)[\w-]*\s*$/;
+/**
+* The lines of a text from a chat. With a code block in it only the block counts, without its marks. Line numbers stay the same,
+* so an error can be shown where it is.
+*/
+function pastedLines(text) {
+	const lines = text.replace(/\r\n?/g, "\n").replace(/[\u00a0\u2007\u202f]/g, " ").replace(/[\u200b\u2060\ufeff]/g, "").split("\n");
+	const blocks = lines.filter((l) => FENCE.test(l)).length > 1;
+	let inside = !blocks;
+	return lines.map((l) => {
+		if (!FENCE.test(l)) return inside ? l.trimEnd() : "";
+		if (blocks) inside = !inside;
+		return "";
+	});
+}
+/** Puts text on the clipboard. False if the phone doesn't allow it. */
+async function copyText(text) {
+	try {
+		await navigator.clipboard.writeText(text);
+		return true;
+	} catch {
+		return false;
+	}
+}
+var CARD = "arsenal-setup-";
+var cardWatchers = /* @__PURE__ */ new Set();
+var wasDismissed = (key) => {
+	try {
+		return localStorage.getItem(CARD + key) === "dismissed";
+	} catch {
+		return false;
+	}
+};
+var setDismissed = (key, to) => {
+	if (wasDismissed(key) === to) return;
+	try {
+		if (to) localStorage.setItem(CARD + key, "dismissed");
+		else localStorage.removeItem(CARD + key);
+	} catch {}
+	cardWatchers.forEach((w) => w());
+};
+var watchCards = (w) => {
+	cardWatchers.add(w);
+	return () => {
+		cardWatchers.delete(w);
+	};
+};
+/**
+* Whether the "Set up" card of an empty app is shown, and how to dismiss it. `empty` is undefined while that isn't known yet.
+* Dismissed, it stays away until the app had something in it and is empty again.
+*/
+function useSetUpCard(key, empty) {
+	const gone = useSyncExternalStore(watchCards, () => wasDismissed(key));
+	useEffect(() => {
+		if (empty === false) setDismissed(key, false);
+	}, [key, empty]);
+	return [empty === true && !gone, () => setDismissed(key, true)];
 }
 // src/backup.ts
 /**
@@ -6405,4 +6546,849 @@ function More({ id, label = "More", hint, children }) {
 		})]
 	});
 }
-export { ACCENT_HUES, APPS, AREA_COLOURS, ActionSheet, Amount, AreaMark, BackupLine, BackupSettings, Banner, BarChart, BigNumber, Button, Check, Chip, ChipRow, ConfirmDialog, CrashBoundary, CrashScreen, DayHours, DayLine, Dock, Dot, EmptyState, FINGER, FloatingAction, Group, HOLD_MS, HoldMenu, ICON_NAMES, ICON_STROKE, Icon, IconButton, InlineError, LIFE_AREAS, LargeHeader, LifeAreaList, LineChart, LineKey, MatchAreas, Mode, ModeBar, More, MoveTo, NowHero, NowMark, NumberField, Pager, PagerDots, Peek, PeekItem, Progress, PullUp, REMIND_AFTER, REMIND_DEFAULT, Ring, Row, SOFT, SearchField, Section, Segmented, Sheet, Sparkline, Stat, StepProgress, Stepper, StorageBanner, SwipeRow, TIMER_NOTE, TRACK, Tab, TabBar, TextField, Timeline, TimelineGap, TimelineItem, TimelineNow, TimerScreen, ToastHost, Toggle, Toolbar, UpdatePrompt, Wordmark, accent, areaVar, atRest, backupDay, backupDue, backupText, clockText, closes, colours, cutAt, dayScale, elapsed, fitTitle, fitView, flight, fonts, forget, formatNumber, gather, heightOf, hitArea, hourLabels, hourText, hourTicks, iconSizes, intent, jumped, keepFocus, keepInside, leftToGo, lifeArea, lifeAreaNamed, lookAt, markAt, motion, nowEdge, pageAt, parseNumber, pauseClock, placeNames, radius, ranges, readWhatWorks, remaining, remindText, resumeClock, roll, rubber, rubberZoom, soft, soften, space, startClock, stopFor, textWidth, ticks, toast, type, unrubber, useCamera, useKept, useNow, useResume, useWakeLock, usesText, widestGap, widthOf, zoomAbout };
+// src/keyboard.ts
+var MIN_KEYBOARD = 120;
+/**
+* iPhone puts the keyboard over the page without making it smaller, and slides the page up behind it. Only
+* the visual viewport tells what is still visible. Null without a keyboard, and while zoomed in.
+*/
+function freeArea() {
+	const view = window.visualViewport;
+	if (!view || Math.abs(view.scale - 1) > .01 || window.innerHeight - view.height < MIN_KEYBOARD) return null;
+	return `${Math.max(0, Math.round(view.offsetTop))} ${Math.round(view.height)}`;
+}
+function subscribe(changed) {
+	const view = window.visualViewport;
+	view?.addEventListener("resize", changed);
+	view?.addEventListener("scroll", changed);
+	return () => {
+		view?.removeEventListener("resize", changed);
+		view?.removeEventListener("scroll", changed);
+	};
+}
+/** What is left of the screen while the keyboard is open, else null. */
+function useKeyboardArea() {
+	const area = useSyncExternalStore(subscribe, freeArea);
+	if (area === null) return null;
+	const [top, height] = area.split(" ").map(Number);
+	return {
+		top,
+		height
+	};
+}
+// src/components/Guide.tsx
+/**
+* The state of one guided flow. Every change goes into the draft, so leaving loses nothing. `start` gives the fields of a new one.
+* `first`: where it opens without a draft; `steps` for short flows.
+*/
+function useGuide({ store, start, first = "start" }) {
+	const [fresh] = useState(start), [waiting, setWaiting] = useState(() => store.read());
+	const [now, setNow] = useState({
+		place: waiting ? "start" : first,
+		at: null,
+		fields: fresh,
+		text: ""
+	});
+	const touched = now.text.trim() !== "" || JSON.stringify(now.fields) !== JSON.stringify(fresh);
+	const done = useRef(false);
+	useEffect(() => {
+		if (waiting || done.current) return;
+		if (touched) store.write(now);
+		else if (store.read()) store.clear();
+	}, [
+		now,
+		touched,
+		waiting,
+		store
+	]);
+	return {
+		...now,
+		waiting,
+		touched,
+		first,
+		set: (next) => setNow((n) => ({
+			...n,
+			fields: typeof next === "function" ? next(n.fields) : {
+				...n.fields,
+				...next
+			}
+		})),
+		setText: (text) => setNow((n) => ({
+			...n,
+			text
+		})),
+		go: (place, at) => setNow((n) => ({
+			...n,
+			place,
+			at: at === void 0 ? n.at : at
+		})),
+		put: (next) => setNow((n) => ({
+			...n,
+			...next
+		})),
+		resume: () => {
+			if (waiting) {
+				const { place, at, fields, text } = waiting;
+				setNow({
+					place: place === "start" || place === "templates" ? "steps" : place,
+					at,
+					fields,
+					text
+				});
+				setWaiting(null);
+			}
+		},
+		startOver: () => {
+			store.clear();
+			setWaiting(null);
+			setNow({
+				place: first,
+				at: null,
+				fields: fresh,
+				text: ""
+			});
+		},
+		finish: () => {
+			done.current = true;
+			store.clear();
+		}
+	};
+}
+var count = (text) => text.split("\n").filter((l) => l.trim()).length;
+/** More than a name and an area: worth a question before it is thrown away. */
+var much = (d) => JSON.stringify(d.fields).length + d.text.length > 400;
+/** The inside of a `Mode` for adding something step by step, from a template or from a text. See GUIDE.md. */
+function Guide({ guide, title, intro, steps, onClose, onSave, about, starters = [], mine = [], paste, onEditor, saveLabel = "Save" }) {
+	const { place } = guide, [told, setTold] = useState(null), [saving, setSaving] = useState(false), [checked, setChecked] = useState(null), [line, setLine] = useState(null);
+	const free = useKeyboardArea();
+	const index = Math.max(0, steps.findIndex((s) => s.key === guide.at)), step = steps[index], last = index === steps.length - 1;
+	const templates = starters.length + mine.length > 0;
+	const result = place === "check" && paste ? checked ?? {
+		fields: guide.fields,
+		errors: []
+	} : null;
+	const resume = () => {
+		const draft = guide.waiting;
+		if (draft?.place === "check" && paste) setChecked({
+			...paste.check(draft.text, draft.fields),
+			fields: draft.fields
+		});
+		guide.resume();
+	};
+	const toStep = (i) => {
+		setTold(null);
+		guide.go("steps", steps[i].key);
+	};
+	/** Forward up to the first step where something is missing. */
+	const jump = (to) => {
+		const stop = steps.findIndex((s, i) => i >= index && i < to && s.missing);
+		if (stop < 0) return toStep(to);
+		toStep(stop);
+		setTold(steps[stop].missing);
+	};
+	const back = () => {
+		setTold(null);
+		if (place === "check") {
+			setChecked(null);
+			guide.go("paste");
+		} else if (place === "steps" && index > 0) toStep(index - 1);
+		else guide.go("start");
+	};
+	const save = async () => {
+		const open = place === "check" ? paste?.missing : steps.find((s) => s.missing)?.missing;
+		if (open) {
+			if (place === "steps") jump(steps.length - 1);
+			else setTold(open);
+			return;
+		}
+		setSaving(true);
+		const ok = await onSave().catch(() => false);
+		setSaving(false);
+		if (ok) guide.finish();
+	};
+	const check = () => {
+		if (!paste) return;
+		if (!guide.text.trim()) {
+			setTold("Paste the text first.");
+			return;
+		}
+		const found = paste.check(guide.text, guide.fields);
+		setTold(null);
+		setChecked(found);
+		guide.put({
+			place: "check",
+			...found.fields ? { fields: found.fields } : {}
+		});
+	};
+	const stepByStep = () => {
+		const open = steps.findIndex((s) => s.missing);
+		setChecked(null);
+		toStep(open < 0 ? 0 : open);
+	};
+	const canGoBack = place !== "start" && !(guide.first === "steps" && place === "steps" && index === 0 && !templates && !paste);
+	const page = free ? {
+		position: "absolute",
+		insetInline: 0,
+		top: free.top,
+		height: free.height,
+		paddingBottom: 8
+	} : void 0;
+	return /* @__PURE__ */ jsxs("div", {
+		className: "ui-mode-page ui-guide",
+		style: page,
+		"data-place": place,
+		children: [
+			/* @__PURE__ */ jsxs("header", {
+				className: "ui-guide-bar",
+				children: [
+					/* @__PURE__ */ jsx(IconButton, {
+						icon: "down",
+						label: "Close, keep a draft",
+						onClick: onClose
+					}),
+					/* @__PURE__ */ jsx("p", {
+						className: "ui-guide-name",
+						children: title
+					}),
+					onEditor && /* @__PURE__ */ jsx(Button, {
+						variant: "plain",
+						size: "m",
+						onClick: onEditor,
+						children: "Open editor"
+					})
+				]
+			}),
+			place === "steps" && steps.length > 1 && /* @__PURE__ */ jsx(GuideProgress, {
+				steps,
+				index,
+				onStep: jump
+			}),
+			place === "start" && /* @__PURE__ */ jsx(Start, {
+				guide,
+				title,
+				intro,
+				about,
+				templates,
+				paste,
+				onSteps: () => toStep(index),
+				onResume: resume
+			}),
+			place === "templates" && /* @__PURE__ */ jsx(Screen, {
+				id: "templates",
+				title: "Start from a template",
+				hint: "It fills in the steps. You can change everything before it is saved.",
+				children: /* @__PURE__ */ jsx(Templates, {
+					starters,
+					mine
+				})
+			}),
+			place === "paste" && paste && /* @__PURE__ */ jsx(Paste, {
+				guide,
+				paste,
+				line,
+				onLine: () => setLine(null)
+			}),
+			result && paste && /* @__PURE__ */ jsxs(Screen, {
+				id: "check",
+				title: result.errors.length ? "Some lines can’t be read" : "Check it before you save",
+				hint: result.errors.length ? result.fields ? "Everything else is below. Fix the lines in the text, or go on step by step." : "Fix the lines in the text, then check again." : "Nothing is saved yet.",
+				children: [
+					/* @__PURE__ */ jsx(Lines, {
+						title: "Fix these first",
+						icon: "alert",
+						tone: "danger",
+						list: result.errors,
+						onShow: (n) => {
+							setLine(n);
+							setChecked(null);
+							guide.go("paste");
+						}
+					}),
+					/* @__PURE__ */ jsx(Lines, {
+						title: "Worth a look",
+						icon: "info",
+						list: result.notes ?? [],
+						onShow: (n) => {
+							setLine(n);
+							setChecked(null);
+							guide.go("paste");
+						}
+					}),
+					result.fields && paste.preview
+				]
+			}),
+			place === "steps" && /* @__PURE__ */ jsx(Screen, {
+				id: step.key,
+				eyebrow: step.eyebrow,
+				title: step.title,
+				hint: step.hint,
+				children: step.body
+			}),
+			place !== "start" && /* @__PURE__ */ jsxs("footer", {
+				className: "ui-guide-foot",
+				children: [
+					told && (place !== "steps" || step.missing) && /* @__PURE__ */ jsx(InlineError, { children: place === "steps" ? step.missing : told }),
+					result && !result.errors.length && /* @__PURE__ */ jsx(Button, {
+						block: true,
+						variant: "primary",
+						loading: saving,
+						onClick: () => void save(),
+						children: saveLabel
+					}),
+					/* @__PURE__ */ jsxs("div", {
+						className: "ui-guide-buttons",
+						children: [
+							canGoBack && /* @__PURE__ */ jsx(Button, {
+								onClick: back,
+								className: "ui-guide-back",
+								children: "Back"
+							}),
+							place === "paste" && /* @__PURE__ */ jsx(Button, {
+								variant: "primary",
+								onClick: check,
+								children: "Check"
+							}),
+							result?.fields && /* @__PURE__ */ jsx(Button, {
+								variant: result.errors.length ? "primary" : "secondary",
+								onClick: stepByStep,
+								children: "Continue step by step"
+							}),
+							place === "steps" && (last ? /* @__PURE__ */ jsx(Button, {
+								variant: "primary",
+								loading: saving,
+								onClick: () => void save(),
+								children: saveLabel
+							}) : /* @__PURE__ */ jsx(Button, {
+								variant: "primary",
+								onClick: () => jump(index + 1),
+								children: step.next ?? "Next"
+							}))
+						]
+					})
+				]
+			})
+		]
+	});
+}
+/** What a screen of a flow looks like: the question, then what there is to fill in. */
+function Screen({ id, eyebrow, title, hint, children }) {
+	const box = useRef(null), head = useRef(null);
+	useLayoutEffect(() => {
+		box.current?.scrollTo?.(0, 0);
+		head.current?.focus({ preventScroll: true });
+	}, [id]);
+	useLayoutEffect(() => {
+		const el = box.current;
+		if (!el || typeof ResizeObserver === "undefined") return;
+		const look = () => {
+			el.dataset.still = String(el.scrollHeight <= el.clientHeight + 1);
+		};
+		const watch = new ResizeObserver(look);
+		watch.observe(el);
+		for (const child of el.children) watch.observe(child);
+		look();
+		return () => watch.disconnect();
+	}, [id]);
+	return /* @__PURE__ */ jsx("div", {
+		ref: box,
+		className: "ui-mode-scroll ui-guide-scroll",
+		children: /* @__PURE__ */ jsxs("div", {
+			className: "ui-guide-page",
+			children: [/* @__PURE__ */ jsxs("div", {
+				className: "ui-guide-head",
+				children: [
+					eyebrow && /* @__PURE__ */ jsx("p", {
+						className: "ui-eyebrow",
+						children: eyebrow
+					}),
+					/* @__PURE__ */ jsx("h1", {
+						ref: head,
+						tabIndex: -1,
+						className: "ui-guide-title",
+						children: title
+					}),
+					hint && /* @__PURE__ */ jsx("p", {
+						className: "ui-guide-hint",
+						children: hint
+					})
+				]
+			}), children]
+		})
+	}, id);
+}
+/** One piece per step, and below it where I am and what comes next. */
+function GuideProgress({ steps, index, onStep }) {
+	const parts = [];
+	steps.forEach((s, i) => {
+		const p = parts.at(-1);
+		if (p && p.name === s.name) p.to = i;
+		else parts.push({
+			name: s.name,
+			from: i,
+			to: i
+		});
+	});
+	const now = parts.findIndex((p) => index <= p.to), next = parts[now + 1];
+	return /* @__PURE__ */ jsxs("nav", {
+		className: "ui-guide-progress",
+		"aria-label": "Steps",
+		children: [/* @__PURE__ */ jsx("ol", { children: parts.map((p, i) => {
+			const done = i < now ? 1 : i > now ? 0 : (index - p.from + 1) / (p.to - p.from + 1);
+			return /* @__PURE__ */ jsx("li", { children: /* @__PURE__ */ jsx("button", {
+				type: "button",
+				"aria-label": `Step ${i + 1} of ${parts.length}: ${p.name}`,
+				"aria-current": i === now ? "step" : void 0,
+				onClick: () => {
+					if (i !== now) onStep(p.from);
+				},
+				children: /* @__PURE__ */ jsx("i", {
+					style: { "--done": done },
+					"data-state": i < now ? "past" : i === now ? "now" : "ahead"
+				})
+			}) }, p.from);
+		}) }), /* @__PURE__ */ jsxs("p", {
+			"aria-hidden": "true",
+			children: [/* @__PURE__ */ jsx("strong", { children: parts[now].name }), /* @__PURE__ */ jsx("span", { children: next ? `Next: ${next.name}` : "Last step" })]
+		})]
+	});
+}
+function Door({ icon, title, sub, main = false, onPress }) {
+	return /* @__PURE__ */ jsxs("button", {
+		type: "button",
+		className: "ui-guide-door",
+		"data-main": main || void 0,
+		onClick: onPress,
+		children: [
+			/* @__PURE__ */ jsx(Icon, {
+				name: icon,
+				size: 24
+			}),
+			/* @__PURE__ */ jsxs("span", { children: [/* @__PURE__ */ jsx("strong", { children: title }), /* @__PURE__ */ jsx("span", { children: sub })] }),
+			/* @__PURE__ */ jsx(Icon, { name: "forward" })
+		]
+	});
+}
+function Start({ guide, title, intro, about, templates, paste, onSteps, onResume }) {
+	const [asking, setAsking] = useState(false), { waiting } = guide, over = () => {
+		setAsking(false);
+		guide.startOver();
+	};
+	const inside = waiting && [about?.(waiting), waiting.text.trim() && (waiting.place === "paste" || waiting.place === "check") ? `${count(waiting.text)} lines of pasted text` : ""].filter(Boolean).join(" · ");
+	return /* @__PURE__ */ jsxs("div", {
+		className: "ui-guide-start",
+		children: [/* @__PURE__ */ jsxs("div", {
+			className: "ui-guide-head",
+			children: [/* @__PURE__ */ jsx("h1", {
+				className: "ui-guide-title",
+				children: title
+			}), /* @__PURE__ */ jsx("p", {
+				className: "ui-guide-hint",
+				children: intro
+			})]
+		}), waiting ? /* @__PURE__ */ jsxs("div", {
+			className: "ui-guide-doors",
+			children: [
+				/* @__PURE__ */ jsxs("div", {
+					className: "ui-guide-draft",
+					children: [/* @__PURE__ */ jsx("strong", { children: inside || "Just begun" }), /* @__PURE__ */ jsxs("span", { children: ["Draft, last changed ", draftDay(waiting.savedAt)] })]
+				}),
+				/* @__PURE__ */ jsx(Button, {
+					block: true,
+					variant: "primary",
+					onClick: onResume,
+					children: "Continue"
+				}),
+				/* @__PURE__ */ jsx(Button, {
+					block: true,
+					onClick: () => {
+						if (much(waiting)) setAsking(true);
+						else over();
+					},
+					children: "Start over"
+				}),
+				/* @__PURE__ */ jsx(ConfirmDialog, {
+					open: asking,
+					title: "Start over?",
+					message: "What you filled in so far is thrown away.",
+					confirm: "Start over",
+					onConfirm: over,
+					onCancel: () => setAsking(false)
+				})
+			]
+		}) : /* @__PURE__ */ jsxs("div", {
+			className: "ui-guide-doors",
+			children: [
+				/* @__PURE__ */ jsx(Door, {
+					main: true,
+					icon: "list",
+					title: "Step by step",
+					sub: guide.touched ? "Go on where you were" : "One question at a time",
+					onPress: onSteps
+				}),
+				templates && /* @__PURE__ */ jsx(Door, {
+					icon: "template",
+					title: "Start from a template",
+					sub: "A plan to change as you like",
+					onPress: () => guide.go("templates")
+				}),
+				paste && /* @__PURE__ */ jsx(Door, {
+					icon: "paste",
+					title: "Paste from Claude",
+					sub: "Plan it in a chat, paste the answer",
+					onPress: () => guide.go("paste")
+				})
+			]
+		})]
+	});
+}
+function Templates({ starters, mine }) {
+	const list = (title, all, foot) => all.length > 0 && /* @__PURE__ */ jsx(Section, {
+		title,
+		footer: foot,
+		className: "m-0!",
+		children: /* @__PURE__ */ jsx(Group, { children: all.map((t) => /* @__PURE__ */ jsxs("div", {
+			className: "ui-guide-template",
+			children: [/* @__PURE__ */ jsx(Row, {
+				as: "button",
+				title: t.name,
+				subtitle: t.sub,
+				chevron: true,
+				onClick: t.onPick
+			}), t.onDelete && /* @__PURE__ */ jsx(IconButton, {
+				icon: "trash",
+				label: `Delete the template ${t.name}`,
+				onClick: t.onDelete
+			})]
+		}, t.id)) })
+	});
+	return /* @__PURE__ */ jsxs(Fragment, { children: [list("My templates", mine), list("Starters", starters, "Starters are only a beginning. Change what doesn’t fit you.")] });
+}
+function Lines({ title, icon, tone, list, onShow }) {
+	if (!list.length) return null;
+	return /* @__PURE__ */ jsxs("section", {
+		"aria-label": title,
+		children: [
+			/* @__PURE__ */ jsxs("h2", {
+				className: "ui-guide-lines-title",
+				"data-tone": tone,
+				children: [/* @__PURE__ */ jsx(Icon, {
+					name: icon,
+					size: 16
+				}), title]
+			}),
+			/* @__PURE__ */ jsx(Group, { children: list.slice(0, 50).map((m, i) => /* @__PURE__ */ jsxs("button", {
+				type: "button",
+				className: "ui-row ui-guide-line",
+				onClick: () => onShow(m.line),
+				children: [/* @__PURE__ */ jsxs("span", { children: ["Line ", m.line] }), /* @__PURE__ */ jsx("span", {
+					className: "ui-row-text",
+					children: m.text
+				})]
+			}, i)) }),
+			list.length > 50 && /* @__PURE__ */ jsxs("p", {
+				className: "ui-section-foot",
+				children: [
+					"And ",
+					list.length - 50,
+					" more."
+				]
+			})
+		]
+	});
+}
+function Paste({ guide, paste, line, onLine }) {
+	const field = useRef(null), id = useId(), [copied, setCopied] = useState("no"), [cant, setCant] = useState(false);
+	useEffect(() => {
+		const el = field.current;
+		if (line === null || !el) return;
+		const lines = el.value.split("\n"), from = lines.slice(0, line - 1).join("\n").length + (line > 1 ? 1 : 0);
+		el.focus({ preventScroll: true });
+		el.setSelectionRange(from, from + (lines[line - 1]?.length ?? 0));
+		el.scrollTop = Math.max(0, (line - 4) * parseFloat(getComputedStyle(el).lineHeight || "22"));
+		onLine();
+	}, [line, onLine]);
+	useEffect(() => {
+		if (copied !== "yes") return;
+		const t = setTimeout(() => setCopied("no"), 2500);
+		return () => clearTimeout(t);
+	}, [copied]);
+	const fromClipboard = async () => {
+		try {
+			const text = await navigator.clipboard.readText();
+			if (text.trim()) {
+				guide.setText(text);
+				setCant(false);
+			} else setCant(true);
+		} catch {
+			setCant(true);
+		}
+	};
+	return /* @__PURE__ */ jsxs(Screen, {
+		id: "paste",
+		title: "Paste from Claude",
+		hint: "Copy the prompt, plan it in a chat with Claude, then paste the answer here.",
+		children: [
+			/* @__PURE__ */ jsx(Button, {
+				block: true,
+				icon: copied === "yes" ? "check" : "copy",
+				onClick: () => void copyText(paste.prompt).then((ok) => setCopied(ok ? "yes" : "failed")),
+				children: copied === "yes" ? "Prompt copied" : "Copy prompt for Claude"
+			}),
+			copied === "failed" && /* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("p", {
+				className: "ui-guide-hint mb-2!",
+				children: "This phone doesn’t allow copying here. Select the text below and copy it."
+			}), /* @__PURE__ */ jsx("textarea", {
+				readOnly: true,
+				className: "ui-guide-text",
+				rows: 5,
+				"aria-label": "Prompt for Claude",
+				value: paste.prompt,
+				onFocus: (e) => e.target.select()
+			})] }),
+			/* @__PURE__ */ jsxs("div", { children: [
+				/* @__PURE__ */ jsxs("div", {
+					className: "ui-guide-label",
+					children: [/* @__PURE__ */ jsx("label", {
+						className: "ui-label",
+						htmlFor: id,
+						children: paste.label
+					}), guide.text ? /* @__PURE__ */ jsx(Button, {
+						variant: "plain",
+						size: "m",
+						onClick: () => guide.setText(""),
+						children: "Clear"
+					}) : /* @__PURE__ */ jsx(Button, {
+						variant: "plain",
+						size: "m",
+						icon: "paste",
+						onClick: () => void fromClipboard(),
+						children: "Paste"
+					})]
+				}),
+				/* @__PURE__ */ jsx("textarea", {
+					ref: field,
+					id,
+					className: "ui-guide-text",
+					"data-big": "true",
+					value: guide.text,
+					placeholder: paste.placeholder,
+					spellCheck: false,
+					autoCapitalize: "off",
+					autoCorrect: "off",
+					autoComplete: "off",
+					onChange: (e) => guide.setText(e.target.value)
+				}),
+				cant && /* @__PURE__ */ jsx("p", {
+					className: "ui-section-foot",
+					children: "Nothing to paste was found. Hold the field and choose Paste."
+				})
+			] })
+		]
+	});
+}
+/** A question in the preview, with its answers: an exercise that isn't known, a name that exists already, an area that is off. */
+function GuideNotice({ title, children, choices }) {
+	const open = choices !== void 0 && choices.some((c) => c.selected !== void 0) && !choices.some((c) => c.selected);
+	return /* @__PURE__ */ jsxs("div", {
+		className: "ui-guide-notice",
+		"data-open": open || void 0,
+		children: [
+			/* @__PURE__ */ jsx("p", { children: /* @__PURE__ */ jsx("strong", { children: title }) }),
+			children && /* @__PURE__ */ jsx("div", {
+				className: "ui-guide-hint",
+				children
+			}),
+			choices && /* @__PURE__ */ jsx("div", {
+				className: "ui-guide-choices",
+				children: choices.map((c) => /* @__PURE__ */ jsx("button", {
+					type: "button",
+					className: "ui-chip",
+					"aria-pressed": c.selected,
+					onClick: c.onPress,
+					children: c.label
+				}, c.label))
+			})
+		]
+	});
+}
+/** On the first tab of an empty app: one thing to begin with. `source` makes the flow grow out of its button. See `useSetUpCard`. */
+function SetUpCard({ title, children, action, source, onPress, onDismiss }) {
+	return /* @__PURE__ */ jsxs("section", {
+		className: "ui-setup",
+		"aria-label": title,
+		children: [
+			/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("h2", { children: title }), /* @__PURE__ */ jsx(IconButton, {
+				icon: "close",
+				size: 20,
+				label: "Dismiss",
+				onClick: onDismiss
+			})] }),
+			/* @__PURE__ */ jsx("p", { children }),
+			/* @__PURE__ */ jsx(Button, {
+				variant: "primary",
+				block: true,
+				"data-mode-source": source,
+				onClick: onPress,
+				children: action
+			})
+		]
+	});
+}
+// src/components/RowList.tsx
+var made = 0;
+var nextId = () => `row-${Date.now().toString(36)}-${made += 1}`;
+/** "- Kana", "2. Kana" and "• Kana" from a list somewhere else. */
+var plain = (line) => line.replace(/^\s*(?:[-*•–]|\d+[.)])\s+/, "").trim();
+/**
+* A list to type: one thing per row, Return goes to the next one. There is always an empty row at the end; typing in it makes it
+* a real one, so nothing has to be confirmed. An empty row goes when it is left. Several lines pasted at once become several rows.
+*/
+function RowList({ rows, onChange, create, name, placeholder, lead, trail, depth, sortable = true, max = 1e400 }) {
+	const box = useRef(null), [newId, setNewId] = useState(nextId);
+	const focus = (index) => box.current?.querySelectorAll("input[data-row]")[index]?.focus();
+	const type = (index, text) => {
+		if (index < rows.length) return onChange(rows.map((r, i) => i === index ? {
+			...r,
+			text
+		} : r));
+		if (!text) return;
+		onChange([...rows, create(text, newId)]);
+		setNewId(nextId());
+	};
+	const paste = (index, text) => {
+		const lines = text.split(/\r?\n/).map(plain).filter(Boolean).slice(0, max - rows.length + 1);
+		const had = rows[index], first = had && !had.text.trim() ? {
+			...had,
+			text: lines[0]
+		} : null;
+		const more = (first ? lines.slice(1) : lines).map((l) => create(l, nextId()));
+		onChange([
+			...rows.slice(0, index),
+			...first ? [first] : had ? [had] : [],
+			...more,
+			...rows.slice(index + 1)
+		]);
+	};
+	const keys = (e, index) => {
+		if (e.nativeEvent.isComposing) return;
+		if (e.key === "Enter") {
+			e.preventDefault();
+			if (index < rows.length) focus(index + 1);
+			else e.currentTarget.blur();
+		}
+		if (e.key === "Backspace" && !e.currentTarget.value && index > 0) {
+			e.preventDefault();
+			focus(index - 1);
+			if (index < rows.length) onChange(rows.filter((_, i) => i !== index));
+		}
+	};
+	const move = (index, by) => {
+		const to = index + by;
+		if (to < 0 || to >= rows.length) return;
+		const next = [...rows];
+		next.splice(to, 0, ...next.splice(index, 1));
+		onChange(next);
+	};
+	const shown = rows.length < max ? [...rows, {
+		id: newId,
+		text: ""
+	}] : rows;
+	return /* @__PURE__ */ jsx("div", {
+		ref: box,
+		className: "ui-rowlist",
+		role: "group",
+		"aria-label": `${name}s`,
+		children: /* @__PURE__ */ jsx(Reorder.Group, {
+			axis: "y",
+			values: shown,
+			onReorder: (next) => onChange(next.filter((r) => r.id !== newId)),
+			as: "div",
+			children: shown.map((row, i) => {
+				const real = i < rows.length, item = row;
+				return /* @__PURE__ */ jsxs(Line, {
+					value: row,
+					depth: real ? depth?.(item) ?? 0 : 0,
+					grip: real && sortable && rows.length > 1 ? `Move ${row.text || `${name} ${i + 1}`}` : null,
+					onMove: (by) => move(i, by),
+					children: [
+						real ? lead?.(item, i) : lead && /* @__PURE__ */ jsx("span", {
+							className: "ui-rowlist-gap",
+							children: /* @__PURE__ */ jsx(Icon, { name: "plus" })
+						}),
+						/* @__PURE__ */ jsx("input", {
+							"data-row": true,
+							className: "ui-rowlist-input",
+							"aria-label": real ? `${name} ${i + 1}` : `Add: ${name}`,
+							value: row.text,
+							placeholder: placeholder(i),
+							autoComplete: "off",
+							enterKeyHint: real ? "next" : "done",
+							onChange: (e) => type(i, e.target.value),
+							onKeyDown: (e) => keys(e, i),
+							onBlur: () => {
+								if (real && !row.text.trim()) onChange(rows.filter((r) => r.id !== row.id));
+							},
+							onPaste: (e) => {
+								const text = e.clipboardData.getData("text");
+								if (/\n\s*\S/.test(text.trim())) {
+									e.preventDefault();
+									paste(i, text);
+								}
+							}
+						}),
+						real && trail?.(item, i),
+						real && /* @__PURE__ */ jsx("button", {
+							type: "button",
+							className: "ui-rowlist-clear",
+							"aria-label": `Remove ${row.text || `${name} ${i + 1}`}`,
+							onPointerDown: (e) => e.preventDefault(),
+							onClick: () => {
+								focus(i + 1);
+								onChange(rows.filter((r) => r.id !== row.id));
+							},
+							children: /* @__PURE__ */ jsx(Icon, { name: "close" })
+						})
+					]
+				}, row.id);
+			})
+		})
+	});
+}
+function Line({ value, depth, grip, onMove, children }) {
+	const drag = useDragControls(), [lifted, setLifted] = useState(false);
+	return /* @__PURE__ */ jsxs(Reorder.Item, {
+		as: "div",
+		value,
+		dragListener: false,
+		dragControls: drag,
+		"data-lifted": lifted || void 0,
+		onDragStart: () => setLifted(true),
+		onDragEnd: () => setLifted(false),
+		className: "ui-rowlist-row",
+		style: { paddingLeft: 4 + Math.min(depth, 5) * 20 },
+		layout: "position",
+		children: [children, grip && /* @__PURE__ */ jsx("button", {
+			type: "button",
+			className: "ui-rowlist-grip",
+			"data-no-drag": true,
+			"aria-label": grip,
+			"aria-roledescription": "Drag, or use the arrow keys",
+			onPointerDown: (e) => {
+				e.preventDefault();
+				drag.start(e);
+			},
+			onKeyDown: (e) => {
+				const by = {
+					ArrowUp: -1,
+					ArrowDown: 1
+				}[e.key];
+				if (by) {
+					e.preventDefault();
+					onMove(by);
+				}
+			},
+			children: /* @__PURE__ */ jsx(Icon, { name: "grip" })
+		})]
+	});
+}
+export { ACCENT_HUES, APPS, AREA_COLOURS, ActionSheet, Amount, AreaMark, BackupLine, BackupSettings, Banner, BarChart, BigNumber, Button, Check, Chip, ChipRow, ConfirmDialog, CrashBoundary, CrashScreen, DayHours, DayLine, Dock, Dot, EmptyState, FINGER, FloatingAction, Group, Guide, GuideNotice, HOLD_MS, HoldMenu, ICON_NAMES, ICON_STROKE, Icon, IconButton, InlineError, LIFE_AREAS, LargeHeader, LifeAreaList, LineChart, LineKey, MatchAreas, Mode, ModeBar, More, MoveTo, NowHero, NowMark, NumberField, Pager, PagerDots, Peek, PeekItem, Progress, PullUp, REMIND_AFTER, REMIND_DEFAULT, Ring, Row, RowList, SOFT, SearchField, Section, Segmented, SetUpCard, Sheet, Sparkline, Stat, StepProgress, Stepper, StorageBanner, SwipeRow, TIMER_NOTE, TRACK, Tab, TabBar, TextField, Timeline, TimelineGap, TimelineItem, TimelineNow, TimerScreen, ToastHost, Toggle, Toolbar, UpdatePrompt, Wordmark, accent, areaVar, atRest, backupDay, backupDue, backupText, clockText, closes, colours, copyText, cutAt, dayScale, draftDay, draftStore, elapsed, fitTitle, fitView, flight, fonts, forget, formatNumber, gather, heightOf, hitArea, hourLabels, hourText, hourTicks, iconSizes, intent, jumped, keepFocus, keepInside, leftToGo, lifeArea, lifeAreaNamed, lookAt, markAt, motion, nowEdge, pageAt, parseNumber, pastedLines, pauseClock, placeNames, radius, ranges, readWhatWorks, remaining, remindText, resumeClock, roll, rubber, rubberZoom, soft, soften, space, startClock, stopFor, textWidth, ticks, toast, type, unrubber, useCamera, useDraft, useGuide, useKept, useNow, useResume, useSetUpCard, useWakeLock, usesText, widestGap, widthOf, zoomAbout };

@@ -5,13 +5,14 @@ The design system shared by three personal apps: Weekly, skilltree and Ledger. C
 - `DESIGN.md`: principles, values and why they are what they are
 - `INTERACTION.md`: gestures, movement, modes, leaving and coming back, a new version, backups, timers, the status bar
 - `CONCEPTS.md`: the design concepts to choose from (run 2)
+- `GUIDE.md`: guided flows for adding something step by step, from a template or from a text (`?view=flow` in the specimen)
 - `npm run dev`: every token and component in every state, on http://localhost:5198 (`?theme=light`, `?app=ledger`)
 - `npm run check`: types, lint, tests and the contrast of every colour pair
 
 ## Use it
 
 ```sh
-npm i github:MasterAzaroth/arsenal-ui#v0.11.2
+npm i github:MasterAzaroth/arsenal-ui#v0.12.0
 ```
 
 ```css
@@ -37,7 +38,7 @@ React 19 and Motion come from the app.
 
 ## Versions in use
 
-All three apps are on 0.11.2, and stay on one version from now on: a change that one of them needs is released here and goes into all three, with pictures from before and after. The older tags stay, but nothing uses them any more.
+All three apps are on 0.12.0, and stay on one version from now on: a change that one of them needs is released here and goes into all three, with pictures from before and after. The older tags stay, but nothing uses them any more.
 
 What all three do the same way lives here too, as long as it needs no data: the life areas with their switches and the steps to match one's own areas to them (`areas.ts`), the screen for when something breaks, when a backup is due and what the reminder says (`backup.ts`), its line, the Backup section in Settings, the storage warning, the update prompt and the sentence about timers (only Ledger has any). The apps hand in dates and numbers and keep how a backup is made, stored and restored to themselves.
 

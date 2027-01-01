@@ -545,4 +545,88 @@
   .ui-timer-note { margin-top: 24px; text-align: center; font-size: 0.8125rem; line-height: 1.125rem; color: var(--text-secondary); text-wrap: balance; }
   .ui-timer :is(.ui-mode-bar, .ui-timer-controls, .ui-timer-line, .ui-timer-extra) { transition: opacity 800ms var(--enter); }
   .ui-timer[data-calm] :is(.ui-mode-bar, .ui-timer-controls, .ui-timer-line, .ui-timer-extra) { opacity: 0.3; }
+
+  /* ---- guided flows ---- */
+
+  .ui-guide { background: var(--bg); }
+  .ui-guide-bar { flex: none; display: flex; align-items: center; min-height: 44px; padding: var(--safe-t) 4px 0; }
+  .ui-guide-bar > .ui-button { height: 44px; }
+  .ui-guide-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1.0625rem; line-height: 1.375rem; font-weight: 600; }
+  .ui-guide-progress { flex: none; padding: 0 16px; }
+  .ui-guide-progress > ol { display: flex; gap: 4px; }
+  .ui-guide-progress li { flex: 1; min-width: 0; }
+  .ui-guide-progress button { display: flex; align-items: center; width: 100%; height: 44px; margin: -12px 0 -14px; }
+  .ui-guide-progress button:active { opacity: 0.6; }
+  .ui-guide-progress i { position: relative; width: 100%; height: 3px; border-radius: 2px; overflow: clip; background: var(--surface-3); }
+  .ui-guide-progress i::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--accent-mark); transform-origin: 0 50%; transform: scaleX(var(--done)); transition: transform var(--base) var(--enter); }
+  .ui-guide-progress i[data-state="past"]::after { background: var(--text-tertiary); }
+  .ui-guide-progress > p { display: flex; justify-content: space-between; gap: 16px; font-size: 0.8125rem; line-height: 1.125rem; color: var(--text-tertiary); pointer-events: none; }
+  .ui-guide-progress strong { font-weight: 600; color: var(--text-primary); }
+  .ui-guide-progress span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .ui-guide-scroll { animation: ui-guide-in var(--base) var(--enter); }
+  .ui-guide-scroll[data-still="true"] { touch-action: pan-x; }
+  @keyframes ui-guide-in { from { opacity: 0; transform: translateY(8px); } }
+  @media (prefers-reduced-motion: reduce) { .ui-guide-scroll { animation: none; } }
+  .ui-guide-page { display: flex; flex-direction: column; gap: 24px; padding: 20px 16px 24px; }
+  .ui-guide-page .ui-section + .ui-section { margin-top: 0; }
+  .ui-guide-head { display: flex; flex-direction: column; gap: 4px; }
+  .ui-guide-title { font-size: 1.75rem; line-height: 2.125rem; font-weight: 700; text-wrap: balance; overflow-wrap: anywhere; outline: none; }
+  .ui-guide-hint { font-size: 1.0625rem; line-height: 1.375rem; color: var(--text-secondary); text-wrap: pretty; }
+  .ui-guide-foot { flex: none; display: flex; flex-direction: column; gap: 8px; padding: 8px 16px 0; }
+  .ui-guide-foot > .ui-error { margin: 0; }
+  .ui-guide-buttons { display: flex; gap: 8px; }
+  .ui-guide-buttons > .ui-button { flex: 1; padding: 0 12px; }
+  .ui-guide-buttons > .ui-guide-back { flex: 0 0 96px; }
+
+  .ui-guide-start { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; justify-content: space-between; gap: 32px; padding: 20px 16px 0; touch-action: pan-x; }
+  .ui-guide-doors { display: flex; flex-direction: column; gap: 8px; }
+  .ui-guide-door { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 76px; padding: 12px 12px 12px 16px; border-radius: var(--r-group); background: var(--surface-1); text-align: left; color: var(--text-secondary); box-shadow: inset 0 0 0 var(--hairline-width) var(--hairline); transition: transform var(--fast) var(--enter), opacity var(--fast) var(--enter); }
+  .ui-guide-door:active { transform: scale(0.98); opacity: 0.7; }
+  .ui-guide-door > span { flex: 1; min-width: 0; font-size: 0.8125rem; line-height: 1.125rem; }
+  .ui-guide-door strong { display: block; font-size: 1.0625rem; line-height: 1.375rem; font-weight: 600; color: var(--text-primary); }
+  .ui-guide-door span > span { display: block; margin-top: 2px; }
+  .ui-guide-door[data-main] { min-height: 92px; background: var(--accent); color: var(--accent-on); box-shadow: none; }
+  .ui-guide-door[data-main] strong { color: inherit; }
+  .ui-guide-draft { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; padding: 16px; border-radius: var(--r-group); background: var(--surface-1); box-shadow: inset 0 0 0 var(--hairline-width) var(--hairline); font-size: 0.8125rem; line-height: 1.125rem; color: var(--text-secondary); }
+  .ui-guide-draft strong { font-size: 1.0625rem; line-height: 1.375rem; font-weight: 600; color: var(--text-primary); overflow-wrap: anywhere; }
+  .ui-guide-template { display: flex; align-items: center; }
+  .ui-guide-template > .ui-row { flex: 1; min-width: 0; }
+
+  .ui-guide-label { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
+  .ui-guide-label > .ui-label { margin: 0; }
+  .ui-guide-label > .ui-button { margin-right: -12px; }
+  .ui-guide-text { display: block; width: 100%; padding: 12px; border-radius: var(--r-control); background: var(--surface-3); color: var(--text-primary); font-size: 1rem; line-height: 1.375rem; resize: none; outline: none; user-select: text; -webkit-user-select: text; }
+  .ui-guide-text:focus { outline: 2px solid var(--lilac-mark); outline-offset: -1px; }
+  .ui-guide-text::placeholder { color: var(--text-tertiary); }
+  .ui-guide-text[data-big] { min-height: 260px; height: 42dvh; }
+  .ui-guide-lines-title { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 0.8125rem; line-height: 1.125rem; font-weight: 600; color: var(--text-secondary); }
+  .ui-guide-lines-title[data-tone="danger"] { color: var(--danger); }
+  .ui-row.ui-guide-line { align-items: baseline; }
+  .ui-guide-line > span:first-child { flex: none; min-width: 56px; font-size: 0.8125rem; line-height: 1.125rem; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+  .ui-guide-line > .ui-row-text { overflow-wrap: anywhere; text-wrap: pretty; }
+  .ui-guide-notice { display: flex; flex-direction: column; gap: 4px; padding: 16px; border-radius: var(--r-group); background: var(--surface-1); box-shadow: inset 0 0 0 var(--hairline-width) var(--hairline); overflow-wrap: anywhere; }
+  .ui-guide-notice[data-open] { box-shadow: inset 0 0 0 1px var(--warning); }
+  .ui-guide-notice strong { font-weight: 600; }
+  .ui-guide-notice > .ui-guide-hint { font-size: 0.9375rem; line-height: 1.25rem; }
+  .ui-guide-choices { display: flex; flex-wrap: wrap; gap: 12px 8px; margin-top: 8px; }
+
+  .ui-rowlist { border-radius: var(--r-group); background: var(--surface-1); overflow: clip; box-shadow: inset 0 0 0 var(--hairline-width) var(--hairline); }
+  .ui-rowlist-row { position: relative; display: flex; align-items: center; min-height: 52px; padding: 0 4px; background: var(--surface-1); box-shadow: inset 0 calc(-1 * var(--hairline-width)) 0 var(--hairline); }
+  .ui-rowlist-row:last-child { box-shadow: none; }
+  .ui-rowlist-row[data-lifted] { background: var(--surface-3); border-radius: var(--r-control); }
+  .ui-rowlist-input { flex: 1; min-width: 0; align-self: stretch; padding: 0 8px 0 12px; background: none; border: 0; outline: none; color: var(--text-primary); font-size: 1.0625rem; line-height: 1.375rem; text-overflow: ellipsis; }
+  .ui-rowlist-input::placeholder { color: var(--text-tertiary); }
+  .ui-rowlist-gap { flex: none; display: grid; place-items: center; width: 44px; height: 44px; color: var(--text-tertiary); }
+  :is(.ui-rowlist-gap, .ui-rowlist-lead) + .ui-rowlist-input { padding-left: 0; }
+  .ui-rowlist-grip, .ui-rowlist-clear, .ui-rowlist-lead { flex: none; display: grid; place-items: center; width: 44px; height: 44px; color: var(--text-tertiary); }
+  .ui-rowlist-grip { touch-action: none; cursor: grab; }
+  /* Only in the row I'm typing in. */
+  .ui-rowlist-row:not(:focus-within) > .ui-rowlist-clear { display: none; }
+
+  .ui-setup { display: flex; flex-direction: column; gap: 4px; padding: 4px 16px 16px; border-radius: var(--r-group); background: var(--surface-1); box-shadow: inset 0 0 0 var(--hairline-width) var(--hairline); text-align: left; }
+  .ui-setup > div { display: flex; align-items: center; justify-content: space-between; margin-right: -12px; }
+  .ui-setup h2 { font-size: 1.0625rem; line-height: 1.375rem; font-weight: 600; }
+  .ui-setup > p { color: var(--text-secondary); font-size: 0.9375rem; line-height: 1.25rem; text-wrap: pretty; }
+  .ui-setup > .ui-button { margin-top: 12px; }
 }

@@ -114,6 +114,17 @@ A web app can't ring while it is closed or the phone is locked, but its timers g
 
 What I change nearly every time comes first. The rest is behind one row, `More`, which stays as I left it and hints at what is filled in there.
 
+## Guided flows
+
+Adding something bigger (a skill, a training program, the basics of a week) is a mode of its own, with one question or one list per screen. The button that says "New …" opens the flow; the app's editor is one tap away in its top corner. It opens from a button, never from a sheet that stays open below it, and never from another mode.
+
+- Leaving keeps a draft, always and without asking. It is offered the next time, with what's in it and when it was changed. It is not data: no list, count or backup knows it.
+- Templates are an offer, never a step. "Starters" came with the app, "My templates" are saved ones.
+- A text from Claude is checked line by line and shown before anything is saved. What isn't clear is asked there, never decided silently.
+- Nothing is stored before "Save". After it, what was made is open, and "Add another" is offered where Undo is.
+
+`GUIDE.md` has the screens and how to build one.
+
 ## Dots
 
 `PagerDots` can be tapped when they are the visible twin of swiping. In a mode that has a list of its steps they only show where I am: a dot is smaller than a fingertip, and a miss would turn the page.
