@@ -15,11 +15,11 @@ export function stopFor(shown: number, speed: number, heights: Record<PullStop, 
  * A panel that is always there, over a map for example. At `peek` only its head shows; pulled up it stops halfway and at the top.
  * It never blocks the page behind it, except at the very top. The grabber is a button, for everyone who doesn't pull.
  */
-export function PullUp({ stop, onStop, head, children, label, onPeek, below = 'calc(var(--tab-bar) + var(--safe-b))' }: {
+export function PullUp({ stop, onStop, head, children, label, onPeek, below = 'calc(var(--tab-bar) + var(--safe-b) + var(--dock, 0px))' }: {
   stop: PullStop; onStop: (stop: PullStop) => void; /** What shows at `peek`. */ head: ReactNode; children?: ReactNode; label: string;
   /** Tells how tall it is at `peek` and half open, in px, so the page can keep clear of it. */
   onPeek?: (peek: number, half: number) => void;
-  /** What it stands on. */
+  /** What it stands on: the tab bar, and the `Dock` if there is one. */
   below?: string;
 }) {
   const still = useReducedMotion() ?? false;
@@ -47,6 +47,8 @@ export function PullUp({ stop, onStop, head, children, label, onPeek, below = 'c
     addEventListener('resize', measure);
     return () => { watch.disconnect(); removeEventListener('resize', measure); };
   }, [measure]);
+  // A dock that comes or goes changes the room above it.
+  useLayoutEffect(measure);
   // Only when they change, not on every render of the page.
   useEffect(() => { now.current.onPeek?.(heights.peek, heights.half); }, [heights.peek, heights.half]);
 

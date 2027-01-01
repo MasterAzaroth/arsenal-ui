@@ -4970,7 +4970,7 @@ function stopFor(shown, speed, heights) {
 * A panel that is always there, over a map for example. At `peek` only its head shows; pulled up it stops halfway and at the top.
 * It never blocks the page behind it, except at the very top. The grabber is a button, for everyone who doesn't pull.
 */
-function PullUp({ stop, onStop, head, children, label, onPeek, below = "calc(var(--tab-bar) + var(--safe-b))" }) {
+function PullUp({ stop, onStop, head, children, label, onPeek, below = "calc(var(--tab-bar) + var(--safe-b) + var(--dock, 0px))" }) {
 	const still = useReducedMotion() ?? false;
 	const panel = useRef(null), top = useRef(null), list = useRef(null), inner = useRef(null);
 	const [heights, setHeights] = useState({
@@ -5018,6 +5018,7 @@ function PullUp({ stop, onStop, head, children, label, onPeek, below = "calc(var
 			removeEventListener("resize", measure);
 		};
 	}, [measure]);
+	useLayoutEffect(measure);
 	useEffect(() => {
 		now.current.onPeek?.(heights.peek, heights.half);
 	}, [heights.peek, heights.half]);

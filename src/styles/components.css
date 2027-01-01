@@ -307,7 +307,7 @@
   .ui-pull-dim { position: fixed; inset: 0; z-index: 21; background: var(--scrim); }
   .ui-pull {
     position: fixed; left: 0; right: 0; bottom: var(--pull-below); z-index: 22; display: flex; flex-direction: column; max-width: 560px; margin: 0 auto;
-    max-height: calc(100dvh - var(--safe-t) - 52px - var(--tab-bar) - var(--safe-b)); border-radius: var(--r-sheet) var(--r-sheet) 0 0; background: var(--surface-1); box-shadow: var(--float); will-change: transform; touch-action: none;
+    max-height: calc(100dvh - var(--safe-t) - 52px - var(--tab-bar) - var(--safe-b) - var(--dock, 0px)); border-radius: var(--r-sheet) var(--r-sheet) 0 0; background: var(--surface-1); box-shadow: var(--float); will-change: transform; touch-action: none;
   }
   .ui-pull::after { content: ""; position: absolute; inset: 0; border: var(--hairline-width) solid var(--hairline-strong); border-bottom: 0; border-radius: inherit; pointer-events: none; }
   /* What it stands on hides the part that is still below. */

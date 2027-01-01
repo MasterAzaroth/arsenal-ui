@@ -14,6 +14,6 @@ export declare function PullUp({ stop, onStop, head, children, label, onPeek, be
     label: string;
     /** Tells how tall it is at `peek` and half open, in px, so the page can keep clear of it. */
     onPeek?: (peek: number, half: number) => void;
-    /** What it stands on. */
+    /** What it stands on: the tab bar, and the `Dock` if there is one. */
     below?: string;
 }): import("react").JSX.Element;
