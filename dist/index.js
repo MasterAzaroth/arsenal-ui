@@ -1,8 +1,63 @@
 import { ACCENT_HUES, APPS, AREA_COLOURS, ICON_STROKE, SOFT, TRACK, accent, colours, fonts, iconSizes, motion, radius, soften, space, type } from "./tokens.js";
-import { Children, createContext, createElement, forwardRef, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { Children, Component, createContext, createElement, forwardRef, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
 import { AnimatePresence, animate, motion as motion$1, useDragControls, useIsPresent, useMotionValue, usePresence, useReducedMotion, useTransform } from "motion/react";
 import { createPortal } from "react-dom";
+// src/areas.ts
+var LIFE_AREAS = [
+	{
+		key: "body",
+		name: "Body",
+		colour: "orange"
+	},
+	{
+		key: "mind",
+		name: "Mind",
+		colour: "violet"
+	},
+	{
+		key: "creative",
+		name: "Creative",
+		colour: "pink"
+	},
+	{
+		key: "people",
+		name: "People",
+		colour: "teal"
+	},
+	{
+		key: "home",
+		name: "Home",
+		colour: "blue"
+	},
+	{
+		key: "craft",
+		name: "Craft",
+		colour: "red"
+	},
+	{
+		key: "money",
+		name: "Money",
+		colour: "yellow"
+	},
+	{
+		key: "nature",
+		name: "Nature",
+		colour: "green"
+	}
+];
+/** What an app stored. A key it doesn't know, from a newer version perhaps, is an area of one's own. */
+var lifeArea = (key) => LIFE_AREAS.find((a) => a.key === key);
+/** The life area with this name, however it was typed. */
+var lifeAreaNamed = (name) => {
+	const n = name.trim().toLowerCase();
+	return LIFE_AREAS.find((a) => a.name.toLowerCase() === n);
+};
+var areaVar = (colour) => `var(--area-${colour})`;
+/** "12 tasks, 2 goals" from what an app counted. Nothing that isn't there. */
+function usesText(uses) {
+	return uses.filter(([n]) => n > 0).map(([n, one, many]) => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`).join(", ");
+}
 // src/numbers.ts
 /** "72,5" and "72.5" both mean 72.5. `null`: empty. `undefined`: not a number (yet). */
 function parseNumber(text) {
@@ -741,7 +796,7 @@ function createLucideIcon(iconDataOrName, iconNode = [], aliases = []) {
 	return Component;
 }
 // node_modules/lucide-react/dist/esm/icons/archive.mjs
-var __iconData$80 = {
+var __iconData$89 = {
 	name: "archive",
 	size: 24,
 	node: [
@@ -763,10 +818,10 @@ var __iconData$80 = {
 		}]
 	]
 };
-__iconData$80.node;
-var Archive = createLucideIcon(__iconData$80);
+__iconData$89.node;
+var Archive = createLucideIcon(__iconData$89);
 // node_modules/lucide-react/dist/esm/icons/arrow-left-right.mjs
-var __iconData$79 = {
+var __iconData$88 = {
 	name: "arrow-left-right",
 	size: 24,
 	node: [
@@ -788,10 +843,10 @@ var __iconData$79 = {
 		}]
 	]
 };
-__iconData$79.node;
-var ArrowLeftRight = createLucideIcon(__iconData$79);
+__iconData$88.node;
+var ArrowLeftRight = createLucideIcon(__iconData$88);
 // node_modules/lucide-react/dist/esm/icons/arrow-right.mjs
-var __iconData$78 = {
+var __iconData$87 = {
 	name: "arrow-right",
 	size: 24,
 	node: [["path", {
@@ -802,10 +857,10 @@ var __iconData$78 = {
 		key: "xquz4c"
 	}]]
 };
-__iconData$78.node;
-var ArrowRight = createLucideIcon(__iconData$78);
+__iconData$87.node;
+var ArrowRight = createLucideIcon(__iconData$87);
 // node_modules/lucide-react/dist/esm/icons/arrow-up.mjs
-var __iconData$77 = {
+var __iconData$86 = {
 	name: "arrow-up",
 	size: 24,
 	node: [["path", {
@@ -816,10 +871,10 @@ var __iconData$77 = {
 		key: "x0mq9r"
 	}]]
 };
-__iconData$77.node;
-var ArrowUp = createLucideIcon(__iconData$77);
+__iconData$86.node;
+var ArrowUp = createLucideIcon(__iconData$86);
 // node_modules/lucide-react/dist/esm/icons/ban.mjs
-var __iconData$76 = {
+var __iconData$85 = {
 	name: "ban",
 	size: 24,
 	node: [["circle", {
@@ -832,10 +887,10 @@ var __iconData$76 = {
 		key: "196cmz"
 	}]]
 };
-__iconData$76.node;
-var Ban = createLucideIcon(__iconData$76);
+__iconData$85.node;
+var Ban = createLucideIcon(__iconData$85);
 // node_modules/lucide-react/dist/esm/icons/barcode.mjs
-var __iconData$75 = {
+var __iconData$84 = {
 	name: "barcode",
 	size: 24,
 	node: [
@@ -861,10 +916,10 @@ var __iconData$75 = {
 		}]
 	]
 };
-__iconData$75.node;
-var Barcode = createLucideIcon(__iconData$75);
+__iconData$84.node;
+var Barcode = createLucideIcon(__iconData$84);
 // node_modules/lucide-react/dist/esm/icons/book-open.mjs
-var __iconData$74 = {
+var __iconData$83 = {
 	name: "book-open",
 	size: 24,
 	node: [["path", {
@@ -875,10 +930,51 @@ var __iconData$74 = {
 		key: "1hjely"
 	}]]
 };
-__iconData$74.node;
-var BookOpen = createLucideIcon(__iconData$74);
+__iconData$83.node;
+var BookOpen = createLucideIcon(__iconData$83);
+// node_modules/lucide-react/dist/esm/icons/brain.mjs
+var __iconData$82 = {
+	name: "brain",
+	size: 24,
+	node: [
+		["path", {
+			d: "M12 18V5",
+			key: "adv99a"
+		}],
+		["path", {
+			d: "M15 13a4.17 4.17 0 0 1-3-4 4.17 4.17 0 0 1-3 4",
+			key: "1e3is1"
+		}],
+		["path", {
+			d: "M17.707 6.294A3 3 0 1 0 12 5a3 3 0 1 0-5.707 1.294",
+			key: "8yzyd4"
+		}],
+		["path", {
+			d: "M17.996 5.125a4 4 0 0 1 2.526 5.77",
+			key: "s06k2q"
+		}],
+		["path", {
+			d: "M18 18a4 4 0 0 0 2-7.465",
+			key: "152b8r"
+		}],
+		["path", {
+			d: "M19.967 17.482a4 4 0 1 1-7.967.517 4 4 0 1 1-7.967-.517",
+			key: "1nnhda"
+		}],
+		["path", {
+			d: "M6 18a4 4 0 0 1-2-7.465",
+			key: "1rafy3"
+		}],
+		["path", {
+			d: "M6.004 5.125a4 4 0 0 0-2.526 5.77",
+			key: "1ts0zl"
+		}]
+	]
+};
+__iconData$82.node;
+var Brain = createLucideIcon(__iconData$82);
 // node_modules/lucide-react/dist/esm/icons/calendar-days.mjs
-var __iconData$73 = {
+var __iconData$81 = {
 	name: "calendar-days",
 	size: 24,
 	node: [
@@ -928,10 +1024,10 @@ var __iconData$73 = {
 		}]
 	]
 };
-__iconData$73.node;
-var CalendarDays = createLucideIcon(__iconData$73);
+__iconData$81.node;
+var CalendarDays = createLucideIcon(__iconData$81);
 // node_modules/lucide-react/dist/esm/icons/calendar.mjs
-var __iconData$72 = {
+var __iconData$80 = {
 	name: "calendar",
 	size: 24,
 	node: [
@@ -957,10 +1053,10 @@ var __iconData$72 = {
 		}]
 	]
 };
-__iconData$72.node;
-var Calendar = createLucideIcon(__iconData$72);
+__iconData$80.node;
+var Calendar = createLucideIcon(__iconData$80);
 // node_modules/lucide-react/dist/esm/icons/camera.mjs
-var __iconData$71 = {
+var __iconData$79 = {
 	name: "camera",
 	size: 24,
 	node: [["path", {
@@ -973,10 +1069,10 @@ var __iconData$71 = {
 		key: "1vg3eu"
 	}]]
 };
-__iconData$71.node;
-var Camera = createLucideIcon(__iconData$71);
+__iconData$79.node;
+var Camera = createLucideIcon(__iconData$79);
 // node_modules/lucide-react/dist/esm/icons/chart-column.mjs
-var __iconData$70 = {
+var __iconData$78 = {
 	name: "chart-column",
 	size: 24,
 	node: [
@@ -999,10 +1095,10 @@ var __iconData$70 = {
 	],
 	aliases: ["bar-chart-3"]
 };
-__iconData$70.node;
-var ChartColumn = createLucideIcon(__iconData$70);
+__iconData$78.node;
+var ChartColumn = createLucideIcon(__iconData$78);
 // node_modules/lucide-react/dist/esm/icons/chart-gantt.mjs
-var __iconData$69 = {
+var __iconData$77 = {
 	name: "chart-gantt",
 	size: 24,
 	node: [
@@ -1024,10 +1120,10 @@ var __iconData$69 = {
 		}]
 	]
 };
-__iconData$69.node;
-var ChartGantt = createLucideIcon(__iconData$69);
+__iconData$77.node;
+var ChartGantt = createLucideIcon(__iconData$77);
 // node_modules/lucide-react/dist/esm/icons/check.mjs
-var __iconData$68 = {
+var __iconData$76 = {
 	name: "check",
 	size: 24,
 	node: [["path", {
@@ -1035,10 +1131,10 @@ var __iconData$68 = {
 		key: "1gmf2c"
 	}]]
 };
-__iconData$68.node;
-var Check$1 = createLucideIcon(__iconData$68);
+__iconData$76.node;
+var Check$1 = createLucideIcon(__iconData$76);
 // node_modules/lucide-react/dist/esm/icons/chevron-down.mjs
-var __iconData$67 = {
+var __iconData$75 = {
 	name: "chevron-down",
 	size: 24,
 	node: [["path", {
@@ -1046,10 +1142,10 @@ var __iconData$67 = {
 		key: "qrunsl"
 	}]]
 };
-__iconData$67.node;
-var ChevronDown = createLucideIcon(__iconData$67);
+__iconData$75.node;
+var ChevronDown = createLucideIcon(__iconData$75);
 // node_modules/lucide-react/dist/esm/icons/chevron-left.mjs
-var __iconData$66 = {
+var __iconData$74 = {
 	name: "chevron-left",
 	size: 24,
 	node: [["path", {
@@ -1057,10 +1153,10 @@ var __iconData$66 = {
 		key: "1wnfg3"
 	}]]
 };
-__iconData$66.node;
-var ChevronLeft = createLucideIcon(__iconData$66);
+__iconData$74.node;
+var ChevronLeft = createLucideIcon(__iconData$74);
 // node_modules/lucide-react/dist/esm/icons/chevron-right.mjs
-var __iconData$65 = {
+var __iconData$73 = {
 	name: "chevron-right",
 	size: 24,
 	node: [["path", {
@@ -1068,10 +1164,10 @@ var __iconData$65 = {
 		key: "mthhwq"
 	}]]
 };
-__iconData$65.node;
-var ChevronRight = createLucideIcon(__iconData$65);
+__iconData$73.node;
+var ChevronRight = createLucideIcon(__iconData$73);
 // node_modules/lucide-react/dist/esm/icons/chevron-up.mjs
-var __iconData$64 = {
+var __iconData$72 = {
 	name: "chevron-up",
 	size: 24,
 	node: [["path", {
@@ -1079,10 +1175,10 @@ var __iconData$64 = {
 		key: "153udz"
 	}]]
 };
-__iconData$64.node;
-var ChevronUp = createLucideIcon(__iconData$64);
+__iconData$72.node;
+var ChevronUp = createLucideIcon(__iconData$72);
 // node_modules/lucide-react/dist/esm/icons/circle-check.mjs
-var __iconData$63 = {
+var __iconData$71 = {
 	name: "circle-check",
 	size: 24,
 	node: [["circle", {
@@ -1096,10 +1192,10 @@ var __iconData$63 = {
 	}]],
 	aliases: ["check-circle-2"]
 };
-__iconData$63.node;
-var CircleCheck = createLucideIcon(__iconData$63);
+__iconData$71.node;
+var CircleCheck = createLucideIcon(__iconData$71);
 // node_modules/lucide-react/dist/esm/icons/circle.mjs
-var __iconData$62 = {
+var __iconData$70 = {
 	name: "circle",
 	size: 24,
 	node: [["circle", {
@@ -1109,10 +1205,10 @@ var __iconData$62 = {
 		key: "1mglay"
 	}]]
 };
-__iconData$62.node;
-var Circle = createLucideIcon(__iconData$62);
+__iconData$70.node;
+var Circle = createLucideIcon(__iconData$70);
 // node_modules/lucide-react/dist/esm/icons/clipboard-paste.mjs
-var __iconData$61 = {
+var __iconData$69 = {
 	name: "clipboard-paste",
 	size: 24,
 	node: [
@@ -1142,10 +1238,10 @@ var __iconData$61 = {
 		}]
 	]
 };
-__iconData$61.node;
-var ClipboardPaste = createLucideIcon(__iconData$61);
+__iconData$69.node;
+var ClipboardPaste = createLucideIcon(__iconData$69);
 // node_modules/lucide-react/dist/esm/icons/clock.mjs
-var __iconData$60 = {
+var __iconData$68 = {
 	name: "clock",
 	size: 24,
 	node: [["circle", {
@@ -1158,10 +1254,10 @@ var __iconData$60 = {
 		key: "mmk7yg"
 	}]]
 };
-__iconData$60.node;
-var Clock = createLucideIcon(__iconData$60);
+__iconData$68.node;
+var Clock = createLucideIcon(__iconData$68);
 // node_modules/lucide-react/dist/esm/icons/cloud-fog.mjs
-var __iconData$59 = {
+var __iconData$67 = {
 	name: "cloud-fog",
 	size: 24,
 	node: [
@@ -1179,10 +1275,37 @@ var __iconData$59 = {
 		}]
 	]
 };
-__iconData$59.node;
-var CloudFog = createLucideIcon(__iconData$59);
+__iconData$67.node;
+var CloudFog = createLucideIcon(__iconData$67);
+// node_modules/lucide-react/dist/esm/icons/coins.mjs
+var __iconData$66 = {
+	name: "coins",
+	size: 24,
+	node: [
+		["path", {
+			d: "M13.744 17.736a6 6 0 1 1-7.48-7.48",
+			key: "bq4yh3"
+		}],
+		["path", {
+			d: "M15 6h1v4",
+			key: "11y1tn"
+		}],
+		["path", {
+			d: "m6.134 14.768.866-.5 2 3.464",
+			key: "17snzx"
+		}],
+		["circle", {
+			cx: "16",
+			cy: "8",
+			r: "6",
+			key: "14bfc9"
+		}]
+	]
+};
+__iconData$66.node;
+var Coins = createLucideIcon(__iconData$66);
 // node_modules/lucide-react/dist/esm/icons/copy.mjs
-var __iconData$58 = {
+var __iconData$65 = {
 	name: "copy",
 	size: 24,
 	node: [["rect", {
@@ -1198,10 +1321,10 @@ var __iconData$58 = {
 		key: "zix9uf"
 	}]]
 };
-__iconData$58.node;
-var Copy = createLucideIcon(__iconData$58);
+__iconData$65.node;
+var Copy = createLucideIcon(__iconData$65);
 // node_modules/lucide-react/dist/esm/icons/crown.mjs
-var __iconData$57 = {
+var __iconData$64 = {
 	name: "crown",
 	size: 24,
 	node: [["path", {
@@ -1212,10 +1335,10 @@ var __iconData$57 = {
 		key: "11awu3"
 	}]]
 };
-__iconData$57.node;
-var Crown = createLucideIcon(__iconData$57);
+__iconData$64.node;
+var Crown = createLucideIcon(__iconData$64);
 // node_modules/lucide-react/dist/esm/icons/delete.mjs
-var __iconData$56 = {
+var __iconData$63 = {
 	name: "delete",
 	size: 24,
 	node: [
@@ -1233,10 +1356,10 @@ var __iconData$56 = {
 		}]
 	]
 };
-__iconData$56.node;
-var Delete = createLucideIcon(__iconData$56);
+__iconData$63.node;
+var Delete = createLucideIcon(__iconData$63);
 // node_modules/lucide-react/dist/esm/icons/download.mjs
-var __iconData$55 = {
+var __iconData$62 = {
 	name: "download",
 	size: 24,
 	node: [
@@ -1254,10 +1377,10 @@ var __iconData$55 = {
 		}]
 	]
 };
-__iconData$55.node;
-var Download = createLucideIcon(__iconData$55);
+__iconData$62.node;
+var Download = createLucideIcon(__iconData$62);
 // node_modules/lucide-react/dist/esm/icons/droplet.mjs
-var __iconData$54 = {
+var __iconData$61 = {
 	name: "droplet",
 	size: 24,
 	node: [["path", {
@@ -1265,10 +1388,10 @@ var __iconData$54 = {
 		key: "jbeoh6"
 	}]]
 };
-__iconData$54.node;
-var Droplet = createLucideIcon(__iconData$54);
+__iconData$61.node;
+var Droplet = createLucideIcon(__iconData$61);
 // node_modules/lucide-react/dist/esm/icons/dumbbell.mjs
-var __iconData$53 = {
+var __iconData$60 = {
 	name: "dumbbell",
 	size: 24,
 	node: [
@@ -1294,10 +1417,10 @@ var __iconData$53 = {
 		}]
 	]
 };
-__iconData$53.node;
-var Dumbbell = createLucideIcon(__iconData$53);
+__iconData$60.node;
+var Dumbbell = createLucideIcon(__iconData$60);
 // node_modules/lucide-react/dist/esm/icons/ellipsis.mjs
-var __iconData$52 = {
+var __iconData$59 = {
 	name: "ellipsis",
 	size: 24,
 	node: [
@@ -1322,10 +1445,10 @@ var __iconData$52 = {
 	],
 	aliases: ["more-horizontal"]
 };
-__iconData$52.node;
-var Ellipsis = createLucideIcon(__iconData$52);
+__iconData$59.node;
+var Ellipsis = createLucideIcon(__iconData$59);
 // node_modules/lucide-react/dist/esm/icons/face-grinning.mjs
-var __iconData$51 = {
+var __iconData$58 = {
 	name: "face-grinning",
 	size: 24,
 	node: [
@@ -1350,10 +1473,10 @@ var __iconData$51 = {
 	],
 	aliases: ["laugh"]
 };
-__iconData$51.node;
-var FaceGrinning = createLucideIcon(__iconData$51);
+__iconData$58.node;
+var FaceGrinning = createLucideIcon(__iconData$58);
 // node_modules/lucide-react/dist/esm/icons/face-expressionless.mjs
-var __iconData$50 = {
+var __iconData$57 = {
 	name: "face-expressionless",
 	size: 24,
 	node: [
@@ -1378,10 +1501,10 @@ var __iconData$50 = {
 	],
 	aliases: ["annoyed"]
 };
-__iconData$50.node;
-var FaceExpressionless = createLucideIcon(__iconData$50);
+__iconData$57.node;
+var FaceExpressionless = createLucideIcon(__iconData$57);
 // node_modules/lucide-react/dist/esm/icons/face-neutral.mjs
-var __iconData$49 = {
+var __iconData$56 = {
 	name: "face-neutral",
 	size: 24,
 	node: [
@@ -1406,10 +1529,10 @@ var __iconData$49 = {
 	],
 	aliases: ["meh"]
 };
-__iconData$49.node;
-var FaceNeutral = createLucideIcon(__iconData$49);
+__iconData$56.node;
+var FaceNeutral = createLucideIcon(__iconData$56);
 // node_modules/lucide-react/dist/esm/icons/face-slightly-frowning.mjs
-var __iconData$48 = {
+var __iconData$55 = {
 	name: "face-slightly-frowning",
 	size: 24,
 	node: [
@@ -1434,10 +1557,10 @@ var __iconData$48 = {
 	],
 	aliases: ["frown"]
 };
-__iconData$48.node;
-var FaceSlightlyFrowning = createLucideIcon(__iconData$48);
+__iconData$55.node;
+var FaceSlightlyFrowning = createLucideIcon(__iconData$55);
 // node_modules/lucide-react/dist/esm/icons/face-slightly-smiling.mjs
-var __iconData$47 = {
+var __iconData$54 = {
 	name: "face-slightly-smiling",
 	size: 24,
 	node: [
@@ -1462,10 +1585,10 @@ var __iconData$47 = {
 	],
 	aliases: ["smile"]
 };
-__iconData$47.node;
-var FaceSlightlySmiling = createLucideIcon(__iconData$47);
+__iconData$54.node;
+var FaceSlightlySmiling = createLucideIcon(__iconData$54);
 // node_modules/lucide-react/dist/esm/icons/flame.mjs
-var __iconData$46 = {
+var __iconData$53 = {
 	name: "flame",
 	size: 24,
 	node: [["path", {
@@ -1473,10 +1596,10 @@ var __iconData$46 = {
 		key: "1slcih"
 	}]]
 };
-__iconData$46.node;
-var Flame = createLucideIcon(__iconData$46);
+__iconData$53.node;
+var Flame = createLucideIcon(__iconData$53);
 // node_modules/lucide-react/dist/esm/icons/git-fork.mjs
-var __iconData$45 = {
+var __iconData$52 = {
 	name: "git-fork",
 	size: 24,
 	node: [
@@ -1508,10 +1631,10 @@ var __iconData$45 = {
 		}]
 	]
 };
-__iconData$45.node;
-var GitFork = createLucideIcon(__iconData$45);
+__iconData$52.node;
+var GitFork = createLucideIcon(__iconData$52);
 // node_modules/lucide-react/dist/esm/icons/grip-vertical.mjs
-var __iconData$44 = {
+var __iconData$51 = {
 	name: "grip-vertical",
 	size: 24,
 	node: [
@@ -1553,10 +1676,10 @@ var __iconData$44 = {
 		}]
 	]
 };
-__iconData$44.node;
-var GripVertical = createLucideIcon(__iconData$44);
+__iconData$51.node;
+var GripVertical = createLucideIcon(__iconData$51);
 // node_modules/lucide-react/dist/esm/icons/guitar.mjs
-var __iconData$43 = {
+var __iconData$50 = {
 	name: "guitar",
 	size: 24,
 	node: [
@@ -1578,10 +1701,45 @@ var __iconData$43 = {
 		}]
 	]
 };
-__iconData$43.node;
-var Guitar = createLucideIcon(__iconData$43);
+__iconData$50.node;
+var Guitar = createLucideIcon(__iconData$50);
+// node_modules/lucide-react/dist/esm/icons/hammer.mjs
+var __iconData$49 = {
+	name: "hammer",
+	size: 24,
+	node: [
+		["path", {
+			d: "m15 12-9.373 9.373a1 1 0 0 1-3.001-3L12 9",
+			key: "1hayfq"
+		}],
+		["path", {
+			d: "m18 15 4-4",
+			key: "16gjal"
+		}],
+		["path", {
+			d: "m21.5 11.5-1.914-1.914A2 2 0 0 1 19 8.172v-.344a2 2 0 0 0-.586-1.414l-1.657-1.657A6 6 0 0 0 12.516 3H9l1.243 1.243A6 6 0 0 1 12 8.485V10l2 2h1.172a2 2 0 0 1 1.414.586L18.5 14.5",
+			key: "15ts47"
+		}]
+	]
+};
+__iconData$49.node;
+var Hammer = createLucideIcon(__iconData$49);
+// node_modules/lucide-react/dist/esm/icons/heart-pulse.mjs
+var __iconData$48 = {
+	name: "heart-pulse",
+	size: 24,
+	node: [["path", {
+		d: "M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5",
+		key: "mvr1a0"
+	}], ["path", {
+		d: "M3.22 13H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27",
+		key: "auskq0"
+	}]]
+};
+__iconData$48.node;
+var HeartPulse = createLucideIcon(__iconData$48);
 // node_modules/lucide-react/dist/esm/icons/hexagon.mjs
-var __iconData$42 = {
+var __iconData$47 = {
 	name: "hexagon",
 	size: 24,
 	node: [["path", {
@@ -1589,10 +1747,25 @@ var __iconData$42 = {
 		key: "bp440h"
 	}]]
 };
-__iconData$42.node;
-var Hexagon = createLucideIcon(__iconData$42);
+__iconData$47.node;
+var Hexagon = createLucideIcon(__iconData$47);
+// node_modules/lucide-react/dist/esm/icons/house.mjs
+var __iconData$46 = {
+	name: "house",
+	size: 24,
+	node: [["path", {
+		d: "M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8",
+		key: "5wwlr5"
+	}], ["path", {
+		d: "M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z",
+		key: "r6nss1"
+	}]],
+	aliases: ["home"]
+};
+__iconData$46.node;
+var House = createLucideIcon(__iconData$46);
 // node_modules/lucide-react/dist/esm/icons/inbox.mjs
-var __iconData$41 = {
+var __iconData$45 = {
 	name: "inbox",
 	size: 24,
 	node: [["polyline", {
@@ -1603,10 +1776,10 @@ var __iconData$41 = {
 		key: "1gpv7n"
 	}]]
 };
-__iconData$41.node;
-var Inbox = createLucideIcon(__iconData$41);
+__iconData$45.node;
+var Inbox = createLucideIcon(__iconData$45);
 // node_modules/lucide-react/dist/esm/icons/info.mjs
-var __iconData$40 = {
+var __iconData$44 = {
 	name: "info",
 	size: 24,
 	node: [
@@ -1626,10 +1799,10 @@ var __iconData$40 = {
 		}]
 	]
 };
-__iconData$40.node;
-var Info = createLucideIcon(__iconData$40);
+__iconData$44.node;
+var Info = createLucideIcon(__iconData$44);
 // node_modules/lucide-react/dist/esm/icons/layers.mjs
-var __iconData$39 = {
+var __iconData$43 = {
 	name: "layers",
 	size: 24,
 	node: [
@@ -1648,10 +1821,24 @@ var __iconData$39 = {
 	],
 	aliases: ["layers-3"]
 };
-__iconData$39.node;
-var Layers = createLucideIcon(__iconData$39);
+__iconData$43.node;
+var Layers = createLucideIcon(__iconData$43);
+// node_modules/lucide-react/dist/esm/icons/leaf.mjs
+var __iconData$42 = {
+	name: "leaf",
+	size: 24,
+	node: [["path", {
+		d: "M11 20a10 10 0 0 0 10-10 25.9 25.9 0 0 0-1.04-7.281 1 1 0 0 0-1.755-.325C15.833 5.5 13 5.5 9.8 6.1A7 7 0 0 0 11 20",
+		key: "fqyjic"
+	}], ["path", {
+		d: "M2 21a5 5 0 0 1 2.911-4.544C7.613 15.212 8.351 15.24 11 13",
+		key: "ccekbv"
+	}]]
+};
+__iconData$42.node;
+var Leaf = createLucideIcon(__iconData$42);
 // node_modules/lucide-react/dist/esm/icons/layout-template.mjs
-var __iconData$38 = {
+var __iconData$41 = {
 	name: "layout-template",
 	size: 24,
 	node: [
@@ -1681,10 +1868,10 @@ var __iconData$38 = {
 		}]
 	]
 };
-__iconData$38.node;
-var LayoutTemplate = createLucideIcon(__iconData$38);
+__iconData$41.node;
+var LayoutTemplate = createLucideIcon(__iconData$41);
 // node_modules/lucide-react/dist/esm/icons/link.mjs
-var __iconData$37 = {
+var __iconData$40 = {
 	name: "link",
 	size: 24,
 	node: [
@@ -1702,10 +1889,10 @@ var __iconData$37 = {
 		}]
 	]
 };
-__iconData$37.node;
-var Link = createLucideIcon(__iconData$37);
+__iconData$40.node;
+var Link = createLucideIcon(__iconData$40);
 // node_modules/lucide-react/dist/esm/icons/list-filter.mjs
-var __iconData$36 = {
+var __iconData$39 = {
 	name: "list-filter",
 	size: 24,
 	node: [
@@ -1723,10 +1910,10 @@ var __iconData$36 = {
 		}]
 	]
 };
-__iconData$36.node;
-var ListFilter = createLucideIcon(__iconData$36);
+__iconData$39.node;
+var ListFilter = createLucideIcon(__iconData$39);
 // node_modules/lucide-react/dist/esm/icons/list-indent-decrease.mjs
-var __iconData$35 = {
+var __iconData$38 = {
 	name: "list-indent-decrease",
 	size: 24,
 	node: [
@@ -1749,10 +1936,10 @@ var __iconData$35 = {
 	],
 	aliases: ["outdent", "indent-decrease"]
 };
-__iconData$35.node;
-var ListIndentDecrease = createLucideIcon(__iconData$35);
+__iconData$38.node;
+var ListIndentDecrease = createLucideIcon(__iconData$38);
 // node_modules/lucide-react/dist/esm/icons/list-indent-increase.mjs
-var __iconData$34 = {
+var __iconData$37 = {
 	name: "list-indent-increase",
 	size: 24,
 	node: [
@@ -1775,10 +1962,10 @@ var __iconData$34 = {
 	],
 	aliases: ["indent", "indent-increase"]
 };
-__iconData$34.node;
-var ListIndentIncrease = createLucideIcon(__iconData$34);
+__iconData$37.node;
+var ListIndentIncrease = createLucideIcon(__iconData$37);
 // node_modules/lucide-react/dist/esm/icons/list.mjs
-var __iconData$33 = {
+var __iconData$36 = {
 	name: "list",
 	size: 24,
 	node: [
@@ -1808,10 +1995,10 @@ var __iconData$33 = {
 		}]
 	]
 };
-__iconData$33.node;
-var List = createLucideIcon(__iconData$33);
+__iconData$36.node;
+var List = createLucideIcon(__iconData$36);
 // node_modules/lucide-react/dist/esm/icons/locate-fixed.mjs
-var __iconData$32 = {
+var __iconData$35 = {
 	name: "locate-fixed",
 	size: 24,
 	node: [
@@ -1857,10 +2044,10 @@ var __iconData$32 = {
 		}]
 	]
 };
-__iconData$32.node;
-var LocateFixed = createLucideIcon(__iconData$32);
+__iconData$35.node;
+var LocateFixed = createLucideIcon(__iconData$35);
 // node_modules/lucide-react/dist/esm/icons/lock.mjs
-var __iconData$31 = {
+var __iconData$34 = {
 	name: "lock",
 	size: 24,
 	node: [["rect", {
@@ -1876,10 +2063,10 @@ var __iconData$31 = {
 		key: "fwvmzm"
 	}]]
 };
-__iconData$31.node;
-var Lock = createLucideIcon(__iconData$31);
+__iconData$34.node;
+var Lock = createLucideIcon(__iconData$34);
 // node_modules/lucide-react/dist/esm/icons/map.mjs
-var __iconData$30 = {
+var __iconData$33 = {
 	name: "map",
 	size: 24,
 	node: [
@@ -1897,10 +2084,10 @@ var __iconData$30 = {
 		}]
 	]
 };
-__iconData$30.node;
-var Map$1 = createLucideIcon(__iconData$30);
+__iconData$33.node;
+var Map$1 = createLucideIcon(__iconData$33);
 // node_modules/lucide-react/dist/esm/icons/minus.mjs
-var __iconData$29 = {
+var __iconData$32 = {
 	name: "minus",
 	size: 24,
 	node: [["path", {
@@ -1908,10 +2095,21 @@ var __iconData$29 = {
 		key: "1ays0h"
 	}]]
 };
-__iconData$29.node;
-var Minus = createLucideIcon(__iconData$29);
+__iconData$32.node;
+var Minus = createLucideIcon(__iconData$32);
+// node_modules/lucide-react/dist/esm/icons/moon.mjs
+var __iconData$31 = {
+	name: "moon",
+	size: 24,
+	node: [["path", {
+		d: "M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401",
+		key: "kfwtm"
+	}]]
+};
+__iconData$31.node;
+var Moon = createLucideIcon(__iconData$31);
 // node_modules/lucide-react/dist/esm/icons/notebook-text.mjs
-var __iconData$28 = {
+var __iconData$30 = {
 	name: "notebook-text",
 	size: 24,
 	node: [
@@ -1953,10 +2151,51 @@ var __iconData$28 = {
 		}]
 	]
 };
-__iconData$28.node;
-var NotebookText = createLucideIcon(__iconData$28);
+__iconData$30.node;
+var NotebookText = createLucideIcon(__iconData$30);
+// node_modules/lucide-react/dist/esm/icons/palette.mjs
+var __iconData$29 = {
+	name: "palette",
+	size: 24,
+	node: [
+		["path", {
+			d: "M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z",
+			key: "e79jfc"
+		}],
+		["circle", {
+			cx: "13.5",
+			cy: "6.5",
+			r: ".5",
+			fill: "currentColor",
+			key: "1okk4w"
+		}],
+		["circle", {
+			cx: "17.5",
+			cy: "10.5",
+			r: ".5",
+			fill: "currentColor",
+			key: "f64h9f"
+		}],
+		["circle", {
+			cx: "6.5",
+			cy: "12.5",
+			r: ".5",
+			fill: "currentColor",
+			key: "qy21gx"
+		}],
+		["circle", {
+			cx: "8.5",
+			cy: "7.5",
+			r: ".5",
+			fill: "currentColor",
+			key: "fotxhn"
+		}]
+	]
+};
+__iconData$29.node;
+var Palette = createLucideIcon(__iconData$29);
 // node_modules/lucide-react/dist/esm/icons/pause.mjs
-var __iconData$27 = {
+var __iconData$28 = {
 	name: "pause",
 	size: 24,
 	node: [["rect", {
@@ -1975,10 +2214,10 @@ var __iconData$27 = {
 		key: "1wsw3u"
 	}]]
 };
-__iconData$27.node;
-var Pause = createLucideIcon(__iconData$27);
+__iconData$28.node;
+var Pause = createLucideIcon(__iconData$28);
 // node_modules/lucide-react/dist/esm/icons/pencil.mjs
-var __iconData$26 = {
+var __iconData$27 = {
 	name: "pencil",
 	size: 24,
 	node: [["path", {
@@ -1989,10 +2228,10 @@ var __iconData$26 = {
 		key: "1mk7zo"
 	}]]
 };
-__iconData$26.node;
-var Pencil = createLucideIcon(__iconData$26);
+__iconData$27.node;
+var Pencil = createLucideIcon(__iconData$27);
 // node_modules/lucide-react/dist/esm/icons/pin.mjs
-var __iconData$25 = {
+var __iconData$26 = {
 	name: "pin",
 	size: 24,
 	node: [["path", {
@@ -2003,10 +2242,10 @@ var __iconData$25 = {
 		key: "1nkz8b"
 	}]]
 };
-__iconData$25.node;
-var Pin = createLucideIcon(__iconData$25);
+__iconData$26.node;
+var Pin = createLucideIcon(__iconData$26);
 // node_modules/lucide-react/dist/esm/icons/play.mjs
-var __iconData$24 = {
+var __iconData$25 = {
 	name: "play",
 	size: 24,
 	node: [["path", {
@@ -2014,10 +2253,10 @@ var __iconData$24 = {
 		key: "10ikf1"
 	}]]
 };
-__iconData$24.node;
-var Play = createLucideIcon(__iconData$24);
+__iconData$25.node;
+var Play = createLucideIcon(__iconData$25);
 // node_modules/lucide-react/dist/esm/icons/plus.mjs
-var __iconData$23 = {
+var __iconData$24 = {
 	name: "plus",
 	size: 24,
 	node: [["path", {
@@ -2028,10 +2267,10 @@ var __iconData$23 = {
 		key: "s699le"
 	}]]
 };
-__iconData$23.node;
-var Plus = createLucideIcon(__iconData$23);
+__iconData$24.node;
+var Plus = createLucideIcon(__iconData$24);
 // node_modules/lucide-react/dist/esm/icons/repeat.mjs
-var __iconData$22 = {
+var __iconData$23 = {
 	name: "repeat",
 	size: 24,
 	node: [
@@ -2053,10 +2292,10 @@ var __iconData$22 = {
 		}]
 	]
 };
-__iconData$22.node;
-var Repeat = createLucideIcon(__iconData$22);
+__iconData$23.node;
+var Repeat = createLucideIcon(__iconData$23);
 // node_modules/lucide-react/dist/esm/icons/ruler.mjs
-var __iconData$21 = {
+var __iconData$22 = {
 	name: "ruler",
 	size: 24,
 	node: [
@@ -2082,10 +2321,10 @@ var __iconData$21 = {
 		}]
 	]
 };
-__iconData$21.node;
-var Ruler = createLucideIcon(__iconData$21);
+__iconData$22.node;
+var Ruler = createLucideIcon(__iconData$22);
 // node_modules/lucide-react/dist/esm/icons/scale.mjs
-var __iconData$20 = {
+var __iconData$21 = {
 	name: "scale",
 	size: 24,
 	node: [
@@ -2111,10 +2350,10 @@ var __iconData$20 = {
 		}]
 	]
 };
-__iconData$20.node;
-var Scale = createLucideIcon(__iconData$20);
+__iconData$21.node;
+var Scale = createLucideIcon(__iconData$21);
 // node_modules/lucide-react/dist/esm/icons/search.mjs
-var __iconData$19 = {
+var __iconData$20 = {
 	name: "search",
 	size: 24,
 	node: [["path", {
@@ -2127,10 +2366,10 @@ var __iconData$19 = {
 		key: "4ej97u"
 	}]]
 };
-__iconData$19.node;
-var Search = createLucideIcon(__iconData$19);
+__iconData$20.node;
+var Search = createLucideIcon(__iconData$20);
 // node_modules/lucide-react/dist/esm/icons/settings.mjs
-var __iconData$18 = {
+var __iconData$19 = {
 	name: "settings",
 	size: 24,
 	node: [["path", {
@@ -2143,10 +2382,10 @@ var __iconData$18 = {
 		key: "1v7zrd"
 	}]]
 };
-__iconData$18.node;
-var Settings = createLucideIcon(__iconData$18);
+__iconData$19.node;
+var Settings = createLucideIcon(__iconData$19);
 // node_modules/lucide-react/dist/esm/icons/share.mjs
-var __iconData$17 = {
+var __iconData$18 = {
 	name: "share",
 	size: 24,
 	node: [
@@ -2164,10 +2403,10 @@ var __iconData$17 = {
 		}]
 	]
 };
-__iconData$17.node;
-var Share = createLucideIcon(__iconData$17);
+__iconData$18.node;
+var Share = createLucideIcon(__iconData$18);
 // node_modules/lucide-react/dist/esm/icons/skip-forward.mjs
-var __iconData$16 = {
+var __iconData$17 = {
 	name: "skip-forward",
 	size: 24,
 	node: [["path", {
@@ -2178,10 +2417,10 @@ var __iconData$16 = {
 		key: "zs4d6"
 	}]]
 };
-__iconData$16.node;
-var SkipForward = createLucideIcon(__iconData$16);
+__iconData$17.node;
+var SkipForward = createLucideIcon(__iconData$17);
 // node_modules/lucide-react/dist/esm/icons/sparkles.mjs
-var __iconData$15 = {
+var __iconData$16 = {
 	name: "sparkles",
 	size: 24,
 	node: [
@@ -2206,10 +2445,10 @@ var __iconData$15 = {
 	],
 	aliases: ["stars"]
 };
-__iconData$15.node;
-var Sparkles = createLucideIcon(__iconData$15);
+__iconData$16.node;
+var Sparkles = createLucideIcon(__iconData$16);
 // node_modules/lucide-react/dist/esm/icons/split.mjs
-var __iconData$14 = {
+var __iconData$15 = {
 	name: "split",
 	size: 24,
 	node: [
@@ -2231,10 +2470,10 @@ var __iconData$14 = {
 		}]
 	]
 };
-__iconData$14.node;
-var Split = createLucideIcon(__iconData$14);
+__iconData$15.node;
+var Split = createLucideIcon(__iconData$15);
 // node_modules/lucide-react/dist/esm/icons/square.mjs
-var __iconData$13 = {
+var __iconData$14 = {
 	name: "square",
 	size: 24,
 	node: [["rect", {
@@ -2246,10 +2485,10 @@ var __iconData$13 = {
 		key: "afitv7"
 	}]]
 };
-__iconData$13.node;
-var Square = createLucideIcon(__iconData$13);
+__iconData$14.node;
+var Square = createLucideIcon(__iconData$14);
 // node_modules/lucide-react/dist/esm/icons/star.mjs
-var __iconData$12 = {
+var __iconData$13 = {
 	name: "star",
 	size: 24,
 	node: [["path", {
@@ -2257,10 +2496,10 @@ var __iconData$12 = {
 		key: "1ijqcx"
 	}]]
 };
-__iconData$12.node;
-var Star = createLucideIcon(__iconData$12);
+__iconData$13.node;
+var Star = createLucideIcon(__iconData$13);
 // node_modules/lucide-react/dist/esm/icons/switch-camera.mjs
-var __iconData$11 = {
+var __iconData$12 = {
 	name: "switch-camera",
 	size: 24,
 	node: [
@@ -2288,10 +2527,10 @@ var __iconData$11 = {
 		}]
 	]
 };
-__iconData$11.node;
-var SwitchCamera = createLucideIcon(__iconData$11);
+__iconData$12.node;
+var SwitchCamera = createLucideIcon(__iconData$12);
 // node_modules/lucide-react/dist/esm/icons/target.mjs
-var __iconData$10 = {
+var __iconData$11 = {
 	name: "target",
 	size: 24,
 	node: [
@@ -2315,10 +2554,10 @@ var __iconData$10 = {
 		}]
 	]
 };
-__iconData$10.node;
-var Target = createLucideIcon(__iconData$10);
+__iconData$11.node;
+var Target = createLucideIcon(__iconData$11);
 // node_modules/lucide-react/dist/esm/icons/trash.mjs
-var __iconData$9 = {
+var __iconData$10 = {
 	name: "trash",
 	size: 24,
 	node: [
@@ -2345,10 +2584,10 @@ var __iconData$9 = {
 	],
 	aliases: ["trash-2"]
 };
-__iconData$9.node;
-var Trash = createLucideIcon(__iconData$9);
+__iconData$10.node;
+var Trash = createLucideIcon(__iconData$10);
 // node_modules/lucide-react/dist/esm/icons/tree-deciduous.mjs
-var __iconData$8 = {
+var __iconData$9 = {
 	name: "tree-deciduous",
 	size: 24,
 	node: [["path", {
@@ -2359,10 +2598,10 @@ var __iconData$8 = {
 		key: "npa21l"
 	}]]
 };
-__iconData$8.node;
-var TreeDeciduous = createLucideIcon(__iconData$8);
+__iconData$9.node;
+var TreeDeciduous = createLucideIcon(__iconData$9);
 // node_modules/lucide-react/dist/esm/icons/triangle-exclamation-point.mjs
-var __iconData$7 = {
+var __iconData$8 = {
 	name: "triangle-exclamation-point",
 	size: 24,
 	node: [
@@ -2381,10 +2620,10 @@ var __iconData$7 = {
 	],
 	aliases: ["alert-triangle", "triangle-alert"]
 };
-__iconData$7.node;
-var TriangleExclamationPoint = createLucideIcon(__iconData$7);
+__iconData$8.node;
+var TriangleExclamationPoint = createLucideIcon(__iconData$8);
 // node_modules/lucide-react/dist/esm/icons/trophy.mjs
-var __iconData$6 = {
+var __iconData$7 = {
 	name: "trophy",
 	size: 24,
 	node: [
@@ -2414,10 +2653,10 @@ var __iconData$6 = {
 		}]
 	]
 };
-__iconData$6.node;
-var Trophy = createLucideIcon(__iconData$6);
+__iconData$7.node;
+var Trophy = createLucideIcon(__iconData$7);
 // node_modules/lucide-react/dist/esm/icons/undo-2.mjs
-var __iconData$5 = {
+var __iconData$6 = {
 	name: "undo-2",
 	size: 24,
 	node: [["path", {
@@ -2428,10 +2667,10 @@ var __iconData$5 = {
 		key: "1hiwst"
 	}]]
 };
-__iconData$5.node;
-var Undo2 = createLucideIcon(__iconData$5);
+__iconData$6.node;
+var Undo2 = createLucideIcon(__iconData$6);
 // node_modules/lucide-react/dist/esm/icons/upload.mjs
-var __iconData$4 = {
+var __iconData$5 = {
 	name: "upload",
 	size: 24,
 	node: [
@@ -2449,10 +2688,10 @@ var __iconData$4 = {
 		}]
 	]
 };
-__iconData$4.node;
-var Upload = createLucideIcon(__iconData$4);
+__iconData$5.node;
+var Upload = createLucideIcon(__iconData$5);
 // node_modules/lucide-react/dist/esm/icons/user.mjs
-var __iconData$3 = {
+var __iconData$4 = {
 	name: "user",
 	size: 24,
 	node: [["path", {
@@ -2465,8 +2704,35 @@ var __iconData$3 = {
 		key: "17ys0d"
 	}]]
 };
+__iconData$4.node;
+var User = createLucideIcon(__iconData$4);
+// node_modules/lucide-react/dist/esm/icons/users.mjs
+var __iconData$3 = {
+	name: "users",
+	size: 24,
+	node: [
+		["path", {
+			d: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2",
+			key: "1yyitq"
+		}],
+		["path", {
+			d: "M16 3.128a4 4 0 0 1 0 7.744",
+			key: "16gr8j"
+		}],
+		["path", {
+			d: "M22 21v-2a4 4 0 0 0-3-3.87",
+			key: "kshegd"
+		}],
+		["circle", {
+			cx: "9",
+			cy: "7",
+			r: "4",
+			key: "nufk8"
+		}]
+	]
+};
 __iconData$3.node;
-var User = createLucideIcon(__iconData$3);
+var Users = createLucideIcon(__iconData$3);
 // node_modules/lucide-react/dist/esm/icons/utensils.mjs
 var __iconData$2 = {
 	name: "utensils",
@@ -2534,6 +2800,7 @@ var ICONS = {
 	backspace: Delete,
 	barcode: Barcode,
 	block: Ban,
+	body: HeartPulse,
 	book: BookOpen,
 	calendar: Calendar,
 	camera: Camera,
@@ -2546,6 +2813,8 @@ var ICONS = {
 	clock: Clock,
 	close: createLucideIcon(__iconData),
 	copy: Copy,
+	craft: Hammer,
+	creative: Palette,
 	crown: Crown,
 	dots: Ellipsis,
 	down: ChevronDown,
@@ -2562,6 +2831,7 @@ var ICONS = {
 	grip: GripVertical,
 	guitar: Guitar,
 	here: LocateFixed,
+	home: House,
 	inbox: Inbox,
 	indent: ListIndentIncrease,
 	info: Info,
@@ -2569,19 +2839,24 @@ var ICONS = {
 	list: List,
 	lock: Lock,
 	map: Map$1,
+	mind: Brain,
 	minus: Minus,
+	money: Coins,
 	more: Ellipsis,
+	moon: Moon,
 	mood1: FaceSlightlyFrowning,
 	mood2: FaceExpressionless,
 	mood3: FaceNeutral,
 	mood4: FaceSlightlySmiling,
 	mood5: FaceGrinning,
+	nature: Leaf,
 	next: ArrowUp,
 	note: NotebookText,
 	open: Upload,
 	outdent: ListIndentDecrease,
 	paste: ClipboardPaste,
 	pause: Pause,
+	people: Users,
 	person: User,
 	pin: Pin,
 	plan: CalendarDays,
@@ -4354,20 +4629,33 @@ var SAID = {
 	done: ", done",
 	skipped: ", skipped"
 };
-/** One dot per page. Each can be tapped. `names` are read aloud. `states`: for steps that get done, filled once they are. */
+/**
+* One dot per page. With `onIndex` each can be tapped, and `names` are read aloud. Without, they only show where I am: for a mode
+* whose pages turn by swiping and by a list, where dots this small would be a target that is easy to miss. `states`: for steps
+* that get done, filled once they are.
+*/
 function PagerDots({ index, onIndex, names, colours, states }) {
+	const look = (i) => ({
+		className: "ui-page-dot",
+		"data-state": states?.[i],
+		"aria-current": i === index ? "page" : void 0,
+		style: colours?.[i] ? { "--dot": colours[i] } : void 0
+	});
+	if (!onIndex) return /* @__PURE__ */ jsx("div", {
+		className: "ui-dots",
+		"data-only-shown": "true",
+		"aria-hidden": "true",
+		children: names.map((_, i) => /* @__PURE__ */ jsx("span", { ...look(i) }, i))
+	});
 	return /* @__PURE__ */ jsx("div", {
 		className: "ui-dots",
 		role: "group",
 		"aria-label": "Pages",
 		children: names.map((name, i) => /* @__PURE__ */ jsx("button", {
 			type: "button",
-			className: "ui-page-dot",
-			"data-state": states?.[i],
+			...look(i),
 			"aria-label": `${name}${states?.[i] ? SAID[states[i]] : ""}`,
-			"aria-current": i === index ? "page" : void 0,
-			onClick: () => onIndex(i),
-			style: colours?.[i] ? { "--dot": colours[i] } : void 0
+			onClick: () => onIndex(i)
 		}, i))
 	});
 }
@@ -5723,4 +6011,355 @@ function BackupSettings({ backUp, busy, onRestore, last, every, onEvery, footer,
 		]
 	});
 }
-export { ACCENT_HUES, APPS, AREA_COLOURS, ActionSheet, Amount, BackupLine, BackupSettings, Banner, BarChart, BigNumber, Button, Check, Chip, ChipRow, ConfirmDialog, DayHours, DayLine, Dock, Dot, EmptyState, FINGER, FloatingAction, Group, HOLD_MS, HoldMenu, ICON_NAMES, ICON_STROKE, Icon, IconButton, InlineError, LargeHeader, LineChart, LineKey, Mode, ModeBar, NowHero, NowMark, NumberField, Pager, PagerDots, Peek, PeekItem, Progress, PullUp, REMIND_AFTER, REMIND_DEFAULT, Ring, Row, SOFT, SearchField, Section, Segmented, Sheet, Sparkline, Stat, StepProgress, Stepper, StorageBanner, SwipeRow, TIMER_NOTE, TRACK, Tab, TabBar, TextField, Timeline, TimelineGap, TimelineItem, TimelineNow, TimerScreen, ToastHost, Toggle, Toolbar, UpdatePrompt, Wordmark, accent, atRest, backupDay, backupDue, backupText, clockText, closes, colours, cutAt, dayScale, elapsed, fitTitle, fitView, flight, fonts, forget, formatNumber, gather, heightOf, hitArea, hourLabels, hourText, hourTicks, iconSizes, intent, jumped, keepFocus, keepInside, lookAt, markAt, motion, nowEdge, pageAt, parseNumber, pauseClock, placeNames, radius, ranges, remaining, remindText, resumeClock, roll, rubber, rubberZoom, soft, soften, space, startClock, stopFor, textWidth, ticks, toast, type, unrubber, useCamera, useKept, useNow, useResume, useWakeLock, widestGap, widthOf, zoomAbout };
+// src/components/Areas.tsx
+/** What stands in front of an area: the icon of a life area, or a dot for one of my own. */
+var AreaMark = ({ life, colour }) => {
+	const shared = lifeArea(life);
+	return shared ? /* @__PURE__ */ jsx("span", {
+		className: "ui-area-mark",
+		style: { color: areaVar(shared.colour) },
+		children: /* @__PURE__ */ jsx(Icon, {
+			name: shared.key,
+			size: 24
+		})
+	}) : /* @__PURE__ */ jsx(Dot, { ...colour ? { colour } : {} });
+};
+/** The eight life areas, each with its switch. On means it exists in this app. `uses`: what uses it, in words. */
+function LifeAreaList({ on, onToggle, uses }) {
+	return /* @__PURE__ */ jsx(Group, {
+		as: "ul",
+		leading: true,
+		children: LIFE_AREAS.map((a) => {
+			const used = on.has(a.key) ? uses?.(a.key) : "";
+			return /* @__PURE__ */ jsx("li", { children: /* @__PURE__ */ jsx(Row, {
+				lead: /* @__PURE__ */ jsx(AreaMark, { life: a.key }),
+				title: a.name,
+				...used ? { subtitle: used } : {},
+				trail: /* @__PURE__ */ jsx(Toggle, {
+					label: a.name,
+					checked: on.has(a.key),
+					onChange: (to) => onToggle(a.key, to)
+				})
+			}) }, a.key);
+		})
+	});
+}
+/** Where everything goes when an area is turned off or deleted. For inside a sheet. `none`: it may also go nowhere. */
+function MoveTo({ name, uses, areas, onPick, onCancel, none }) {
+	return /* @__PURE__ */ jsxs("div", {
+		className: "ui-areas",
+		children: [
+			/* @__PURE__ */ jsxs("p", {
+				className: "text-secondary",
+				children: [
+					uses,
+					" in ",
+					name,
+					". ",
+					areas.length || none ? "Where should that go?" : "There is no other area for that yet. Turn one on first."
+				]
+			}),
+			(areas.length > 0 || none) && /* @__PURE__ */ jsxs(Group, {
+				leading: true,
+				children: [areas.map((a) => /* @__PURE__ */ jsx(Row, {
+					as: "button",
+					lead: /* @__PURE__ */ jsx(AreaMark, {
+						life: a.life,
+						...a.colour ? { colour: a.colour } : {}
+					}),
+					title: a.name,
+					onClick: () => onPick(a.id)
+				}, a.id)), none && /* @__PURE__ */ jsx(Row, {
+					as: "button",
+					lead: /* @__PURE__ */ jsx(Icon, { name: "minus" }),
+					title: none,
+					onClick: () => onPick(null)
+				})]
+			}),
+			/* @__PURE__ */ jsx(Button, {
+				block: true,
+				onClick: onCancel,
+				children: "Cancel"
+			})
+		]
+	});
+}
+var things = (n) => n === 1 ? "1 thing moves" : `${n.toLocaleString("en-US")} things move`;
+/**
+* One question per area of my own: which life area does it belong to? Then one page that says what will move. Nothing changes before
+* its button. For inside a sheet, and only when there is something to match.
+*/
+function MatchAreas({ own, onMatch, onClose }) {
+	const [areas] = useState(own), [at, setAt] = useState(0);
+	const [picks, setPicks] = useState({});
+	const area = areas[at];
+	if (area) {
+		const same = lifeAreaNamed(area.name)?.key, chosen = area.id in picks ? picks[area.id] : void 0;
+		const pick = (key) => {
+			setPicks((p) => ({
+				...p,
+				[area.id]: key
+			}));
+			setAt(at + 1);
+		};
+		return /* @__PURE__ */ jsxs("div", {
+			className: "ui-areas",
+			children: [
+				/* @__PURE__ */ jsxs("div", {
+					className: "ui-areas-head",
+					children: [
+						/* @__PURE__ */ jsxs("p", {
+							className: "text-footnote text-secondary",
+							children: [
+								at + 1,
+								" of ",
+								areas.length
+							]
+						}),
+						/* @__PURE__ */ jsxs("h3", {
+							className: "ui-areas-name",
+							children: [area.mark ?? /* @__PURE__ */ jsx(AreaMark, { ...area.colour ? { colour: area.colour } : {} }), area.name]
+						}),
+						/* @__PURE__ */ jsxs("p", {
+							className: "text-secondary",
+							children: [area.uses || "Nothing uses it", ". Which life area does it belong to?"]
+						})
+					]
+				}),
+				/* @__PURE__ */ jsx("div", {
+					role: "group",
+					"aria-label": `Life area for ${area.name}`,
+					className: "ui-areas-grid",
+					children: LIFE_AREAS.map((l) => /* @__PURE__ */ jsxs("button", {
+						type: "button",
+						className: "ui-area-tile",
+						"aria-pressed": chosen === l.key,
+						"data-same": chosen === void 0 && same === l.key || void 0,
+						onClick: () => pick(l.key),
+						children: [/* @__PURE__ */ jsx(AreaMark, { life: l.key }), l.name]
+					}, l.key))
+				}),
+				/* @__PURE__ */ jsx(Button, {
+					block: true,
+					...chosen === null ? { "aria-pressed": true } : {},
+					onClick: () => pick(null),
+					children: "Keep as my own"
+				}),
+				at > 0 ? /* @__PURE__ */ jsx(Button, {
+					block: true,
+					variant: "plain",
+					onClick: () => setAt(at - 1),
+					children: "Back"
+				}) : /* @__PURE__ */ jsx(Button, {
+					block: true,
+					variant: "plain",
+					onClick: onClose,
+					children: "Not now"
+				})
+			]
+		});
+	}
+	const moves = areas.flatMap((a) => {
+		const key = picks[a.id];
+		return key ? [{
+			area: a,
+			life: lifeArea(key)
+		}] : [];
+	}), kept = areas.filter((a) => !picks[a.id]), total = moves.reduce((n, m) => n + m.area.count, 0);
+	return /* @__PURE__ */ jsxs("div", {
+		className: "ui-areas",
+		children: [moves.length ? /* @__PURE__ */ jsxs(Fragment, { children: [
+			/* @__PURE__ */ jsxs("p", {
+				className: "text-secondary",
+				children: [
+					things(total),
+					". ",
+					moves.length === 1 ? "The old area goes" : `The ${moves.length} old areas go`,
+					" to the archive. Nothing is deleted."
+				]
+			}),
+			/* @__PURE__ */ jsx(Group, {
+				as: "ul",
+				leading: true,
+				children: moves.map(({ area: a, life }) => /* @__PURE__ */ jsx("li", { children: /* @__PURE__ */ jsx(Row, {
+					lead: /* @__PURE__ */ jsx(AreaMark, { life: life.key }),
+					title: /* @__PURE__ */ jsxs(Fragment, { children: [
+						a.name,
+						" ",
+						/* @__PURE__ */ jsx("span", {
+							className: "text-secondary",
+							children: "to"
+						}),
+						" ",
+						life.name
+					] }),
+					subtitle: a.uses || "Nothing uses it"
+				}) }, a.id))
+			}),
+			kept.length > 0 && /* @__PURE__ */ jsxs("p", {
+				className: "text-footnote text-secondary",
+				children: [
+					"Stays your own: ",
+					kept.map((a) => a.name).join(", "),
+					"."
+				]
+			}),
+			/* @__PURE__ */ jsx(Button, {
+				block: true,
+				variant: "primary",
+				onClick: () => onMatch(moves.map((m) => ({
+					id: m.area.id,
+					key: m.life.key
+				}))),
+				children: moves.length === 1 ? `Merge ${moves[0].area.name}` : `Merge ${moves.length} areas`
+			})
+		] }) : /* @__PURE__ */ jsxs(Fragment, { children: [/* @__PURE__ */ jsx("p", {
+			className: "text-secondary",
+			children: "Everything stays your own. You can come back to this any time."
+		}), /* @__PURE__ */ jsx(Button, {
+			block: true,
+			variant: "primary",
+			onClick: onClose,
+			children: "Done"
+		})] }), /* @__PURE__ */ jsx(Button, {
+			block: true,
+			variant: "plain",
+			onClick: () => setAt(areas.length - 1),
+			children: "Back"
+		})]
+	});
+}
+// src/components/Crash.tsx
+/**
+* Reads every part of an app's data on its own, so that one broken part doesn't take the others with it.
+* Fails only when nothing at all can be read.
+*/
+async function readWhatWorks(names, read) {
+	const got = await Promise.allSettled(names.map((name) => read(name)));
+	const lost = names.filter((_, i) => got[i].status === "rejected");
+	if (names.length && lost.length === names.length) throw got[0].reason;
+	return {
+		data: Object.fromEntries(names.map((name, i) => {
+			const g = got[i];
+			return [name, g.status === "fulfilled" ? g.value : []];
+		})),
+		lost
+	};
+}
+/** Instead of a white page: what happened, a way back, and a way to my data. */
+function CrashScreen({ detail, onReload, onBackUp }) {
+	const [state, setState] = useState("idle");
+	const save = async () => {
+		setState("busy");
+		try {
+			setState({ lost: await onBackUp() });
+		} catch {
+			setState("failed");
+		}
+	};
+	return /* @__PURE__ */ jsxs("main", {
+		className: "ui-crash",
+		children: [
+			/* @__PURE__ */ jsx("h1", {
+				className: "text-title1",
+				children: "Something went wrong"
+			}),
+			/* @__PURE__ */ jsx("p", {
+				className: "mt-2 text-secondary",
+				children: "What you saved is still on this phone. Reloading usually helps."
+			}),
+			/* @__PURE__ */ jsxs("div", {
+				className: "mt-8 grid gap-2",
+				children: [/* @__PURE__ */ jsx(Button, {
+					block: true,
+					variant: "primary",
+					onClick: onReload,
+					children: "Reload"
+				}), /* @__PURE__ */ jsx(Button, {
+					block: true,
+					icon: "save",
+					loading: state === "busy",
+					onClick: () => void save(),
+					children: "Download a backup"
+				})]
+			}),
+			/* @__PURE__ */ jsx("p", {
+				className: "mt-3 min-h-[2lh] text-footnote text-secondary",
+				role: "status",
+				children: state === "failed" ? "That didn’t work. Reload first, then try again." : typeof state === "object" && (state.lost.length ? `Made, without the parts that can’t be read: ${state.lost.join(", ")}.` : "The backup was made.")
+			}),
+			detail && /* @__PURE__ */ jsxs("details", {
+				className: "ui-crash-detail",
+				children: [/* @__PURE__ */ jsx("summary", { children: "What happened" }), /* @__PURE__ */ jsx("p", { children: detail })]
+			})
+		]
+	});
+}
+/** The app was updated while it was open, so a screen's file is gone from the server: the new version has it. */
+var isStaleFile = (e) => /dynamically imported module|Importing a module script failed|module script/i.test(e.message);
+/** Around a whole app. `app`: its short name, to tell its reloads from those of the others. */
+var CrashBoundary = class extends Component {
+	state = { error: null };
+	static getDerivedStateFromError(error) {
+		return { error: error instanceof Error ? error : new Error(String(error)) };
+	}
+	componentDidCatch(error) {
+		const key = `${this.props.app}-reload`, last = Number(sessionStorage.getItem(key) ?? 0);
+		if (!isStaleFile(error) || !navigator.onLine || Date.now() - last < 3e4) return;
+		sessionStorage.setItem(key, String(Date.now()));
+		location.reload();
+	}
+	render() {
+		const { error } = this.state;
+		return error ? /* @__PURE__ */ jsx(CrashScreen, {
+			detail: error.message,
+			onReload: () => location.assign("/"),
+			onBackUp: this.props.onBackUp
+		}) : this.props.children;
+	}
+};
+// src/components/More.tsx
+var KEY = "arsenal-more-";
+var was = (id) => {
+	try {
+		return localStorage.getItem(KEY + id) === "open";
+	} catch {
+		return false;
+	}
+};
+/**
+* The rest of a form, behind one row. Closed at first; after that it is as I left it, for every form with this `id`.
+* `hint` names what is inside, best of all what is filled in there.
+*/
+function More({ id, label = "More", hint, children }) {
+	const [open, setOpen] = useState(() => was(id)), box = useId();
+	const turn = () => {
+		setOpen(!open);
+		try {
+			localStorage.setItem(KEY + id, open ? "closed" : "open");
+		} catch {}
+	};
+	return /* @__PURE__ */ jsxs("div", {
+		className: "ui-more",
+		"data-open": open,
+		children: [/* @__PURE__ */ jsxs("button", {
+			type: "button",
+			className: "ui-more-button",
+			"aria-expanded": open,
+			"aria-controls": box,
+			onClick: turn,
+			children: [/* @__PURE__ */ jsxs("span", {
+				className: "ui-more-text",
+				children: [/* @__PURE__ */ jsx("span", { children: label }), hint && !open && /* @__PURE__ */ jsx("span", {
+					className: "ui-more-hint",
+					children: hint
+				})]
+			}), /* @__PURE__ */ jsx(Icon, { name: open ? "up" : "down" })]
+		}), /* @__PURE__ */ jsx("div", {
+			id: box,
+			hidden: !open,
+			children: open && children
+		})]
+	});
+}
+export { ACCENT_HUES, APPS, AREA_COLOURS, ActionSheet, Amount, AreaMark, BackupLine, BackupSettings, Banner, BarChart, BigNumber, Button, Check, Chip, ChipRow, ConfirmDialog, CrashBoundary, CrashScreen, DayHours, DayLine, Dock, Dot, EmptyState, FINGER, FloatingAction, Group, HOLD_MS, HoldMenu, ICON_NAMES, ICON_STROKE, Icon, IconButton, InlineError, LIFE_AREAS, LargeHeader, LifeAreaList, LineChart, LineKey, MatchAreas, Mode, ModeBar, More, MoveTo, NowHero, NowMark, NumberField, Pager, PagerDots, Peek, PeekItem, Progress, PullUp, REMIND_AFTER, REMIND_DEFAULT, Ring, Row, SOFT, SearchField, Section, Segmented, Sheet, Sparkline, Stat, StepProgress, Stepper, StorageBanner, SwipeRow, TIMER_NOTE, TRACK, Tab, TabBar, TextField, Timeline, TimelineGap, TimelineItem, TimelineNow, TimerScreen, ToastHost, Toggle, Toolbar, UpdatePrompt, Wordmark, accent, areaVar, atRest, backupDay, backupDue, backupText, clockText, closes, colours, cutAt, dayScale, elapsed, fitTitle, fitView, flight, fonts, forget, formatNumber, gather, heightOf, hitArea, hourLabels, hourText, hourTicks, iconSizes, intent, jumped, keepFocus, keepInside, lifeArea, lifeAreaNamed, lookAt, markAt, motion, nowEdge, pageAt, parseNumber, pauseClock, placeNames, radius, ranges, readWhatWorks, remaining, remindText, resumeClock, roll, rubber, rubberZoom, soft, soften, space, startClock, stopFor, textWidth, ticks, toast, type, unrubber, useCamera, useKept, useNow, useResume, useWakeLock, usesText, widestGap, widthOf, zoomAbout };

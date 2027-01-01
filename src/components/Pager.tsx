@@ -75,13 +75,17 @@ export function Pager({ index, onIndex, label, peek = 0, gap = 0, className = ''
 
 export type PageState = 'open' | 'done' | 'skipped';
 const SAID: Record<PageState, string> = { open: '', done: ', done', skipped: ', skipped' };
-/** One dot per page. Each can be tapped. `names` are read aloud. `states`: for steps that get done, filled once they are. */
-export function PagerDots({ index, onIndex, names, colours, states }: { index: number; onIndex: (index: number) => void; names: string[]; colours?: (string | undefined)[]; states?: PageState[] }) {
+/**
+ * One dot per page. With `onIndex` each can be tapped, and `names` are read aloud. Without, they only show where I am: for a mode
+ * whose pages turn by swiping and by a list, where dots this small would be a target that is easy to miss. `states`: for steps
+ * that get done, filled once they are.
+ */
+export function PagerDots({ index, onIndex, names, colours, states }: { index: number; onIndex?: (index: number) => void; names: string[]; colours?: (string | undefined)[]; states?: PageState[] }) {
+  const look = (i: number) => ({ className: 'ui-page-dot', 'data-state': states?.[i], 'aria-current': i === index ? 'page' as const : undefined, style: colours?.[i] ? { '--dot': colours[i] } as CSSProperties : undefined });
+  if (!onIndex) return <div className="ui-dots" data-only-shown="true" aria-hidden="true">{names.map((_, i) => <span key={i} {...look(i)} />)}</div>;
   return (
     <div className="ui-dots" role="group" aria-label="Pages">
-      {names.map((name, i) => (
-        <button key={i} type="button" className="ui-page-dot" data-state={states?.[i]} aria-label={`${name}${states?.[i] ? SAID[states[i]] : ''}`} aria-current={i === index ? 'page' : undefined} onClick={() => onIndex(i)} style={colours?.[i] ? { '--dot': colours[i] } as CSSProperties : undefined} />
-      ))}
+      {names.map((name, i) => <button key={i} type="button" {...look(i)} aria-label={`${name}${states?.[i] ? SAID[states[i]] : ''}`} onClick={() => onIndex(i)} />)}
     </div>
   );
 }

@@ -1,7 +1,7 @@
 /** Every token and every component in every state. `?theme=light`, `?app=ledger`. */
 import { useState, type ReactNode } from 'react';
 import {
-  ACCENT_HUES, ActionSheet, Amount, APPS, AREA_COLOURS, BackupLine, BackupSettings, Banner, BarChart, BigNumber, Button, Check, Chip, ChipRow, ConfirmDialog, DayHours, DayLine, dayScale, Dock, Dot, EmptyState, Group, hourText, Icon, ICON_NAMES, IconButton, LargeHeader, LineChart, LineKey, Peek, PeekItem,
+  ACCENT_HUES, ActionSheet, Amount, APPS, AREA_COLOURS, BackupLine, BackupSettings, Banner, BarChart, BigNumber, Button, Check, Chip, ChipRow, ConfirmDialog, DayHours, DayLine, dayScale, Dock, Dot, EmptyState, Group, hourText, Icon, ICON_NAMES, IconButton, LargeHeader, LifeAreaList, LineChart, LineKey, MatchAreas, More, MoveTo, CrashScreen, Peek, PeekItem,
   FloatingAction, NumberField, Progress, Ring, Row, SearchField, Section, Segmented, Sheet, Sparkline, Stat, Stepper, StorageBanner, SwipeRow, Tab, TabBar, TextField, toast, ToastHost, Toggle, type, Wordmark, radius, space, type DayBlock, type DayPick,
 } from '../../src/index.ts';
 
@@ -129,6 +129,16 @@ export function Specimen() {
           <div className="grid gap-3"><StorageBanner state="almost-full" onBackUp={noop} onClose={noop} /><StorageBanner state="not-protected" onBackUp={noop} onClose={noop} /></div>
           <EmptyState icon="target" title="No goals yet" action={<Button variant="primary" icon="plus">New goal</Button>}>A goal can need steps from several skills.</EmptyState>
         </Part>
+        <Part title="Life areas">
+          <Note>The same eight in every app, each with a switch.</Note>
+          <LifeAreaList on={new Set(['body', 'mind', 'creative'])} onToggle={noop} uses={() => '12 tasks, 2 goals'} />
+          <Note>Turned off or deleted while something uses it.</Note>
+          <MoveTo name="Body" uses="12 tasks, 2 goals" areas={[{ id: 'm', name: 'Mind', life: 'mind' }, { id: 'g', name: 'Gym', colour: 'var(--area-teal)' }]} onPick={noop} onCancel={noop} />
+          <Note>An area of my own goes into a life area: one question each, then what will move.</Note>
+          <MatchAreas own={[{ id: '1', name: 'Guitar', colour: 'var(--area-orange)', count: 12, uses: '12 tasks' }, { id: '2', name: 'Body', colour: 'var(--area-teal)', count: 30, uses: '30 tasks' }]} onMatch={noop} onClose={noop} />
+        </Part>
+        <Part title="More"><Note>The rest of a form. It stays as I left it.</Note><More id="specimen" hint="Cues, warm-ups, notes"><TextField label="Cues" /></More></Part>
+        <Part title="When a screen breaks"><CrashScreen detail="No such thing" onReload={noop} onBackUp={() => Promise.resolve(['photos'])} /></Part>
         <Part title="Backup">
           <Note>The reminder: one line at the very end of the first page, and only when a backup is due.</Note>
           <div className="-mx-4">

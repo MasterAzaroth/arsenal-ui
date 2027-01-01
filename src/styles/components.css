@@ -210,6 +210,35 @@
   .ui-check path { stroke-dasharray: 20; stroke-dashoffset: 20; transition: stroke-dashoffset var(--base) var(--enter); }
   .ui-check[aria-checked="true"] path { stroke-dashoffset: 0; }
 
+  /* ---- life areas ---- */
+
+  .ui-area-mark { display: grid; place-items: center; flex: none; width: 24px; height: 24px; }
+  /* For inside a sheet, which gives the sides. */
+  .ui-areas { display: flex; flex-direction: column; gap: 16px; }
+  .ui-areas > .ui-button + .ui-button { margin-top: -8px; }
+  .ui-areas-head { display: grid; gap: 2px; }
+  .ui-areas-name { display: flex; align-items: center; gap: 10px; font-size: 1.375rem; line-height: 1.75rem; font-weight: 600; }
+  .ui-areas-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .ui-area-tile { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 16px; border-radius: var(--r-control); background: var(--surface-3); color: var(--text-primary); text-align: left; transition: opacity var(--fast) var(--enter); }
+  .ui-area-tile:active { opacity: 0.6; }
+  .ui-area-tile[aria-pressed="true"], .ui-area-tile[data-same="true"] { box-shadow: inset 0 0 0 2px var(--text-primary); }
+
+  /* ---- the rest of a form ---- */
+
+  .ui-more-button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; text-align: left; font-weight: 600; transition: opacity var(--fast) var(--enter); }
+  .ui-more-button:active { opacity: 0.6; }
+  .ui-more-button > svg { flex: none; color: var(--text-tertiary); }
+  .ui-more-text { flex: 1; min-width: 0; display: grid; }
+  .ui-more-hint { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.8125rem; line-height: 1.125rem; font-weight: 400; color: var(--text-secondary); }
+
+  /* ---- when a screen breaks ---- */
+
+  .ui-crash { max-width: 36rem; margin: 0 auto; padding: calc(var(--safe-t) + 96px) 16px calc(var(--safe-b) + 24px); }
+  .ui-crash-detail { margin-top: 8px; font-size: 0.8125rem; line-height: 1.125rem; color: var(--text-secondary); }
+  .ui-crash-detail summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; list-style: none; text-decoration: underline; text-underline-offset: 3px; }
+  .ui-crash-detail summary::-webkit-details-marker { display: none; }
+  .ui-crash-detail p { padding: 12px; border-radius: var(--r-control); background: var(--surface-3); font-family: ui-monospace, monospace; overflow-wrap: anywhere; }
+
   /* ---- layers above the page ---- */
 
   .ui-scrim { position: fixed; inset: 0; background: var(--scrim); }
@@ -430,6 +459,7 @@
   .ui-page-dot[aria-current] { flex: 0 0 40px; }
   .ui-page-dot[aria-current]::before { width: 30px; height: 10px; background: var(--dot, var(--text-primary)); box-shadow: none; }
   .ui-page-dot[aria-current][data-state="done"]::before { background: var(--accent-mark); }
+  .ui-dots[data-only-shown] .ui-page-dot { height: 24px; }
 
   .ui-now { position: relative; margin: 0 16px; padding: 20px; border-radius: var(--r-sheet); background: var(--surface-1); }
   .ui-now::after { content: ""; position: absolute; inset: 0; border: var(--hairline-width) solid var(--hairline); border-radius: inherit; pointer-events: none; }

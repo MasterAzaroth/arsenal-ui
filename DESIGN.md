@@ -212,10 +212,33 @@ Every state is on the specimen page (`npm run dev`); the map and the panel that 
 | | `NowMark` | across and down, with its time |
 | | `LineKey` | every code of a line and its area colours |
 | | `Peek`, `PeekItem` | one, several, more than fit, above and below, dragged out of |
+| Areas | `LifeAreaList` | on, off, with what uses it |
+| | `MatchAreas` | a question, the same name suggested, chosen, what will move, nothing to do |
+| | `MoveTo` | with areas, with none left |
+| | `AreaMark` | a life area, one of my own |
+| Forms | `More` | closed with a hint, open |
 | Feedback | `EmptyState`, `InlineError`, `Banner` | neutral, warning, danger |
+| | `CrashScreen`, `CrashBoundary` | saving, saved, saved without a part, failed |
 | Brand | `Wordmark` | |
 
 **The + floats, and only on Today.** It is 56 px, in the accent, 16 px from the right edge and above the tab bar. A 4 px ring in the page colour cuts it out of the rows behind it, so it needs no shadow in the dark. Lists end far enough down that the last row can always be scrolled clear of it. `TabBar` can also dock an action at its right end. That is the better place once every tab has a +, because today the tabs would jump sideways when Today opens.
+
+## Life areas
+
+One list for all three apps (`LIFE_AREAS`). The key is stored and never changes. The name, the colour and the icon come from here.
+
+| Key | Name | Colour |
+|---|---|---|
+| `body` | Body | orange |
+| `mind` | Mind | violet |
+| `creative` | Creative | pink |
+| `people` | People | teal |
+| `home` | Home | blue |
+| `craft` | Craft | red |
+| `money` | Money | yellow |
+| `nature` | Nature | green |
+
+Eight areas, eight colours, so two life areas never look alike. All 28 pairs were measured when the colours were made (see the table above). An area of one's own can take any of the eight, so it may share one. That is why its name always stands beside it.
 
 ## Time as shapes
 

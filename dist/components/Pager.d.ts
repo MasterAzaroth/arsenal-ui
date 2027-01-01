@@ -13,10 +13,14 @@ export declare function Pager({ index, onIndex, label, peek, gap, className, chi
     children: ReactNode;
 }): import("react").JSX.Element;
 export type PageState = 'open' | 'done' | 'skipped';
-/** One dot per page. Each can be tapped. `names` are read aloud. `states`: for steps that get done, filled once they are. */
+/**
+ * One dot per page. With `onIndex` each can be tapped, and `names` are read aloud. Without, they only show where I am: for a mode
+ * whose pages turn by swiping and by a list, where dots this small would be a target that is easy to miss. `states`: for steps
+ * that get done, filled once they are.
+ */
 export declare function PagerDots({ index, onIndex, names, colours, states }: {
     index: number;
-    onIndex: (index: number) => void;
+    onIndex?: (index: number) => void;
     names: string[];
     colours?: (string | undefined)[];
     states?: PageState[];

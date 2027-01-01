@@ -35,3 +35,9 @@
 30. **Weekly's Cards have Done as the main button, not Start.** Most tasks are ticked off without a timer.
 31. **The flaky test in skilltree:** it clicked Finish while a sheet was still closing and a delete still being saved. Under load the message could take longer than the test waits. Tests now run without animations, and this one waits for the delete. Before: 20 of 280 runs failed under heavy load. After: 0 of 280.
 32. **Each app has one test in `src/concepts/`.** It checks that the concepts import nothing from the app and don't touch a database or the network. It goes away with the folder.
+
+## The polish run
+
+33. **The colours of the life areas.** Body, Mind, Creative, People and Home keep what they had in skilltree. Three changed places, because a red Nature and a green Money worked against their names: Nature is green, Money yellow, Craft red.
+34. **The list of life areas is fixed.** An app can't rename or recolour one, or the same area would look different next door. Whoever wants another name makes an area of their own.
+35. **A merged area is archived, not deleted,** and turning a life area off archives it too. Turning it on again brings back the same one.

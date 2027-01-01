@@ -1,4 +1,5 @@
 export * from './tokens.ts';
+export * from './areas.ts';
 export * from './numbers.ts';
 export * from './session.ts';
 export * from './backup.ts';
@@ -22,3 +23,6 @@ export * from './components/Peek.tsx';
 export * from './components/Hold.tsx';
 export * from './components/Timer.tsx';
 export * from './components/Backup.tsx';
+export * from './components/Areas.tsx';
+export * from './components/Crash.tsx';
+export * from './components/More.tsx';

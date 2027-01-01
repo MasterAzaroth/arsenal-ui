@@ -23,7 +23,7 @@ A mode never opens on a mode, a sheet never on a sheet.
 | Tap a card | open it, start doing it | – | `NowHero`, `Mode` |
 | **Tap a block** on a line | what is that? A peek right beside it, or the task in the list below | the row or list with the same tasks | `DayLine`, `Peek` |
 | **Down** in a mode or sheet | back to where I was. Nothing is lost, nothing is asked | ⌄ top left, Cancel | `Mode`, `Sheet` |
-| **Sideways on a page** | the neighbour | dots, strip, arrows ← → | `Pager` |
+| **Sideways on a page** | the neighbour | dots, strip, arrows ← →, or a list | `Pager` |
 | **Sideways on a row** | actions for this row | ⋯ or hold | `SwipeRow` |
 | **Hold** | everything I can do with this | ⋯ | `HoldMenu` |
 | **Two fingers** on a map | closer, further away. What is between the fingers stays there | − and + on the map | `useCamera` |
@@ -97,6 +97,25 @@ And why the mode doesn't use Motion's `layoutId`: that scales the card, so text 
 ## Timers
 
 A web app can't ring while it is closed or the phone is locked, but its timers go by the clock and are always right. `TIMER_NOTE` says that in one sentence, small, wherever a timer runs: under the buttons of a `TimerScreen`, or as the `note` of its menu where the page has no room. A timer that comes many times in one sitting (holds) says it the first time only, above the buttons, so they never move; after that it is in the menu. Only Ledger has timers now: since 0.6 Weekly has clocks, which count nothing down.
+
+## Areas
+
+- **Life areas first, each with a switch.** On means it exists in this app. Below them the areas of my own, with a name and a colour of my choice, and below those the way to match them.
+- **Off, while something uses it:** the app says what, and asks where that goes (`MoveTo`). Nothing moves without an answer. Off, and nothing uses it: gone at once, with Undo.
+- **Matching** (`MatchAreas`) asks one question per area, then says how much will move. Only the last button changes anything, all of it in one step, with Undo. The old area goes to the archive, so nothing is deleted. Without areas of my own the way to it isn't there.
+- **The same name:** turning on Body while I have a Body of my own offers to merge them. Two areas with one name never stand side by side.
+
+## When a screen breaks
+
+`CrashBoundary` stands around every app. It says what happened in one sentence and has two buttons: Reload, and Download a backup. The backup takes what can still be read and names what is missing. If a screen's file is gone because the app was updated while open, it reloads by itself, once.
+
+## Long forms
+
+What I change nearly every time comes first. The rest is behind one row, `More`, which stays as I left it and hints at what is filled in there.
+
+## Dots
+
+`PagerDots` can be tapped when they are the visible twin of swiping. In a mode that has a list of its steps they only show where I am: a dot is smaller than a fingertip, and a miss would turn the page.
 
 ## Status bar
 
