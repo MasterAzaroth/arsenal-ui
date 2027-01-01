@@ -59,6 +59,8 @@ function useNow(every = 1e3) {
 }
 /** Which page a sideways scroll shows. */
 var pageAt = (left, step, count) => step > 0 && count > 0 ? Math.min(count - 1, Math.max(0, Math.round(left / step))) : 0;
+/** From one page right onto another, with nothing in between. A finger takes a scroll step by step. */
+var jumped = (from, to, step) => step > 0 && Math.abs(to - from) > step - 2 && Math.abs(to - Math.round(to / step) * step) < 2;
 /** Does letting go close it? A long way down, or a short quick flick. `speed` in px per second. */
 var closes = (offset, speed, height) => offset > height * .22 || offset > 24 && speed > 600;
 /** What a finger is doing after the first few pixels. Down has to be clearly down, so a slanted swipe still turns the page. */
@@ -739,7 +741,7 @@ function createLucideIcon(iconDataOrName, iconNode = [], aliases = []) {
 	return Component;
 }
 // node_modules/lucide-react/dist/esm/icons/archive.mjs
-var __iconData$79 = {
+var __iconData$80 = {
 	name: "archive",
 	size: 24,
 	node: [
@@ -761,10 +763,10 @@ var __iconData$79 = {
 		}]
 	]
 };
-__iconData$79.node;
-var Archive = createLucideIcon(__iconData$79);
+__iconData$80.node;
+var Archive = createLucideIcon(__iconData$80);
 // node_modules/lucide-react/dist/esm/icons/arrow-left-right.mjs
-var __iconData$78 = {
+var __iconData$79 = {
 	name: "arrow-left-right",
 	size: 24,
 	node: [
@@ -786,10 +788,10 @@ var __iconData$78 = {
 		}]
 	]
 };
-__iconData$78.node;
-var ArrowLeftRight = createLucideIcon(__iconData$78);
+__iconData$79.node;
+var ArrowLeftRight = createLucideIcon(__iconData$79);
 // node_modules/lucide-react/dist/esm/icons/arrow-right.mjs
-var __iconData$77 = {
+var __iconData$78 = {
 	name: "arrow-right",
 	size: 24,
 	node: [["path", {
@@ -800,10 +802,10 @@ var __iconData$77 = {
 		key: "xquz4c"
 	}]]
 };
-__iconData$77.node;
-var ArrowRight = createLucideIcon(__iconData$77);
+__iconData$78.node;
+var ArrowRight = createLucideIcon(__iconData$78);
 // node_modules/lucide-react/dist/esm/icons/arrow-up.mjs
-var __iconData$76 = {
+var __iconData$77 = {
 	name: "arrow-up",
 	size: 24,
 	node: [["path", {
@@ -814,10 +816,10 @@ var __iconData$76 = {
 		key: "x0mq9r"
 	}]]
 };
-__iconData$76.node;
-var ArrowUp = createLucideIcon(__iconData$76);
+__iconData$77.node;
+var ArrowUp = createLucideIcon(__iconData$77);
 // node_modules/lucide-react/dist/esm/icons/ban.mjs
-var __iconData$75 = {
+var __iconData$76 = {
 	name: "ban",
 	size: 24,
 	node: [["circle", {
@@ -830,10 +832,10 @@ var __iconData$75 = {
 		key: "196cmz"
 	}]]
 };
-__iconData$75.node;
-var Ban = createLucideIcon(__iconData$75);
+__iconData$76.node;
+var Ban = createLucideIcon(__iconData$76);
 // node_modules/lucide-react/dist/esm/icons/barcode.mjs
-var __iconData$74 = {
+var __iconData$75 = {
 	name: "barcode",
 	size: 24,
 	node: [
@@ -859,10 +861,10 @@ var __iconData$74 = {
 		}]
 	]
 };
-__iconData$74.node;
-var Barcode = createLucideIcon(__iconData$74);
+__iconData$75.node;
+var Barcode = createLucideIcon(__iconData$75);
 // node_modules/lucide-react/dist/esm/icons/book-open.mjs
-var __iconData$73 = {
+var __iconData$74 = {
 	name: "book-open",
 	size: 24,
 	node: [["path", {
@@ -873,10 +875,10 @@ var __iconData$73 = {
 		key: "1hjely"
 	}]]
 };
-__iconData$73.node;
-var BookOpen = createLucideIcon(__iconData$73);
+__iconData$74.node;
+var BookOpen = createLucideIcon(__iconData$74);
 // node_modules/lucide-react/dist/esm/icons/calendar-days.mjs
-var __iconData$72 = {
+var __iconData$73 = {
 	name: "calendar-days",
 	size: 24,
 	node: [
@@ -926,10 +928,10 @@ var __iconData$72 = {
 		}]
 	]
 };
-__iconData$72.node;
-var CalendarDays = createLucideIcon(__iconData$72);
+__iconData$73.node;
+var CalendarDays = createLucideIcon(__iconData$73);
 // node_modules/lucide-react/dist/esm/icons/calendar.mjs
-var __iconData$71 = {
+var __iconData$72 = {
 	name: "calendar",
 	size: 24,
 	node: [
@@ -955,10 +957,10 @@ var __iconData$71 = {
 		}]
 	]
 };
-__iconData$71.node;
-var Calendar = createLucideIcon(__iconData$71);
+__iconData$72.node;
+var Calendar = createLucideIcon(__iconData$72);
 // node_modules/lucide-react/dist/esm/icons/camera.mjs
-var __iconData$70 = {
+var __iconData$71 = {
 	name: "camera",
 	size: 24,
 	node: [["path", {
@@ -971,10 +973,10 @@ var __iconData$70 = {
 		key: "1vg3eu"
 	}]]
 };
-__iconData$70.node;
-var Camera = createLucideIcon(__iconData$70);
+__iconData$71.node;
+var Camera = createLucideIcon(__iconData$71);
 // node_modules/lucide-react/dist/esm/icons/chart-column.mjs
-var __iconData$69 = {
+var __iconData$70 = {
 	name: "chart-column",
 	size: 24,
 	node: [
@@ -997,10 +999,10 @@ var __iconData$69 = {
 	],
 	aliases: ["bar-chart-3"]
 };
-__iconData$69.node;
-var ChartColumn = createLucideIcon(__iconData$69);
+__iconData$70.node;
+var ChartColumn = createLucideIcon(__iconData$70);
 // node_modules/lucide-react/dist/esm/icons/chart-gantt.mjs
-var __iconData$68 = {
+var __iconData$69 = {
 	name: "chart-gantt",
 	size: 24,
 	node: [
@@ -1022,10 +1024,10 @@ var __iconData$68 = {
 		}]
 	]
 };
-__iconData$68.node;
-var ChartGantt = createLucideIcon(__iconData$68);
+__iconData$69.node;
+var ChartGantt = createLucideIcon(__iconData$69);
 // node_modules/lucide-react/dist/esm/icons/check.mjs
-var __iconData$67 = {
+var __iconData$68 = {
 	name: "check",
 	size: 24,
 	node: [["path", {
@@ -1033,10 +1035,10 @@ var __iconData$67 = {
 		key: "1gmf2c"
 	}]]
 };
-__iconData$67.node;
-var Check$1 = createLucideIcon(__iconData$67);
+__iconData$68.node;
+var Check$1 = createLucideIcon(__iconData$68);
 // node_modules/lucide-react/dist/esm/icons/chevron-down.mjs
-var __iconData$66 = {
+var __iconData$67 = {
 	name: "chevron-down",
 	size: 24,
 	node: [["path", {
@@ -1044,10 +1046,10 @@ var __iconData$66 = {
 		key: "qrunsl"
 	}]]
 };
-__iconData$66.node;
-var ChevronDown = createLucideIcon(__iconData$66);
+__iconData$67.node;
+var ChevronDown = createLucideIcon(__iconData$67);
 // node_modules/lucide-react/dist/esm/icons/chevron-left.mjs
-var __iconData$65 = {
+var __iconData$66 = {
 	name: "chevron-left",
 	size: 24,
 	node: [["path", {
@@ -1055,10 +1057,10 @@ var __iconData$65 = {
 		key: "1wnfg3"
 	}]]
 };
-__iconData$65.node;
-var ChevronLeft = createLucideIcon(__iconData$65);
+__iconData$66.node;
+var ChevronLeft = createLucideIcon(__iconData$66);
 // node_modules/lucide-react/dist/esm/icons/chevron-right.mjs
-var __iconData$64 = {
+var __iconData$65 = {
 	name: "chevron-right",
 	size: 24,
 	node: [["path", {
@@ -1066,10 +1068,10 @@ var __iconData$64 = {
 		key: "mthhwq"
 	}]]
 };
-__iconData$64.node;
-var ChevronRight = createLucideIcon(__iconData$64);
+__iconData$65.node;
+var ChevronRight = createLucideIcon(__iconData$65);
 // node_modules/lucide-react/dist/esm/icons/chevron-up.mjs
-var __iconData$63 = {
+var __iconData$64 = {
 	name: "chevron-up",
 	size: 24,
 	node: [["path", {
@@ -1077,10 +1079,10 @@ var __iconData$63 = {
 		key: "153udz"
 	}]]
 };
-__iconData$63.node;
-var ChevronUp = createLucideIcon(__iconData$63);
+__iconData$64.node;
+var ChevronUp = createLucideIcon(__iconData$64);
 // node_modules/lucide-react/dist/esm/icons/circle-check.mjs
-var __iconData$62 = {
+var __iconData$63 = {
 	name: "circle-check",
 	size: 24,
 	node: [["circle", {
@@ -1094,10 +1096,10 @@ var __iconData$62 = {
 	}]],
 	aliases: ["check-circle-2"]
 };
-__iconData$62.node;
-var CircleCheck = createLucideIcon(__iconData$62);
+__iconData$63.node;
+var CircleCheck = createLucideIcon(__iconData$63);
 // node_modules/lucide-react/dist/esm/icons/circle.mjs
-var __iconData$61 = {
+var __iconData$62 = {
 	name: "circle",
 	size: 24,
 	node: [["circle", {
@@ -1107,10 +1109,10 @@ var __iconData$61 = {
 		key: "1mglay"
 	}]]
 };
-__iconData$61.node;
-var Circle = createLucideIcon(__iconData$61);
+__iconData$62.node;
+var Circle = createLucideIcon(__iconData$62);
 // node_modules/lucide-react/dist/esm/icons/clipboard-paste.mjs
-var __iconData$60 = {
+var __iconData$61 = {
 	name: "clipboard-paste",
 	size: 24,
 	node: [
@@ -1140,10 +1142,10 @@ var __iconData$60 = {
 		}]
 	]
 };
-__iconData$60.node;
-var ClipboardPaste = createLucideIcon(__iconData$60);
+__iconData$61.node;
+var ClipboardPaste = createLucideIcon(__iconData$61);
 // node_modules/lucide-react/dist/esm/icons/clock.mjs
-var __iconData$59 = {
+var __iconData$60 = {
 	name: "clock",
 	size: 24,
 	node: [["circle", {
@@ -1156,10 +1158,10 @@ var __iconData$59 = {
 		key: "mmk7yg"
 	}]]
 };
-__iconData$59.node;
-var Clock = createLucideIcon(__iconData$59);
+__iconData$60.node;
+var Clock = createLucideIcon(__iconData$60);
 // node_modules/lucide-react/dist/esm/icons/cloud-fog.mjs
-var __iconData$58 = {
+var __iconData$59 = {
 	name: "cloud-fog",
 	size: 24,
 	node: [
@@ -1177,10 +1179,10 @@ var __iconData$58 = {
 		}]
 	]
 };
-__iconData$58.node;
-var CloudFog = createLucideIcon(__iconData$58);
+__iconData$59.node;
+var CloudFog = createLucideIcon(__iconData$59);
 // node_modules/lucide-react/dist/esm/icons/copy.mjs
-var __iconData$57 = {
+var __iconData$58 = {
 	name: "copy",
 	size: 24,
 	node: [["rect", {
@@ -1196,10 +1198,10 @@ var __iconData$57 = {
 		key: "zix9uf"
 	}]]
 };
-__iconData$57.node;
-var Copy = createLucideIcon(__iconData$57);
+__iconData$58.node;
+var Copy = createLucideIcon(__iconData$58);
 // node_modules/lucide-react/dist/esm/icons/crown.mjs
-var __iconData$56 = {
+var __iconData$57 = {
 	name: "crown",
 	size: 24,
 	node: [["path", {
@@ -1210,10 +1212,10 @@ var __iconData$56 = {
 		key: "11awu3"
 	}]]
 };
-__iconData$56.node;
-var Crown = createLucideIcon(__iconData$56);
+__iconData$57.node;
+var Crown = createLucideIcon(__iconData$57);
 // node_modules/lucide-react/dist/esm/icons/delete.mjs
-var __iconData$55 = {
+var __iconData$56 = {
 	name: "delete",
 	size: 24,
 	node: [
@@ -1231,10 +1233,10 @@ var __iconData$55 = {
 		}]
 	]
 };
-__iconData$55.node;
-var Delete = createLucideIcon(__iconData$55);
+__iconData$56.node;
+var Delete = createLucideIcon(__iconData$56);
 // node_modules/lucide-react/dist/esm/icons/download.mjs
-var __iconData$54 = {
+var __iconData$55 = {
 	name: "download",
 	size: 24,
 	node: [
@@ -1252,8 +1254,19 @@ var __iconData$54 = {
 		}]
 	]
 };
+__iconData$55.node;
+var Download = createLucideIcon(__iconData$55);
+// node_modules/lucide-react/dist/esm/icons/droplet.mjs
+var __iconData$54 = {
+	name: "droplet",
+	size: 24,
+	node: [["path", {
+		d: "M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5S5 13 5 15a7 7 0 0 0 7 7",
+		key: "jbeoh6"
+	}]]
+};
 __iconData$54.node;
-var Download = createLucideIcon(__iconData$54);
+var Droplet = createLucideIcon(__iconData$54);
 // node_modules/lucide-react/dist/esm/icons/dumbbell.mjs
 var __iconData$53 = {
 	name: "dumbbell",
@@ -2536,6 +2549,7 @@ var ICONS = {
 	crown: Crown,
 	dots: Ellipsis,
 	down: ChevronDown,
+	drop: Droplet,
 	dumbbell: Dumbbell,
 	edit: Pencil,
 	filter: ListFilter,
@@ -4213,6 +4227,8 @@ function ModeBar({ children, onClose, closeLabel = "Close, keep my place", trail
 	});
 }
 // src/components/Pager.tsx
+/** So long after a touch or the wheel a scroll is still mine, also when the phone is too busy to report every step. */
+var HAND_MS = 1500;
 /**
 * Neighbours side by side: days, exercises, skills. The scrolling is the phone's own, so it follows the finger and can be caught halfway.
 * `peek` lets that many px of the neighbours show. Put `PagerDots` or a strip next to it: a swipe always has a visible twin.
@@ -4222,6 +4238,8 @@ function Pager({ index, onIndex, label, peek = 0, gap = 0, className = "", child
 	const pages = Children.toArray(children), count = pages.length;
 	/** Where a tap is taking us. Pages on the way there aren't reported. */
 	const target = useRef(null), shown = useRef(index), first = useRef(true);
+	/** Where it stood at the last scroll, and when it was touched last. */
+	const stood = useRef(0), hand = useRef(-1500);
 	const step = useCallback(() => {
 		const el = box.current;
 		return el ? el.clientWidth - 2 * peek + gap : 0;
@@ -4231,7 +4249,7 @@ function Pager({ index, onIndex, label, peek = 0, gap = 0, className = "", child
 		if (!el) return;
 		if (first.current) {
 			first.current = false;
-			el.scrollLeft = index * step();
+			el.scrollLeft = stood.current = index * step();
 			shown.current = index;
 			return;
 		}
@@ -4243,7 +4261,9 @@ function Pager({ index, onIndex, label, peek = 0, gap = 0, className = "", child
 			behavior: still ? "auto" : "smooth"
 		});
 		const late = setTimeout(() => {
+			if (target.current === null) return;
 			target.current = null;
+			el.scrollLeft = stood.current = shown.current * step();
 		}, 900);
 		return () => clearTimeout(late);
 	}, [
@@ -4255,7 +4275,7 @@ function Pager({ index, onIndex, label, peek = 0, gap = 0, className = "", child
 		const el = box.current;
 		if (!el || typeof ResizeObserver === "undefined") return;
 		const watch = new ResizeObserver(() => {
-			el.scrollLeft = shown.current * step();
+			el.scrollLeft = stood.current = shown.current * step();
 		});
 		watch.observe(el);
 		return () => watch.disconnect();
@@ -4263,15 +4283,20 @@ function Pager({ index, onIndex, label, peek = 0, gap = 0, className = "", child
 	const onScroll = () => {
 		const el = box.current;
 		if (!el) return;
+		const from = stood.current;
+		stood.current = el.scrollLeft;
 		if (target.current !== null) {
 			if (Math.abs(el.scrollLeft - target.current * step()) < 2) target.current = null;
 			return;
 		}
 		const now = pageAt(el.scrollLeft, step(), count);
-		if (now !== shown.current) {
-			shown.current = now;
-			onIndex(now);
+		if (now === shown.current) return;
+		if (performance.now() - hand.current > HAND_MS && jumped(from, el.scrollLeft, step())) {
+			el.scrollLeft = stood.current = shown.current * step();
+			return;
 		}
+		shown.current = now;
+		onIndex(now);
 	};
 	const onKeyDown = (e) => {
 		const by = {
@@ -4307,6 +4332,13 @@ function Pager({ index, onIndex, label, peek = 0, gap = 0, className = "", child
 		onClick,
 		onPointerDown: () => {
 			target.current = null;
+			hand.current = performance.now();
+		},
+		onTouchMove: () => {
+			hand.current = performance.now();
+		},
+		onWheel: () => {
+			hand.current = performance.now();
 		},
 		children: pages.map((page, i) => /* @__PURE__ */ jsx("div", {
 			className: "ui-page",
@@ -5691,4 +5723,4 @@ function BackupSettings({ backUp, busy, onRestore, last, every, onEvery, footer,
 		]
 	});
 }
-export { ACCENT_HUES, APPS, AREA_COLOURS, ActionSheet, Amount, BackupLine, BackupSettings, Banner, BarChart, BigNumber, Button, Check, Chip, ChipRow, ConfirmDialog, DayHours, DayLine, Dock, Dot, EmptyState, FINGER, FloatingAction, Group, HOLD_MS, HoldMenu, ICON_NAMES, ICON_STROKE, Icon, IconButton, InlineError, LargeHeader, LineChart, LineKey, Mode, ModeBar, NowHero, NowMark, NumberField, Pager, PagerDots, Peek, PeekItem, Progress, PullUp, REMIND_AFTER, REMIND_DEFAULT, Ring, Row, SOFT, SearchField, Section, Segmented, Sheet, Sparkline, Stat, StepProgress, Stepper, StorageBanner, SwipeRow, TIMER_NOTE, TRACK, Tab, TabBar, TextField, Timeline, TimelineGap, TimelineItem, TimelineNow, TimerScreen, ToastHost, Toggle, Toolbar, UpdatePrompt, Wordmark, accent, atRest, backupDay, backupDue, backupText, clockText, closes, colours, cutAt, dayScale, elapsed, fitTitle, fitView, flight, fonts, forget, formatNumber, gather, heightOf, hitArea, hourLabels, hourText, hourTicks, iconSizes, intent, keepFocus, keepInside, lookAt, markAt, motion, nowEdge, pageAt, parseNumber, pauseClock, placeNames, radius, ranges, remaining, remindText, resumeClock, roll, rubber, rubberZoom, soft, soften, space, startClock, stopFor, textWidth, ticks, toast, type, unrubber, useCamera, useKept, useNow, useResume, useWakeLock, widestGap, widthOf, zoomAbout };
+export { ACCENT_HUES, APPS, AREA_COLOURS, ActionSheet, Amount, BackupLine, BackupSettings, Banner, BarChart, BigNumber, Button, Check, Chip, ChipRow, ConfirmDialog, DayHours, DayLine, Dock, Dot, EmptyState, FINGER, FloatingAction, Group, HOLD_MS, HoldMenu, ICON_NAMES, ICON_STROKE, Icon, IconButton, InlineError, LargeHeader, LineChart, LineKey, Mode, ModeBar, NowHero, NowMark, NumberField, Pager, PagerDots, Peek, PeekItem, Progress, PullUp, REMIND_AFTER, REMIND_DEFAULT, Ring, Row, SOFT, SearchField, Section, Segmented, Sheet, Sparkline, Stat, StepProgress, Stepper, StorageBanner, SwipeRow, TIMER_NOTE, TRACK, Tab, TabBar, TextField, Timeline, TimelineGap, TimelineItem, TimelineNow, TimerScreen, ToastHost, Toggle, Toolbar, UpdatePrompt, Wordmark, accent, atRest, backupDay, backupDue, backupText, clockText, closes, colours, cutAt, dayScale, elapsed, fitTitle, fitView, flight, fonts, forget, formatNumber, gather, heightOf, hitArea, hourLabels, hourText, hourTicks, iconSizes, intent, jumped, keepFocus, keepInside, lookAt, markAt, motion, nowEdge, pageAt, parseNumber, pauseClock, placeNames, radius, ranges, remaining, remindText, resumeClock, roll, rubber, rubberZoom, soft, soften, space, startClock, stopFor, textWidth, ticks, toast, type, unrubber, useCamera, useKept, useNow, useResume, useWakeLock, widestGap, widthOf, zoomAbout };

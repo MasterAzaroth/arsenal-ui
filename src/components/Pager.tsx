@@ -1,6 +1,9 @@
 import { useReducedMotion } from 'motion/react';
 import { Children, useCallback, useEffect, useLayoutEffect, useRef, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
-import { pageAt } from '../session.ts';
+import { jumped, pageAt } from '../session.ts';
+
+/** So long after a touch or the wheel a scroll is still mine, also when the phone is too busy to report every step. */
+const HAND_MS = 1500;
 
 /**
  * Neighbours side by side: days, exercises, skills. The scrolling is the phone's own, so it follows the finger and can be caught halfway.
@@ -13,23 +16,26 @@ export function Pager({ index, onIndex, label, peek = 0, gap = 0, className = ''
   const pages = Children.toArray(children), count = pages.length;
   /** Where a tap is taking us. Pages on the way there aren't reported. */
   const target = useRef<number | null>(null), shown = useRef(index), first = useRef(true);
+  /** Where it stood at the last scroll, and when it was touched last. */
+  const stood = useRef(0), hand = useRef(-HAND_MS);
   const step = useCallback(() => { const el = box.current; return el ? el.clientWidth - 2 * peek + gap : 0; }, [peek, gap]);
 
   useLayoutEffect(() => {
     const el = box.current;
     if (!el) return;
-    if (first.current) { first.current = false; el.scrollLeft = index * step(); shown.current = index; return; }
+    if (first.current) { first.current = false; el.scrollLeft = stood.current = index * step(); shown.current = index; return; }
     if (index === shown.current) return;
     shown.current = index; target.current = index;
     el.scrollTo?.({ left: index * step(), behavior: still ? 'auto' : 'smooth' });
-    const late = setTimeout(() => { target.current = null; }, 900);
+    // A busy phone may still be on its way. Then it arrives at once, or the rest of the way would be taken for a swipe back.
+    const late = setTimeout(() => { if (target.current === null) return; target.current = null; el.scrollLeft = stood.current = shown.current * step(); }, 900);
     return () => clearTimeout(late);
   }, [index, step, still]);
 
   useEffect(() => {
     const el = box.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
-    const watch = new ResizeObserver(() => { el.scrollLeft = shown.current * step(); });
+    const watch = new ResizeObserver(() => { el.scrollLeft = stood.current = shown.current * step(); });
     watch.observe(el);
     return () => watch.disconnect();
   }, [step]);
@@ -37,9 +43,14 @@ export function Pager({ index, onIndex, label, peek = 0, gap = 0, className = ''
   const onScroll = () => {
     const el = box.current;
     if (!el) return;
+    const from = stood.current;
+    stood.current = el.scrollLeft;
     if (target.current !== null) { if (Math.abs(el.scrollLeft - target.current * step()) < 2) target.current = null; return; }
     const now = pageAt(el.scrollLeft, step(), count);
-    if (now !== shown.current) { shown.current = now; onIndex(now); }
+    if (now === shown.current) return;
+    // A browser brings things into view by itself, for example a button that gets the focus while the page is still opening. That isn't a swipe, and must not be remembered as one.
+    if (performance.now() - hand.current > HAND_MS && jumped(from, el.scrollLeft, step())) { el.scrollLeft = stood.current = shown.current * step(); return; }
+    shown.current = now; onIndex(now);
   };
   const onKeyDown = (e: KeyboardEvent) => {
     const by = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
@@ -56,7 +67,7 @@ export function Pager({ index, onIndex, label, peek = 0, gap = 0, className = ''
   };
   return (
     <div ref={box} role="group" aria-roledescription="pages" aria-label={label} className={`ui-pager ${className}`} style={{ '--peek': `${peek}px`, '--gap': `${gap}px` } as CSSProperties}
-      onScroll={onScroll} onKeyDown={onKeyDown} onClick={onClick} onPointerDown={() => { target.current = null; }}>
+      onScroll={onScroll} onKeyDown={onKeyDown} onClick={onClick} onPointerDown={() => { target.current = null; hand.current = performance.now(); }} onTouchMove={() => { hand.current = performance.now(); }} onWheel={() => { hand.current = performance.now(); }}>
       {pages.map((page, i) => <div key={i} className="ui-page" inert={i !== index} aria-label={`${i + 1} of ${count}`} role="group">{page}</div>)}
     </div>
   );

@@ -37,6 +37,9 @@ export function useNow(every: number | null = 1000): number {
 /** Which page a sideways scroll shows. */
 export const pageAt = (left: number, step: number, count: number): number => (step > 0 && count > 0 ? Math.min(count - 1, Math.max(0, Math.round(left / step))) : 0);
 
+/** From one page right onto another, with nothing in between. A finger takes a scroll step by step. */
+export const jumped = (from: number, to: number, step: number): boolean => step > 0 && Math.abs(to - from) > step - 2 && Math.abs(to - Math.round(to / step) * step) < 2;
+
 /** Does letting go close it? A long way down, or a short quick flick. `speed` in px per second. */
 export const closes = (offset: number, speed: number, height: number): boolean => offset > height * 0.22 || (offset > 24 && speed > 600);
 

@@ -25,6 +25,7 @@ declare const ICONS: {
     crown: LucideIcon;
     dots: LucideIcon;
     down: LucideIcon;
+    drop: LucideIcon;
     dumbbell: LucideIcon;
     edit: LucideIcon;
     filter: LucideIcon;

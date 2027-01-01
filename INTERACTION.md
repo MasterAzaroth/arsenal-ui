@@ -30,6 +30,7 @@ A mode never opens on a mode, a sheet never on a sheet.
 | **Up** on a panel | more of it: closed, half, whole | tap its handle | `PullUp` |
 
 - **A page that turns sideways has no rows that swipe.** One direction, one meaning.
+- **Only a finger, the wheel, a key or a tap on the dots turns a page.** A browser also scrolls by itself, to show what has the focus. That goes back to where it was, so a mode never remembers a place I didn’t go to.
 - **Every gesture has a twin that can be seen and tapped.** Gestures are shortcuts, never the only way.
 - Down counts when it is clearly down (more than 1.2 times the sideways part, after 8 px). It closes after 22 % of the height or a flick of 600 px/s; otherwise the mode slides back.
 - Inside a part that scrolls, down scrolls. The bar and everything that doesn't scroll still close.

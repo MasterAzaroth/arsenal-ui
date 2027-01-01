@@ -15,6 +15,8 @@ export declare function clockText(ms: number, up?: boolean): string;
 export declare function useNow(every?: number | null): number;
 /** Which page a sideways scroll shows. */
 export declare const pageAt: (left: number, step: number, count: number) => number;
+/** From one page right onto another, with nothing in between. A finger takes a scroll step by step. */
+export declare const jumped: (from: number, to: number, step: number) => boolean;
 /** Does letting go close it? A long way down, or a short quick flick. `speed` in px per second. */
 export declare const closes: (offset: number, speed: number, height: number) => boolean;
 /** What a finger is doing after the first few pixels. Down has to be clearly down, so a slanted swipe still turns the page. */

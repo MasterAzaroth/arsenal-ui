@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
-  clockText, closes, elapsed, forget, HOLD_MS, HoldMenu, intent, Mode, ModeBar, pageAt, Pager, PagerDots, pauseClock, remaining, resumeClock, startClock, StepProgress, Stepper, Tab, TabBar, TIMER_NOTE, TimerScreen, useKept, useResume, type Clock,
+  clockText, closes, elapsed, forget, HOLD_MS, HoldMenu, intent, jumped, Mode, ModeBar, pageAt, Pager, PagerDots, pauseClock, remaining, resumeClock, startClock, StepProgress, Stepper, Tab, TabBar, TIMER_NOTE, TimerScreen, useKept, useResume, type Clock,
 } from '../src/index.ts';
 
 afterEach(() => { vi.useRealTimers(); forget(); });
@@ -109,6 +109,40 @@ describe('Pager', () => {
     expect(page('Wed')).not.toHaveAttribute('inert');
     fireEvent.keyDown(screen.getByRole('group', { name: 'Days' }), { key: 'ArrowLeft' });
     expect(page('Tue')).not.toHaveAttribute('inert');
+  });
+  it('turns with a finger, but not when the browser brings something into view by itself', () => {
+    render(<Days />);
+    const pager = screen.getByRole('group', { name: 'Days' }), now = () => screen.getAllByRole('button').find(b => b.closest('.ui-page:not([inert])'))!.textContent;
+    Object.defineProperty(pager, 'clientWidth', { value: 393 });
+    const scroll = (left: number) => { pager.scrollLeft = left; fireEvent.scroll(pager); };
+    scroll(393);
+    expect(now()).toBe('Tue');
+    scroll(0); // at once, and nobody touched it
+    expect(now()).toBe('Tue');
+    expect(pager.scrollLeft).toBe(393);
+    for (const left of [380, 300, 150, 20, 0]) scroll(left); // step by step, as with VoiceOver
+    expect(now()).toBe('Mon');
+    fireEvent.pointerDown(pager);
+    scroll(393); // a finger, on a phone too busy to report the way
+    expect(now()).toBe('Tue');
+  });
+  it('arrives where a tap sent it, also when the glide takes too long', () => {
+    vi.useFakeTimers();
+    try {
+      render(<Days />);
+      const pager = screen.getByRole('group', { name: 'Days' }), now = () => screen.getAllByRole('button').find(b => b.closest('.ui-page:not([inert])'))!.textContent;
+      Object.defineProperty(pager, 'clientWidth', { value: 393 });
+      fireEvent.keyDown(pager, { key: 'ArrowRight' });
+      pager.scrollLeft = 430; fireEvent.scroll(pager); // hardly on its way
+      act(() => { vi.advanceTimersByTime(901); });
+      expect(pager.scrollLeft).toBe(786);
+      fireEvent.scroll(pager);
+      expect(now()).toBe('Wed');
+    } finally { vi.useRealTimers(); }
+  });
+  it('knows a jump from a swipe', () => {
+    expect([jumped(786, 393, 393), jumped(786, 0, 393), jumped(786, 392.4, 393)]).toEqual([true, true, true]);
+    expect([jumped(786, 783, 393), jumped(786, 500, 393), jumped(400, 393, 393), jumped(786, 786, 393), jumped(100, 0, 0)]).toEqual([false, false, false, false, false]);
   });
 });
 
