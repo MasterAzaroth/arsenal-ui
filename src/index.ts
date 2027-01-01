@@ -28,4 +28,5 @@ export * from './components/Areas.tsx';
 export * from './components/Crash.tsx';
 export * from './components/More.tsx';
 export * from './components/Guide.tsx';
+export * from './components/GuideParts.tsx';
 export * from './components/RowList.tsx';

@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { draftDay, draftStore, Guide, GuideNotice, pastedLines, RowList, SetUpCard, TextField, useGuide, useSetUpCard, type GuideCheck, type GuidePlace, type RowItem } from '../src/index.ts';
+import { AreaNotice, AreaTiles, draftDay, draftStore, Guide, GuideNotice, NameNotice, type AreaPicked, pastedLines, RowList, SetUpCard, TextField, useGuide, useSetUpCard, type GuideCheck, type GuidePlace, type RowItem } from '../src/index.ts';
 
 interface Plan { name: string; stops: RowItem[] }
 const empty = (): Plan => ({ name: '', stops: [] });
@@ -205,6 +205,58 @@ describe('RowList', () => {
     render(<List start={['One', 'Two', 'Three']} />);
     screen.getByRole('button', { name: 'Move One' }).focus(); await userEvent.keyboard('{ArrowDown}'); expect(out()).toBe('Two|One|Three');
     screen.getByRole('button', { name: 'Move Two' }).focus(); await userEvent.keyboard('{ArrowUp}'); expect(out()).toBe('Two|One|Three');
+  });
+});
+
+describe('RowList with rows that hang under others', () => {
+  interface Row extends RowItem { depth: number }
+  const under = (rows: readonly Row[], i: number) => { let n = 0; while (rows[i + 1 + n] && rows[i + 1 + n]!.depth > rows[i]!.depth) n++; return n; };
+  function Tree() {
+    const [rows, setRows] = useState<Row[]>([{ id: 'a', text: 'A', depth: 0 }, { id: 'a1', text: 'A1', depth: 1 }, { id: 'b', text: 'B', depth: 0 }]), [was, setWas] = useState('');
+    return <><RowList name="Step" rows={rows} onChange={setRows} create={(text, id) => ({ id, text, depth: 0 })} placeholder={() => ''} depth={r => r.depth} under={under} arrange={(next, moved, old) => { setWas(`${moved} ${old.depth}`); return next; }} /><output>{rows.map(r => r.text).join('|')} {was}</output></>;
+  }
+  it('takes them along', async () => {
+    render(<Tree />);
+    screen.getByRole('button', { name: 'Move A' }).focus(); await userEvent.keyboard('{ArrowDown}'); expect(screen.getByRole('status')).toHaveTextContent('B|A|A1 a 0');
+    await userEvent.keyboard('{ArrowUp}'); expect(screen.getByRole('status')).toHaveTextContent('A|A1|B a 0');
+  });
+});
+
+it('a step that is passed over stays in the bar', async () => {
+  function Skips() {
+    const guide = useGuide({ store, start: empty, first: 'steps' });
+    return <Guide guide={guide} title="T" intro="" onClose={closed} onSave={() => saved(guide.fields)} steps={[{ key: 'a', name: 'A', title: 'First', body: null }, { key: 'b', name: 'B', title: 'Second', body: null, skip: true, missing: 'Never asked' }, { key: 'c', name: 'C', title: 'Third', body: null }]} />;
+  }
+  render(<Skips />);
+  expect(screen.getByRole('button', { name: 'Step 2 of 3: B' })).toBeDisabled(); expect(screen.queryByRole('button', { name: 'Back' })).toBeNull();
+  await tap('Next'); expect(screen.getByRole('heading', { name: 'Third' })).toBeVisible();
+  await tap('Back'); expect(screen.getByRole('heading', { name: 'First' })).toBeVisible();
+});
+
+describe('Areas and names', () => {
+  const areas = [{ id: '1', name: 'Mind', life: 'mind' }, { id: '2', name: 'Languages', colour: 'red' }];
+  function Tiles({ start = null as AreaPicked | null }) { const [v, set] = useState(start); return <><AreaTiles areas={areas} value={v} onChange={set} /><output>{JSON.stringify(v)}</output></>; }
+  const out = () => screen.getByRole('status').textContent;
+  it('offers the areas that are on, those that are off, and one of my own', async () => {
+    render(<Tiles />);
+    await tap('Languages'); expect(out()).toBe('{"id":"2"}');
+    await tap('Creative'); expect(out()).toBe('{"name":"Creative"}'); expect(screen.getByText('Creative is switched on when you save.')).toBeVisible();
+    await tap('Your own'); expect(out()).toBe('null');
+    await userEvent.type(screen.getByLabelText('Name of the new area'), 'Travel'); expect(out()).toBe('{"name":"Travel"}'); expect(screen.getByText('“Travel” is created when you save.')).toBeVisible();
+  });
+  it('asks about an area that is off, one that is not known, and none', async () => {
+    const pick = vi.fn(), shown = render(<AreaNotice ask="creative" areas={areas} value={null} onChange={pick} />);
+    expect(screen.getByText('Creative is switched off')).toBeVisible(); await tap('Switch it on'); expect(pick).toHaveBeenCalledWith({ name: 'Creative' });
+    shown.rerender(<AreaNotice ask="Travel" areas={areas} value={null} onChange={pick} />); expect(screen.getByText('There is no area called “Travel”')).toBeVisible(); await tap('Use Mind'); expect(pick).toHaveBeenLastCalledWith({ id: '1' });
+    shown.rerender(<AreaNotice ask={null} areas={areas} value={null} onChange={pick} />); expect(screen.getByText('Which area does it belong to?')).toBeVisible(); await tap('Switch on Body'); expect(pick).toHaveBeenLastCalledWith({ name: 'Body' });
+  });
+  it('a taken name: a second one, or another name, without losing the field while typing', async () => {
+    const accept = vi.fn();
+    function Name() { const [name, setName] = useState('Alps'); return <NameNotice what="trip" name={name} taken={name === 'Alps'} accepted={false} onAccept={accept} onName={setName} />; }
+    render(<Name />);
+    await tap('Save as a new one'); expect(accept).toHaveBeenCalled();
+    await tap('Change the name'); await userEvent.type(screen.getByLabelText('Name'), ' 2'); expect(screen.getByLabelText('Name')).toHaveValue('Alps 2'); expect(screen.getByText('It will be called “Alps 2”')).toBeVisible();
+    await tap('Done'); expect(screen.queryByLabelText('Name')).toBeNull();
   });
 });
 

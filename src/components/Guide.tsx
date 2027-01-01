@@ -70,6 +70,8 @@ export interface GuideStep {
   missing?: string | null;
   /** Instead of "Next", for example "Skip". */
   next?: string;
+  /** In the bar, but passed over: there is nothing to ask yet. So the bar doesn't change its length on the way. */
+  skip?: boolean;
 }
 export interface GuideTemplate { id: string; name: string; sub?: ReactNode; onPick: () => void; onDelete?: () => void }
 export interface GuideMessage { /** From 1. */ line: number; text: string }
@@ -82,7 +84,9 @@ export interface GuidePaste<T> {
   prompt: string;
   /** Has to be quick, also with a huge text. */
   check: (text: string, now: T) => GuideCheck<T>;
-  /** What would be saved, and the questions that are open. Shown as soon as something could be read. */
+  /** What has to be decided first, as `GuideNotice`s. They come before everything that is only good to know. */
+  questions?: ReactNode;
+  /** What would be saved. Shown as soon as something could be read. */
   preview: ReactNode;
   /** Why it can't be saved yet although there are no errors. */
   missing?: string | null;
@@ -108,7 +112,7 @@ interface Props<T> {
 
 const count = (text: string) => text.split('\n').filter(l => l.trim()).length;
 /** More than a name and an area: worth a question before it is thrown away. */
-const much = <T,>(d: { fields: T; text: string }) => JSON.stringify(d.fields).length + d.text.length > 400;
+const much = <T,>(d: { fields: T; text: string }) => JSON.stringify(d.fields).length > 800 || d.text.length > 300;
 
 /** The inside of a `Mode` for adding something step by step, from a template or from a text. See GUIDE.md. */
 export function Guide<T extends object>({ guide, title, intro, steps, onClose, onSave, about, starters = [], mine = [], paste, onEditor, saveLabel = 'Save' }: Props<T>) {
@@ -124,10 +128,11 @@ export function Guide<T extends object>({ guide, title, intro, steps, onClose, o
     guide.resume();
   };
 
+  const before = steps.findLastIndex((s, i) => i < index && !s.skip), after = steps.findIndex((s, i) => i > index && !s.skip);
   const toStep = (i: number) => { setTold(null); guide.go('steps', steps[i]!.key); };
   /** Forward up to the first step where something is missing. */
   const jump = (to: number) => {
-    const stop = steps.findIndex((s, i) => i >= index && i < to && s.missing);
+    const stop = steps.findIndex((s, i) => i >= index && i < to && s.missing && !s.skip);
     if (stop < 0) return toStep(to);
     toStep(stop);
     setTold(steps[stop]!.missing!);
@@ -135,7 +140,7 @@ export function Guide<T extends object>({ guide, title, intro, steps, onClose, o
   const back = () => {
     setTold(null);
     if (place === 'check') { setChecked(null); guide.go('paste'); }
-    else if (place === 'steps' && index > 0) toStep(index - 1);
+    else if (place === 'steps' && before >= 0) toStep(before);
     else guide.go('start');
   };
   const save = async () => {
@@ -171,6 +176,7 @@ export function Guide<T extends object>({ guide, title, intro, steps, onClose, o
       {result && paste && (
         <Screen id="check" title={result.errors.length ? 'Some lines can’t be read' : 'Check it before you save'} hint={result.errors.length ? (result.fields ? 'Everything else is below. Fix the lines in the text, or go on step by step.' : 'Fix the lines in the text, then check again.') : 'Nothing is saved yet.'}>
           <Lines title="Fix these first" icon="alert" tone="danger" list={result.errors} onShow={n => { setLine(n); setChecked(null); guide.go('paste'); }} />
+          {result.fields && paste.questions}
           <Lines title="Worth a look" icon="info" list={result.notes ?? []} onShow={n => { setLine(n); setChecked(null); guide.go('paste'); }} />
           {result.fields && paste.preview}
         </Screen>
@@ -186,7 +192,7 @@ export function Guide<T extends object>({ guide, title, intro, steps, onClose, o
             {result?.fields && <Button variant={result.errors.length ? 'primary' : 'secondary'} onClick={stepByStep}>Continue step by step</Button>}
             {place === 'steps' && (last
               ? <Button variant="primary" loading={saving} onClick={() => void save()}>{saveLabel}</Button>
-              : <Button variant="primary" onClick={() => jump(index + 1)}>{step.next ?? 'Next'}</Button>)}
+              : <Button variant="primary" onClick={() => jump(after)}>{step.next ?? 'Next'}</Button>)}
           </div>
         </footer>
       )}
@@ -221,15 +227,15 @@ function Screen({ id, eyebrow, title, hint, children }: { id: string; eyebrow?: 
 
 /** One piece per step, and below it where I am and what comes next. */
 function GuideProgress({ steps, index, onStep }: { steps: GuideStep[]; index: number; onStep: (to: number) => void }) {
-  const parts: { name: string; from: number; to: number }[] = [];
-  steps.forEach((s, i) => { const p = parts.at(-1); if (p && p.name === s.name) p.to = i; else parts.push({ name: s.name, from: i, to: i }); });
-  const now = parts.findIndex(p => index <= p.to), next = parts[now + 1];
+  const parts: { name: string; from: number; to: number; skip: boolean }[] = [];
+  steps.forEach((s, i) => { const p = parts.at(-1); if (p && p.name === s.name) p.to = i; else parts.push({ name: s.name, from: i, to: i, skip: s.skip ?? false }); });
+  const now = parts.findIndex(p => index <= p.to), next = parts.find((p, i) => i > now && !p.skip);
   return (
     <nav className="ui-guide-progress" aria-label="Steps">
       <ol>
         {parts.map((p, i) => {
           const done = i < now ? 1 : i > now ? 0 : (index - p.from + 1) / (p.to - p.from + 1);
-          return <li key={p.from}><button type="button" aria-label={`Step ${i + 1} of ${parts.length}: ${p.name}`} aria-current={i === now ? 'step' : undefined} onClick={() => { if (i !== now) onStep(p.from); }}><i style={{ '--done': done } as CSSProperties} data-state={i < now ? 'past' : i === now ? 'now' : 'ahead'} /></button></li>;
+          return <li key={p.from}><button type="button" aria-label={`Step ${i + 1} of ${parts.length}: ${p.name}`} aria-current={i === now ? 'step' : undefined} disabled={p.skip} onClick={() => { if (i !== now) onStep(p.from); }}><i style={{ '--done': done } as CSSProperties} data-state={i < now ? 'past' : i === now ? 'now' : 'ahead'} /></button></li>;
         })}
       </ol>
       <p aria-hidden="true"><strong>{parts[now]!.name}</strong><span>{next ? `Next: ${next.name}` : 'Last step'}</span></p>
@@ -243,7 +249,7 @@ function Door({ icon, title, sub, main = false, onPress }: { icon: IconName; tit
 
 function Start<T extends object>({ guide, title, intro, about, templates, paste, onSteps, onResume }: { guide: GuideState<T>; title: string; intro: string; about?: (draft: Draft<T>) => string; templates: boolean; paste?: GuidePaste<T>; onSteps: () => void; onResume: () => void }) {
   const [asking, setAsking] = useState(false), { waiting } = guide, over = () => { setAsking(false); guide.startOver(); };
-  const inside = waiting && [about?.(waiting), waiting.text.trim() && (waiting.place === 'paste' || waiting.place === 'check') ? `${count(waiting.text)} lines of pasted text` : ''].filter(Boolean).join(' · ');
+  const inside = waiting && [about?.(waiting), waiting.text.trim() && waiting.place === 'paste' ? `${count(waiting.text)} lines of pasted text` : ''].filter(Boolean).join(' · ');
   return (
     <div className="ui-guide-start">
       <div className="ui-guide-head"><h1 className="ui-guide-title">{title}</h1><p className="ui-guide-hint">{intro}</p></div>
@@ -324,8 +330,8 @@ function Paste<T extends object>({ guide, paste, line, onLine }: { guide: GuideS
 }
 
 /** A question in the preview, with its answers: an exercise that isn't known, a name that exists already, an area that is off. */
-export function GuideNotice({ title, children, choices }: { title: ReactNode; children?: ReactNode; choices?: { label: string; selected?: boolean; onPress: () => void }[] }) {
-  const open = choices !== undefined && choices.some(c => c.selected !== undefined) && !choices.some(c => c.selected);
+export function GuideNotice({ title, children, choices, open: asked }: { /** Still to be answered. Without it: as long as no choice is selected. */ open?: boolean; title: ReactNode; children?: ReactNode; choices?: { label: string; selected?: boolean; onPress: () => void }[] }) {
+  const open = asked ?? (choices !== undefined && choices.some(c => c.selected !== undefined) && !choices.some(c => c.selected));
   return (
     <div className="ui-guide-notice" data-open={open || undefined}>
       <p><strong>{title}</strong></p>{children && <div className="ui-guide-hint">{children}</div>}

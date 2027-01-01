@@ -6656,7 +6656,7 @@ function useGuide({ store, start, first = "start" }) {
 }
 var count = (text) => text.split("\n").filter((l) => l.trim()).length;
 /** More than a name and an area: worth a question before it is thrown away. */
-var much = (d) => JSON.stringify(d.fields).length + d.text.length > 400;
+var much = (d) => JSON.stringify(d.fields).length > 800 || d.text.length > 300;
 /** The inside of a `Mode` for adding something step by step, from a template or from a text. See GUIDE.md. */
 function Guide({ guide, title, intro, steps, onClose, onSave, about, starters = [], mine = [], paste, onEditor, saveLabel = "Save" }) {
 	const { place } = guide, [told, setTold] = useState(null), [saving, setSaving] = useState(false), [checked, setChecked] = useState(null), [line, setLine] = useState(null);
@@ -6675,13 +6675,14 @@ function Guide({ guide, title, intro, steps, onClose, onSave, about, starters = 
 		});
 		guide.resume();
 	};
+	const before = steps.findLastIndex((s, i) => i < index && !s.skip), after = steps.findIndex((s, i) => i > index && !s.skip);
 	const toStep = (i) => {
 		setTold(null);
 		guide.go("steps", steps[i].key);
 	};
 	/** Forward up to the first step where something is missing. */
 	const jump = (to) => {
-		const stop = steps.findIndex((s, i) => i >= index && i < to && s.missing);
+		const stop = steps.findIndex((s, i) => i >= index && i < to && s.missing && !s.skip);
 		if (stop < 0) return toStep(to);
 		toStep(stop);
 		setTold(steps[stop].missing);
@@ -6691,7 +6692,7 @@ function Guide({ guide, title, intro, steps, onClose, onSave, about, starters = 
 		if (place === "check") {
 			setChecked(null);
 			guide.go("paste");
-		} else if (place === "steps" && index > 0) toStep(index - 1);
+		} else if (place === "steps" && before >= 0) toStep(before);
 		else guide.go("start");
 	};
 	const save = async () => {
@@ -6804,6 +6805,7 @@ function Guide({ guide, title, intro, steps, onClose, onSave, about, starters = 
 							guide.go("paste");
 						}
 					}),
+					result.fields && paste.questions,
 					/* @__PURE__ */ jsx(Lines, {
 						title: "Worth a look",
 						icon: "info",
@@ -6860,7 +6862,7 @@ function Guide({ guide, title, intro, steps, onClose, onSave, about, starters = 
 								children: saveLabel
 							}) : /* @__PURE__ */ jsx(Button, {
 								variant: "primary",
-								onClick: () => jump(index + 1),
+								onClick: () => jump(after),
 								children: step.next ?? "Next"
 							}))
 						]
@@ -6925,10 +6927,11 @@ function GuideProgress({ steps, index, onStep }) {
 		else parts.push({
 			name: s.name,
 			from: i,
-			to: i
+			to: i,
+			skip: s.skip ?? false
 		});
 	});
-	const now = parts.findIndex((p) => index <= p.to), next = parts[now + 1];
+	const now = parts.findIndex((p) => index <= p.to), next = parts.find((p, i) => i > now && !p.skip);
 	return /* @__PURE__ */ jsxs("nav", {
 		className: "ui-guide-progress",
 		"aria-label": "Steps",
@@ -6938,6 +6941,7 @@ function GuideProgress({ steps, index, onStep }) {
 				type: "button",
 				"aria-label": `Step ${i + 1} of ${parts.length}: ${p.name}`,
 				"aria-current": i === now ? "step" : void 0,
+				disabled: p.skip,
 				onClick: () => {
 					if (i !== now) onStep(p.from);
 				},
@@ -6973,7 +6977,7 @@ function Start({ guide, title, intro, about, templates, paste, onSteps, onResume
 		setAsking(false);
 		guide.startOver();
 	};
-	const inside = waiting && [about?.(waiting), waiting.text.trim() && (waiting.place === "paste" || waiting.place === "check") ? `${count(waiting.text)} lines of pasted text` : ""].filter(Boolean).join(" · ");
+	const inside = waiting && [about?.(waiting), waiting.text.trim() && waiting.place === "paste" ? `${count(waiting.text)} lines of pasted text` : ""].filter(Boolean).join(" · ");
 	return /* @__PURE__ */ jsxs("div", {
 		className: "ui-guide-start",
 		children: [/* @__PURE__ */ jsxs("div", {
@@ -7187,8 +7191,8 @@ function Paste({ guide, paste, line, onLine }) {
 	});
 }
 /** A question in the preview, with its answers: an exercise that isn't known, a name that exists already, an area that is off. */
-function GuideNotice({ title, children, choices }) {
-	const open = choices !== void 0 && choices.some((c) => c.selected !== void 0) && !choices.some((c) => c.selected);
+function GuideNotice({ title, children, choices, open: asked }) {
+	const open = asked ?? (choices !== void 0 && choices.some((c) => c.selected !== void 0) && !choices.some((c) => c.selected));
 	return /* @__PURE__ */ jsxs("div", {
 		className: "ui-guide-notice",
 		"data-open": open || void 0,
@@ -7234,6 +7238,148 @@ function SetUpCard({ title, children, action, source, onPress, onDismiss }) {
 		]
 	});
 }
+// src/components/GuideParts.tsx
+/** The questions every guided flow asks the same way: which area, and what to do with a name that exists already. */
+var same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
+/** The area with this name, if it is on. */
+var areaNamed = (areas, name) => areas.find((a) => same(a.name, name));
+/** What is shown for it. */
+var areaPickedName = (areas, value) => !value ? "" : "name" in value ? lifeAreaNamed(value.name)?.name ?? value.name : areas.find((a) => a.id === value.id)?.name ?? "";
+/** Tiles to choose an area from: those that are on, the life areas that are off, and one of my own. Nothing is switched on before the flow is saved. */
+function AreaTiles({ areas, value, onChange, label = "Area" }) {
+	const typed = value && "name" in value && !lifeAreaNamed(value.name) ? value.name : null, [typing, setTyping] = useState(typed !== null);
+	const off = LIFE_AREAS.filter((l) => !areas.some((a) => a.life === l.key || !lifeArea(a.life) && same(a.name, l.name))), chosen = value && "name" in value ? lifeAreaNamed(value.name) : void 0;
+	const pick = (to) => {
+		setTyping(false);
+		onChange(to);
+	};
+	return /* @__PURE__ */ jsxs("div", {
+		className: "ui-areas",
+		children: [areas.length > 0 && /* @__PURE__ */ jsx("div", {
+			role: "group",
+			"aria-label": label,
+			className: "ui-areas-grid",
+			children: areas.map((a) => /* @__PURE__ */ jsxs("button", {
+				type: "button",
+				className: "ui-area-tile",
+				"aria-pressed": !typing && value !== null && "id" in value && value.id === a.id,
+				onClick: () => pick({ id: a.id }),
+				children: [/* @__PURE__ */ jsx(AreaMark, {
+					life: a.life,
+					...a.colour ? { colour: a.colour } : {}
+				}), /* @__PURE__ */ jsx("span", {
+					className: "ui-area-tile-name",
+					children: a.name
+				})]
+			}, a.id))
+		}), /* @__PURE__ */ jsxs("div", { children: [
+			off.length > 0 && /* @__PURE__ */ jsx("p", {
+				className: "ui-label",
+				children: areas.length ? "Not switched on yet" : "Life areas"
+			}),
+			/* @__PURE__ */ jsxs("div", {
+				role: "group",
+				"aria-label": "Not switched on yet",
+				className: "ui-areas-grid",
+				children: [off.map((l) => /* @__PURE__ */ jsxs("button", {
+					type: "button",
+					className: "ui-area-tile",
+					"data-off": true,
+					"aria-pressed": !typing && chosen?.key === l.key,
+					onClick: () => pick({ name: l.name }),
+					children: [/* @__PURE__ */ jsx(AreaMark, { life: l.key }), l.name]
+				}, l.key)), /* @__PURE__ */ jsxs("button", {
+					type: "button",
+					className: "ui-area-tile",
+					"data-off": true,
+					"aria-pressed": typing,
+					onClick: () => {
+						setTyping(true);
+						onChange(null);
+					},
+					children: [/* @__PURE__ */ jsx(Icon, {
+						name: "plus",
+						size: 24
+					}), "Your own"]
+				})]
+			}),
+			typing && /* @__PURE__ */ jsx("div", {
+				className: "mt-3",
+				children: /* @__PURE__ */ jsx(TextField, {
+					label: "Name of the new area",
+					value: typed ?? "",
+					onChange: (e) => onChange(e.target.value.trim() ? { name: e.target.value } : null)
+				})
+			}),
+			value && "name" in value && value.name.trim() && /* @__PURE__ */ jsxs("p", {
+				className: "ui-section-foot",
+				children: [chosen ? `${chosen.name} is switched on` : `“${value.name.trim()}” is created`, " when you save."]
+			})
+		] })]
+	});
+}
+/**
+* In the preview of a text: an area it names that is off or doesn't exist, or none at all. `ask` is the name from the text, null if
+* it has none. Nothing is switched on or created without the answer.
+*/
+function AreaNotice({ ask, areas, value, onChange, what }) {
+	const life = ask ? lifeAreaNamed(ask) : void 0, name = life?.name ?? ask;
+	return /* @__PURE__ */ jsx(GuideNotice, {
+		title: !name ? `Which area does ${what ? `“${what}”` : "it"} belong to?` : life ? `${name} is switched off` : `There is no area called “${name}”`,
+		choices: [
+			...name ? [{
+				label: life ? "Switch it on" : "Create it",
+				selected: value !== null && "name" in value,
+				onPress: () => onChange({ name })
+			}] : [],
+			...areas.map((a) => ({
+				label: name ? `Use ${a.name}` : a.name,
+				selected: value !== null && "id" in value && value.id === a.id,
+				onPress: () => onChange({ id: a.id })
+			})),
+			...!name ? LIFE_AREAS.filter((l) => !areas.some((a) => a.life === l.key)).map((l) => ({
+				label: `Switch on ${l.name}`,
+				selected: value !== null && "name" in value && value.name === l.name,
+				onPress: () => onChange({ name: l.name })
+			})) : []
+		]
+	});
+}
+/** A name that exists already: save a second one, or give it another name right here. Show it while `taken`; it stays while I'm typing. */
+function NameNotice({ what, name, taken, accepted, onAccept, onName }) {
+	const [renaming, setRenaming] = useState(false);
+	if (!taken && !renaming) return null;
+	return /* @__PURE__ */ jsx(GuideNotice, {
+		open: taken && !accepted,
+		title: taken ? `You already have a ${what} called “${name.trim()}”` : `It will be called “${name.trim()}”`,
+		choices: [{
+			label: "Save as a new one",
+			selected: taken && accepted,
+			onPress: () => {
+				setRenaming(false);
+				onAccept();
+			}
+		}, {
+			label: "Change the name",
+			selected: renaming,
+			onPress: () => setRenaming(true)
+		}],
+		children: renaming && /* @__PURE__ */ jsxs("div", {
+			className: "mt-2 flex items-end gap-2",
+			children: [/* @__PURE__ */ jsx("div", {
+				className: "min-w-0 flex-1",
+				children: /* @__PURE__ */ jsx(TextField, {
+					label: "Name",
+					value: name,
+					onChange: (e) => onName(e.target.value)
+				})
+			}), !taken && name.trim() && /* @__PURE__ */ jsx(Button, {
+				onClick: () => setRenaming(false),
+				children: "Done"
+			})]
+		})
+	});
+}
 // src/components/RowList.tsx
 var made = 0;
 var nextId = () => `row-${Date.now().toString(36)}-${made += 1}`;
@@ -7243,7 +7389,7 @@ var plain = (line) => line.replace(/^\s*(?:[-*•–]|\d+[.)])\s+/, "").trim();
 * A list to type: one thing per row, Return goes to the next one. There is always an empty row at the end; typing in it makes it
 * a real one, so nothing has to be confirmed. An empty row goes when it is left. Several lines pasted at once become several rows.
 */
-function RowList({ rows, onChange, create, name, placeholder, lead, trail, depth, sortable = true, max = 1e400 }) {
+function RowList({ rows, onChange, create, name, placeholder, lead, trail, depth, under, arrange, sortable = true, clear = true, max = 1e400 }) {
 	const box = useRef(null), [newId, setNewId] = useState(nextId);
 	const focus = (index) => box.current?.querySelectorAll("input[data-row]")[index]?.focus();
 	const type = (index, text) => {
@@ -7282,17 +7428,29 @@ function RowList({ rows, onChange, create, name, placeholder, lead, trail, depth
 			if (index < rows.length) onChange(rows.filter((_, i) => i !== index));
 		}
 	};
-	const move = (index, by) => {
-		const to = index + by;
-		if (to < 0 || to >= rows.length) return;
-		const next = [...rows];
-		next.splice(to, 0, ...next.splice(index, 1));
-		onChange(next);
+	const [lifted, setLifted] = useState(null);
+	const branchOf = (index) => rows.slice(index + 1, index + 1 + (under?.(rows, index) ?? 0));
+	const folded = new Set(lifted?.branch.map((r) => r.id));
+	/** `others`: the order without the branch, which goes back in below its row. */
+	const order = (others, was, branch) => {
+		const at = others.findIndex((r) => r.id === was.id) + 1, next = [
+			...others.slice(0, at - 1),
+			was,
+			...branch,
+			...others.slice(at)
+		];
+		onChange(arrange ? arrange(next, was.id, was, branch.length) : next);
 	};
-	const shown = rows.length < max ? [...rows, {
+	const move = (index, by) => {
+		const row = rows[index], branch = branchOf(index), others = rows.filter((r) => !branch.includes(r)), to = index + by;
+		if (to < 0 || to >= others.length) return;
+		others.splice(to, 0, ...others.splice(index, 1));
+		order(others, row, branch);
+	};
+	const real = rows.filter((r) => !folded.has(r.id)), shown = rows.length < max ? [...real, {
 		id: newId,
 		text: ""
-	}] : rows;
+	}] : real;
 	return /* @__PURE__ */ jsx("div", {
 		ref: box,
 		className: "ui-rowlist",
@@ -7301,15 +7459,22 @@ function RowList({ rows, onChange, create, name, placeholder, lead, trail, depth
 		children: /* @__PURE__ */ jsx(Reorder.Group, {
 			axis: "y",
 			values: shown,
-			onReorder: (next) => onChange(next.filter((r) => r.id !== newId)),
+			onReorder: (next) => {
+				if (lifted) order(next.filter((r) => r.id !== newId), lifted.was, lifted.branch);
+			},
 			as: "div",
-			children: shown.map((row, i) => {
-				const real = i < rows.length, item = row;
+			children: shown.map((row) => {
+				const at = rows.findIndex((r) => r.id === row.id), real = at >= 0, i = real ? at : rows.length, item = row;
 				return /* @__PURE__ */ jsxs(Line, {
 					value: row,
 					depth: real ? depth?.(item) ?? 0 : 0,
 					grip: real && sortable && rows.length > 1 ? `Move ${row.text || `${name} ${i + 1}`}` : null,
 					onMove: (by) => move(i, by),
+					onLift: () => setLifted({
+						was: item,
+						branch: branchOf(i)
+					}),
+					onDrop: () => setLifted(null),
 					children: [
 						real ? lead?.(item, i) : lead && /* @__PURE__ */ jsx("span", {
 							className: "ui-rowlist-gap",
@@ -7337,7 +7502,7 @@ function RowList({ rows, onChange, create, name, placeholder, lead, trail, depth
 							}
 						}),
 						real && trail?.(item, i),
-						real && /* @__PURE__ */ jsx("button", {
+						real && clear && /* @__PURE__ */ jsx("button", {
 							type: "button",
 							className: "ui-rowlist-clear",
 							"aria-label": `Remove ${row.text || `${name} ${i + 1}`}`,
@@ -7354,7 +7519,7 @@ function RowList({ rows, onChange, create, name, placeholder, lead, trail, depth
 		})
 	});
 }
-function Line({ value, depth, grip, onMove, children }) {
+function Line({ value, depth, grip, onMove, onLift, onDrop, children }) {
 	const drag = useDragControls(), [lifted, setLifted] = useState(false);
 	return /* @__PURE__ */ jsxs(Reorder.Item, {
 		as: "div",
@@ -7362,8 +7527,14 @@ function Line({ value, depth, grip, onMove, children }) {
 		dragListener: false,
 		dragControls: drag,
 		"data-lifted": lifted || void 0,
-		onDragStart: () => setLifted(true),
-		onDragEnd: () => setLifted(false),
+		onDragStart: () => {
+			setLifted(true);
+			onLift();
+		},
+		onDragEnd: () => {
+			setLifted(false);
+			onDrop();
+		},
 		className: "ui-rowlist-row",
 		style: { paddingLeft: 4 + Math.min(depth, 5) * 20 },
 		layout: "position",
@@ -7391,4 +7562,4 @@ function Line({ value, depth, grip, onMove, children }) {
 		})]
 	});
 }
-export { ACCENT_HUES, APPS, AREA_COLOURS, ActionSheet, Amount, AreaMark, BackupLine, BackupSettings, Banner, BarChart, BigNumber, Button, Check, Chip, ChipRow, ConfirmDialog, CrashBoundary, CrashScreen, DayHours, DayLine, Dock, Dot, EmptyState, FINGER, FloatingAction, Group, Guide, GuideNotice, HOLD_MS, HoldMenu, ICON_NAMES, ICON_STROKE, Icon, IconButton, InlineError, LIFE_AREAS, LargeHeader, LifeAreaList, LineChart, LineKey, MatchAreas, Mode, ModeBar, More, MoveTo, NowHero, NowMark, NumberField, Pager, PagerDots, Peek, PeekItem, Progress, PullUp, REMIND_AFTER, REMIND_DEFAULT, Ring, Row, RowList, SOFT, SearchField, Section, Segmented, SetUpCard, Sheet, Sparkline, Stat, StepProgress, Stepper, StorageBanner, SwipeRow, TIMER_NOTE, TRACK, Tab, TabBar, TextField, Timeline, TimelineGap, TimelineItem, TimelineNow, TimerScreen, ToastHost, Toggle, Toolbar, UpdatePrompt, Wordmark, accent, areaVar, atRest, backupDay, backupDue, backupText, clockText, closes, colours, copyText, cutAt, dayScale, draftDay, draftStore, elapsed, fitTitle, fitView, flight, fonts, forget, formatNumber, gather, heightOf, hitArea, hourLabels, hourText, hourTicks, iconSizes, intent, jumped, keepFocus, keepInside, leftToGo, lifeArea, lifeAreaNamed, lookAt, markAt, motion, nowEdge, pageAt, parseNumber, pastedLines, pauseClock, placeNames, radius, ranges, readWhatWorks, remaining, remindText, resumeClock, roll, rubber, rubberZoom, soft, soften, space, startClock, stopFor, textWidth, ticks, toast, type, unrubber, useCamera, useDraft, useGuide, useKept, useNow, useResume, useSetUpCard, useWakeLock, usesText, widestGap, widthOf, zoomAbout };
+export { ACCENT_HUES, APPS, AREA_COLOURS, ActionSheet, Amount, AreaMark, AreaNotice, AreaTiles, BackupLine, BackupSettings, Banner, BarChart, BigNumber, Button, Check, Chip, ChipRow, ConfirmDialog, CrashBoundary, CrashScreen, DayHours, DayLine, Dock, Dot, EmptyState, FINGER, FloatingAction, Group, Guide, GuideNotice, HOLD_MS, HoldMenu, ICON_NAMES, ICON_STROKE, Icon, IconButton, InlineError, LIFE_AREAS, LargeHeader, LifeAreaList, LineChart, LineKey, MatchAreas, Mode, ModeBar, More, MoveTo, NameNotice, NowHero, NowMark, NumberField, Pager, PagerDots, Peek, PeekItem, Progress, PullUp, REMIND_AFTER, REMIND_DEFAULT, Ring, Row, RowList, SOFT, SearchField, Section, Segmented, SetUpCard, Sheet, Sparkline, Stat, StepProgress, Stepper, StorageBanner, SwipeRow, TIMER_NOTE, TRACK, Tab, TabBar, TextField, Timeline, TimelineGap, TimelineItem, TimelineNow, TimerScreen, ToastHost, Toggle, Toolbar, UpdatePrompt, Wordmark, accent, areaNamed, areaPickedName, areaVar, atRest, backupDay, backupDue, backupText, clockText, closes, colours, copyText, cutAt, dayScale, draftDay, draftStore, elapsed, fitTitle, fitView, flight, fonts, forget, formatNumber, gather, heightOf, hitArea, hourLabels, hourText, hourTicks, iconSizes, intent, jumped, keepFocus, keepInside, leftToGo, lifeArea, lifeAreaNamed, lookAt, markAt, motion, nowEdge, pageAt, parseNumber, pastedLines, pauseClock, placeNames, radius, ranges, readWhatWorks, remaining, remindText, resumeClock, roll, rubber, rubberZoom, soft, soften, space, startClock, stopFor, textWidth, ticks, toast, type, unrubber, useCamera, useDraft, useGuide, useKept, useNow, useResume, useSetUpCard, useWakeLock, usesText, widestGap, widthOf, zoomAbout };

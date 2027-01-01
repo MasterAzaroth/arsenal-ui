@@ -47,6 +47,8 @@ export interface GuideStep {
     missing?: string | null;
     /** Instead of "Next", for example "Skip". */
     next?: string;
+    /** In the bar, but passed over: there is nothing to ask yet. So the bar doesn't change its length on the way. */
+    skip?: boolean;
 }
 export interface GuideTemplate {
     id: string;
@@ -72,7 +74,9 @@ export interface GuidePaste<T> {
     prompt: string;
     /** Has to be quick, also with a huge text. */
     check: (text: string, now: T) => GuideCheck<T>;
-    /** What would be saved, and the questions that are open. Shown as soon as something could be read. */
+    /** What has to be decided first, as `GuideNotice`s. They come before everything that is only good to know. */
+    questions?: ReactNode;
+    /** What would be saved. Shown as soon as something could be read. */
     preview: ReactNode;
     /** Why it can't be saved yet although there are no errors. */
     missing?: string | null;
@@ -97,7 +101,8 @@ interface Props<T> {
 /** The inside of a `Mode` for adding something step by step, from a template or from a text. See GUIDE.md. */
 export declare function Guide<T extends object>({ guide, title, intro, steps, onClose, onSave, about, starters, mine, paste, onEditor, saveLabel }: Props<T>): import("react").JSX.Element;
 /** A question in the preview, with its answers: an exercise that isn't known, a name that exists already, an area that is off. */
-export declare function GuideNotice({ title, children, choices }: {
+export declare function GuideNotice({ title, children, choices, open: asked }: {
+    open?: boolean;
     title: ReactNode;
     children?: ReactNode;
     choices?: {

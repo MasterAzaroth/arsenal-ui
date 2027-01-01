@@ -43,7 +43,7 @@ function Flow({ onClose }: { onClose: () => void }) {
         { key: 'review', name: 'Review', title: 'This is your skill', body: <Preview … /> },
       ]}
       starters={[…]} mine={[…]}
-      paste={{ label: 'Plan as text', prompt, placeholder, check: text => …, preview: <Preview … /> }}
+      paste={{ label: 'Plan as text', prompt, placeholder, check: text => …, questions: <NameNotice … />, preview: <Preview … /> }}
       onEditor={() => …} onSave={async () => true} />
   );
 }
@@ -51,6 +51,10 @@ function Flow({ onClose }: { onClose: () => void }) {
 
 - Steps that follow each other with the same `name` share one piece of the bar: one screen per phase, one piece "Steps".
 - `check` returns `{ fields, errors, notes }`. `fields` is what could be read, or null for nothing.
+- `questions` are `GuideNotice`s, ready-made for the two that always come up: `NameNotice` and `AreaNotice`. As long as one is open,
+  `missing` says so and nothing is saved.
+- `skip` keeps a step in the bar but passes over it, so the bar doesn't change its length on the way.
+- `AreaTiles` is the step "which area", `RowList` a list to type: one thing per row, drag to order, rows can hang under others.
 - `onSave` returns whether it worked. Then the draft goes and the flow closes; where to is up to the app.
 - `first: 'steps'` skips the start screen, for short flows with one or two steps.
 - `SetUpCard` and `useSetUpCard` are the card on an empty app. Dismissed, it stays away until the app was filled and is empty again.

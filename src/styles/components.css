@@ -221,6 +221,8 @@
   .ui-areas-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .ui-area-tile { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 16px; border-radius: var(--r-control); background: var(--surface-3); color: var(--text-primary); text-align: left; transition: opacity var(--fast) var(--enter); }
   .ui-area-tile:active { opacity: 0.6; }
+  .ui-area-tile[data-off] { background: none; color: var(--text-secondary); box-shadow: inset 0 0 0 1px var(--hairline-strong); }
+  .ui-area-tile > .ui-area-tile-name { overflow: hidden; text-overflow: ellipsis; }
   .ui-area-tile[aria-pressed="true"], .ui-area-tile[data-same="true"] { box-shadow: inset 0 0 0 2px var(--text-primary); }
 
   /* ---- the rest of a form ---- */
@@ -552,10 +554,10 @@
   .ui-guide-bar { flex: none; display: flex; align-items: center; min-height: 44px; padding: var(--safe-t) 4px 0; }
   .ui-guide-bar > .ui-button { height: 44px; }
   .ui-guide-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1.0625rem; line-height: 1.375rem; font-weight: 600; }
-  .ui-guide-progress { flex: none; padding: 0 16px; }
+  .ui-guide-progress { position: relative; z-index: 1; flex: none; padding: 0 16px; }
   .ui-guide-progress > ol { display: flex; gap: 4px; }
   .ui-guide-progress li { flex: 1; min-width: 0; }
-  .ui-guide-progress button { display: flex; align-items: center; width: 100%; height: 44px; margin: -12px 0 -14px; }
+  .ui-guide-progress button { display: flex; width: 100%; height: 44px; margin-bottom: -26px; padding-top: 8px; } /* A finger high, under the name as well, and clear of the bar above. */
   .ui-guide-progress button:active { opacity: 0.6; }
   .ui-guide-progress i { position: relative; width: 100%; height: 3px; border-radius: 2px; overflow: clip; background: var(--surface-3); }
   .ui-guide-progress i::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--accent-mark); transform-origin: 0 50%; transform: scaleX(var(--done)); transition: transform var(--base) var(--enter); }
@@ -622,7 +624,7 @@
   .ui-rowlist-grip, .ui-rowlist-clear, .ui-rowlist-lead { flex: none; display: grid; place-items: center; width: 44px; height: 44px; color: var(--text-tertiary); }
   .ui-rowlist-grip { touch-action: none; cursor: grab; }
   /* Only in the row I'm typing in. */
-  .ui-rowlist-row:not(:focus-within) > .ui-rowlist-clear { display: none; }
+  .ui-rowlist-row:not(:has(> .ui-rowlist-input:focus)) > .ui-rowlist-clear { display: none; }
 
   .ui-setup { display: flex; flex-direction: column; gap: 4px; padding: 4px 16px 16px; border-radius: var(--r-group); background: var(--surface-1); box-shadow: inset 0 0 0 var(--hairline-width) var(--hairline); text-align: left; }
   .ui-setup > div { display: flex; align-items: center; justify-content: space-between; margin-right: -12px; }
