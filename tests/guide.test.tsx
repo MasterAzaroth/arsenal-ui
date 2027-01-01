@@ -24,10 +24,10 @@ const saved = vi.fn<(p: Plan) => Promise<boolean>>(), closed = vi.fn(), editor =
 beforeEach(() => { localStorage.clear(); saved.mockReset().mockResolvedValue(true); closed.mockReset(); editor.mockReset(); });
 afterEach(() => vi.useRealTimers());
 
-function Flow({ first, blocked = null }: { first?: GuidePlace; blocked?: string | null }) {
+function Flow({ first, blocked = null, starters }: { first?: GuidePlace; blocked?: string | null; starters?: { templatesTitle: string; templatesSub: string } }) {
   const guide = useGuide({ store, start: empty, first }), { fields, set } = guide;
   return (
-    <Guide guide={guide} title="New trip" intro="A name and stops." onClose={closed} onSave={() => saved(fields)} onEditor={() => editor(fields)} about={d => d.fields.name || 'No name'}
+    <Guide guide={guide} title="New trip" intro="A name and stops." onClose={closed} onSave={() => saved(fields)} onEditor={() => editor(fields)} about={d => d.fields.name || 'No name'} {...starters}
       starters={[{ id: 'a', name: 'By the sea', onPick: () => guide.put({ place: 'steps', at: 'name', fields: { name: 'Sea', stops: [{ id: '1', text: 'Harbour' }] } }) }]}
       paste={{ label: 'Trip as text', placeholder: '', prompt: `Plan ${fields.name || 'a trip'}`, check, preview: <p>Preview of {fields.name}</p>, missing: blocked }}
       steps={[
@@ -40,6 +40,15 @@ function Flow({ first, blocked = null }: { first?: GuidePlace; blocked?: string 
 const tap = (name: string | RegExp) => userEvent.click(screen.getByRole('button', { name }));
 
 describe('Guide', () => {
+  it('calls the templates what the app calls them', async () => {
+    render(<Flow starters={{ templatesTitle: 'Pick a starter', templatesSub: 'Two to choose from' }} />);
+    expect(screen.queryByText(/template/i)).toBeNull();
+    await tap(/^Pick a starter/);
+    expect(screen.getByRole('heading', { name: 'Pick a starter' })).toBeVisible();
+    await tap('By the sea');
+    expect(screen.getByLabelText('Name')).toHaveValue('Sea');
+  });
+
   it('goes step by step, says what is missing, and saves at the end', async () => {
     render(<Flow />);
     expect(screen.getAllByRole('button').map(b => b.textContent)).toEqual(['', 'Open editor', 'Step by stepOne question at a time', 'Start from a templateA plan to change as you like', 'Paste from ClaudePlan it in a chat, paste the answer']);

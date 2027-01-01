@@ -12,6 +12,7 @@ A flow is the inside of a `Mode`, so it grows out of the button that opened it a
    one), **Start from a template** (only if there are any), **Paste from Claude**. With a draft there is **Continue** instead,
    with what's in it and when it was changed, and **Start over**.
 2. **Templates.** "Starters" come with the app, "My templates" are saved ones. Picking one fills the steps, nothing is saved yet.
+   An app where "template" already means something else names the door itself (`templatesTitle`, `templatesSub`).
 3. **Paste.** "Copy prompt for Claude", a big field, **Check**.
 4. **Check.** What can't be read, line by line, each with its reason; a tap goes to that line. Below it the preview. Without
    errors **Save**, always **Continue step by step** with everything that could be read.

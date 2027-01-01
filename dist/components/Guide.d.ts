@@ -92,6 +92,9 @@ interface Props<T> {
     onSave: () => Promise<boolean>;
     /** What is filled in, in a few words, for the draft on the start screen. */
     about?: (draft: Draft<T>) => string;
+    /** What the door to them is called, in an app where "template" means something else. */
+    templatesTitle?: string;
+    templatesSub?: string;
     starters?: GuideTemplate[];
     mine?: GuideTemplate[];
     paste?: GuidePaste<T>;
@@ -99,7 +102,7 @@ interface Props<T> {
     saveLabel?: string;
 }
 /** The inside of a `Mode` for adding something step by step, from a template or from a text. See GUIDE.md. */
-export declare function Guide<T extends object>({ guide, title, intro, steps, onClose, onSave, about, starters, mine, paste, onEditor, saveLabel }: Props<T>): import("react").JSX.Element;
+export declare function Guide<T extends object>({ guide, title, intro, steps, onClose, onSave, about, templatesTitle, templatesSub, starters, mine, paste, onEditor, saveLabel }: Props<T>): import("react").JSX.Element;
 /** A question in the preview, with its answers: an exercise that isn't known, a name that exists already, an area that is off. */
 export declare function GuideNotice({ title, children, choices, open: asked }: {
     open?: boolean;

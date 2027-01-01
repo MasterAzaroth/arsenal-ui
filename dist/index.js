@@ -6658,7 +6658,7 @@ var count = (text) => text.split("\n").filter((l) => l.trim()).length;
 /** More than a name and an area: worth a question before it is thrown away. */
 var much = (d) => JSON.stringify(d.fields).length > 800 || d.text.length > 300;
 /** The inside of a `Mode` for adding something step by step, from a template or from a text. See GUIDE.md. */
-function Guide({ guide, title, intro, steps, onClose, onSave, about, starters = [], mine = [], paste, onEditor, saveLabel = "Save" }) {
+function Guide({ guide, title, intro, steps, onClose, onSave, about, templatesTitle = "Start from a template", templatesSub = "A plan to change as you like", starters = [], mine = [], paste, onEditor, saveLabel = "Save" }) {
 	const { place } = guide, [told, setTold] = useState(null), [saving, setSaving] = useState(false), [checked, setChecked] = useState(null), [line, setLine] = useState(null);
 	const free = useKeyboardArea();
 	const index = Math.max(0, steps.findIndex((s) => s.key === guide.at)), step = steps[index], last = index === steps.length - 1;
@@ -6769,14 +6769,17 @@ function Guide({ guide, title, intro, steps, onClose, onSave, about, starters = 
 				title,
 				intro,
 				about,
-				templates,
+				templates: templates ? {
+					title: templatesTitle,
+					sub: templatesSub
+				} : null,
 				paste,
 				onSteps: () => toStep(index),
 				onResume: resume
 			}),
 			place === "templates" && /* @__PURE__ */ jsx(Screen, {
 				id: "templates",
-				title: "Start from a template",
+				title: templatesTitle,
 				hint: "It fills in the steps. You can change everything before it is saved.",
 				children: /* @__PURE__ */ jsx(Templates, {
 					starters,
@@ -7031,8 +7034,8 @@ function Start({ guide, title, intro, about, templates, paste, onSteps, onResume
 				}),
 				templates && /* @__PURE__ */ jsx(Door, {
 					icon: "template",
-					title: "Start from a template",
-					sub: "A plan to change as you like",
+					title: templates.title,
+					sub: templates.sub,
 					onPress: () => guide.go("templates")
 				}),
 				paste && /* @__PURE__ */ jsx(Door, {

@@ -103,6 +103,9 @@ interface Props<T> {
   onSave: () => Promise<boolean>;
   /** What is filled in, in a few words, for the draft on the start screen. */
   about?: (draft: Draft<T>) => string;
+  /** What the door to them is called, in an app where "template" means something else. */
+  templatesTitle?: string;
+  templatesSub?: string;
   starters?: GuideTemplate[];
   mine?: GuideTemplate[];
   paste?: GuidePaste<T>;
@@ -115,7 +118,7 @@ const count = (text: string) => text.split('\n').filter(l => l.trim()).length;
 const much = <T,>(d: { fields: T; text: string }) => JSON.stringify(d.fields).length > 800 || d.text.length > 300;
 
 /** The inside of a `Mode` for adding something step by step, from a template or from a text. See GUIDE.md. */
-export function Guide<T extends object>({ guide, title, intro, steps, onClose, onSave, about, starters = [], mine = [], paste, onEditor, saveLabel = 'Save' }: Props<T>) {
+export function Guide<T extends object>({ guide, title, intro, steps, onClose, onSave, about, templatesTitle = 'Start from a template', templatesSub = 'A plan to change as you like', starters = [], mine = [], paste, onEditor, saveLabel = 'Save' }: Props<T>) {
   const { place } = guide, [told, setTold] = useState<string | null>(null), [saving, setSaving] = useState(false), [checked, setChecked] = useState<GuideCheck<T> | null>(null), [line, setLine] = useState<number | null>(null);
   const free = useKeyboardArea();
   const index = Math.max(0, steps.findIndex(s => s.key === guide.at)), step = steps[index]!, last = index === steps.length - 1;
@@ -170,8 +173,8 @@ export function Guide<T extends object>({ guide, title, intro, steps, onClose, o
         {onEditor && <Button variant="plain" size="m" onClick={onEditor}>Open editor</Button>}
       </header>
       {place === 'steps' && steps.length > 1 && <GuideProgress steps={steps} index={index} onStep={jump} />}
-      {place === 'start' && <Start {...{ guide, title, intro, about, templates, paste }} onSteps={() => toStep(index)} onResume={resume} />}
-      {place === 'templates' && <Screen id="templates" title="Start from a template" hint="It fills in the steps. You can change everything before it is saved."><Templates starters={starters} mine={mine} /></Screen>}
+      {place === 'start' && <Start {...{ guide, title, intro, about, templates: templates ? { title: templatesTitle, sub: templatesSub } : null, paste }} onSteps={() => toStep(index)} onResume={resume} />}
+      {place === 'templates' && <Screen id="templates" title={templatesTitle} hint="It fills in the steps. You can change everything before it is saved."><Templates starters={starters} mine={mine} /></Screen>}
       {place === 'paste' && paste && <Paste guide={guide} paste={paste} line={line} onLine={() => setLine(null)} />}
       {result && paste && (
         <Screen id="check" title={result.errors.length ? 'Some lines can’t be read' : 'Check it before you save'} hint={result.errors.length ? (result.fields ? 'Everything else is below. Fix the lines in the text, or go on step by step.' : 'Fix the lines in the text, then check again.') : 'Nothing is saved yet.'}>
@@ -247,7 +250,7 @@ function Door({ icon, title, sub, main = false, onPress }: { icon: IconName; tit
   return <button type="button" className="ui-guide-door" data-main={main || undefined} onClick={onPress}><Icon name={icon} size={24} /><span><strong>{title}</strong><span>{sub}</span></span><Icon name="forward" /></button>;
 }
 
-function Start<T extends object>({ guide, title, intro, about, templates, paste, onSteps, onResume }: { guide: GuideState<T>; title: string; intro: string; about?: (draft: Draft<T>) => string; templates: boolean; paste?: GuidePaste<T>; onSteps: () => void; onResume: () => void }) {
+function Start<T extends object>({ guide, title, intro, about, templates, paste, onSteps, onResume }: { guide: GuideState<T>; title: string; intro: string; about?: (draft: Draft<T>) => string; templates: { title: string; sub: string } | null; paste?: GuidePaste<T>; onSteps: () => void; onResume: () => void }) {
   const [asking, setAsking] = useState(false), { waiting } = guide, over = () => { setAsking(false); guide.startOver(); };
   const inside = waiting && [about?.(waiting), waiting.text.trim() && waiting.place === 'paste' ? `${count(waiting.text)} lines of pasted text` : ''].filter(Boolean).join(' · ');
   return (
@@ -263,7 +266,7 @@ function Start<T extends object>({ guide, title, intro, about, templates, paste,
       ) : (
         <div className="ui-guide-doors">
           <Door main icon="list" title="Step by step" sub={guide.touched ? 'Go on where you were' : 'One question at a time'} onPress={onSteps} />
-          {templates && <Door icon="template" title="Start from a template" sub="A plan to change as you like" onPress={() => guide.go('templates')} />}
+          {templates && <Door icon="template" title={templates.title} sub={templates.sub} onPress={() => guide.go('templates')} />}
           {paste && <Door icon="paste" title="Paste from Claude" sub="Plan it in a chat, paste the answer" onPress={() => guide.go('paste')} />}
         </div>
       )}
